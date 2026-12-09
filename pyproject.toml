@@ -1,0 +1,22 @@
+[project]
+name = "airang"
+version = "0.1.0"
+description = "묻기 전에 먼저 알려 주는 육아 비서"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "deepagents>=0.7.46",
+    "httpx>=0.28.1",
+    "langchain-google-genai>=4.6.0",
+    "pydantic-settings>=2.16.4",
+    "python-dotenv>=1.2.4",
+    "python-telegram-bot>=22.8",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
