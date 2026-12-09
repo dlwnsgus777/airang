@@ -19,14 +19,14 @@
 
 ### 외부 제약
 
-- 서울 밖 지역은 범위 밖이다. 날씨 지점은 사는 구로 고른다.
+- 혼잡도는 서울 실시간 도시데이터의 서울 121곳만 알 수 있다. 사는 곳은 전국 어디든 될 수 있다 (Dec-16).
 - 저장소는 공개다. DB 파일(`*.db`)은 `.gitignore`에 있다.
 - 새 런타임 의존성을 더하지 않는다. T1의 `uv.lock`을 그대로 쓴다.
 
 ### 도메인 규칙
 
 **가족 프로필과 예약**
-1. 사는 구는 서울 25개 구 중 하나여야 하고, 자녀는 한 명 이상이어야 합니다.
+1. 사는 곳은 비어 있지 않은 시·군·구 이름이어야 하고, 자녀는 한 명 이상이어야 합니다 (Dec-16).
 2. 나이는 출생 연월로 계산한 만 나이(년·개월)입니다.
 3. 프로필이 없거나 알림을 껐으면 예약 실행(수요일 탐색, 토요일 추천)을 하지 않습니다.
 
@@ -77,7 +77,7 @@
 | 가족 프로필이 없거나 알림 끔이면 예약 실행을 하지 않는다 | 맞지 않는 장소를 추천하거나, 받지 않겠다는 메시지를 보낸다 | `[문서]` |
 | 부모가 그 주말 일정이 있다고 했으면 그 주말 추천은 불가다 | "해결 건에는 개입하지 않음"을 어긴다 | `[문서]` |
 | 같은 주말에 같은 장소·시각 추천을 이미 보냈으면 다시 보내지 않는다. 다음 주말에는 같은 장소도 추천할 수 있다 | 같은 말을 반복해 판단 정확성에서 감점된다 | `[사용자확인]` |
-| 사는 구는 서울 25개 구 중 하나다 | T3에서 날씨 지점을 고를 수 없다 | `[문서]` |
+| 사는 곳은 비어 있지 않다 (Dec-16) | 검색 지역의 기본값과 날씨 조회 지역을 정할 수 없다 | `[사용자확인]` |
 | 나이는 저장하지 않고 출생 연월로 계산한다. 출생 월의 1일에 개월 수가 늘어난다 | 시간이 지나면 나이가 틀려져 맞지 않는 장소를 추천한다 | `[문서]` |
 
 ### 기존 패턴
@@ -106,8 +106,8 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|-----|---------|-----|
-| 1 | 도메인 규칙: `airang/domain.py` | 4-1 통과 | done |
-| 2 | SQLite 저장: `airang/store.py`, DB 경로 설정 | 4-2 통과 | done |
+| 1 | 도메인 규칙: `airang/domain.py` | 4-1 통과 | doing |
+| 2 | SQLite 저장: `airang/store.py`, DB 경로 설정 | 4-2 통과 | doing |
 
 정비 해당 없음 — 새 모듈 두 개를 추가한다. 기존 `config.py`에는 필드 하나만 더한다.
 
@@ -139,7 +139,7 @@ tests/
 | 이름 | 역할 |
 |------|------|
 | `Child`, `Age` | 출생 연월로 만 나이(년·개월)를 계산한다 (Dec-9) |
-| `FamilyProfile` | 텔레그램 대화 ID, 자녀, 사는 구, 차량 여부, 선호를 담는다. 만들 때 구와 자녀를 검사한다 (Dec-10, Dec-11) |
+| `FamilyProfile` | 텔레그램 대화 ID, 자녀, 사는 곳, 차량 여부, 선호를 담는다. 만들 때 사는 곳과 자녀를 검사한다 (Dec-16, Dec-11) |
 | `Schedule` | 탐색·추천 요일과 시각, 알림 켬·끔을 담는다. 다음 탐색 예정 시각을 계산한다 (Dec-3) |
 | `Candidate`, `CandidateStatus` | 후보 장소와 상태, 패스 기한, 제외 이유를 담는다 |
 | `ApprovalRequest`, `ApprovalKind`, `ApprovalStatus` | 후보 추가 질문과 출발 알림 승인을 담는다. 만료와 승인 검사를 한다 (Dec-12) |
@@ -193,11 +193,6 @@ from airang.config import (
 KST = ZoneInfo("Asia/Seoul")
 SATURDAY = 5
 
-SEOUL_DISTRICTS = frozenset({
-    "종로구", "중구", "용산구", "성동구", "광진구", "동대문구", "중랑구", "성북구", "강북구",
-    "도봉구", "노원구", "은평구", "서대문구", "마포구", "양천구", "강서구", "구로구", "금천구",
-    "영등포구", "동작구", "관악구", "서초구", "강남구", "송파구", "강동구",
-})
 
 
 class DomainError(Exception):
@@ -242,14 +237,14 @@ class Child:
 class FamilyProfile:
     chat_id: int
     children: tuple[Child, ...]
-    district: str
+    region: str  # 사는 곳의 시·군·구 (예: "경기도 성남시 분당구") (Dec-16)
     has_car: bool
     preference: str | None = None
 
     def __post_init__(self):
-        # 날씨 지점을 사는 구로 고르므로 서울 25개 구만 받는다
-        if self.district not in SEOUL_DISTRICTS:
-            raise InvalidProfileError(f"서울의 구가 아닙니다: {self.district}")
+        # 사는 곳은 검색 지역의 기본값과 날씨 조회에 쓴다
+        if not self.region.strip():
+            raise InvalidProfileError("사는 곳이 비어 있습니다.")
         if not self.children:
             raise InvalidProfileError("자녀가 한 명 이상 있어야 합니다.")
 
@@ -504,7 +499,7 @@ from airang.domain import (
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS profile (
     id INTEGER PRIMARY KEY CHECK (id = 1),
-    chat_id INTEGER NOT NULL, district TEXT NOT NULL, has_car INTEGER NOT NULL, preference TEXT
+    chat_id INTEGER NOT NULL, region TEXT NOT NULL, has_car INTEGER NOT NULL, preference TEXT
 );
 CREATE TABLE IF NOT EXISTS children (birth_year INTEGER NOT NULL, birth_month INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS schedule (
@@ -616,9 +611,10 @@ class Store:
 1. [x] `[NEW]` `tests/test_domain.py` — `"출생 연월로 만 나이를 년과 개월로 계산한다"`
    - 2022년 3월생, 2026-02-28 → 3년 11개월
    - 2022년 3월생, 2026-03-01 → 4년 0개월
-2. [x] `[NEW]` `tests/test_domain.py` — `"사는 구는 서울 25개 구만 받고 자녀는 한 명 이상이다"`
-   - `성동구` → 생성됨
-   - `분당구` → `InvalidProfileError`
+2. [ ] `[NEW]` `tests/test_domain.py` — `"사는 곳은 전국의 시·군·구를 받고 비어 있으면 안 되며 자녀는 한 명 이상이다"` (Dec-16)
+   - `서울특별시 성동구` → 생성됨
+   - `경기도 성남시 분당구` → 생성됨
+   - `""`, `"  "` → `InvalidProfileError`
    - 자녀 없음 → `InvalidProfileError`
 
 #### 예약 시각
@@ -684,7 +680,7 @@ class Store:
     - 12-09 20:30 질문, 12-16 20:00 확인 → 대기 아님
 
 #### 저장 유지
-22. [x] `[NEW]` `tests/test_store.py` — `"저장한 내용은 저장소를 다시 열어도 남아 있다"`
+22. [ ] `[NEW]` `tests/test_store.py` — `"저장한 내용은 저장소를 다시 열어도 남아 있다"`
     - 프로필, 자녀, 예약 시각과 알림 끔, 후보와 패스 기한, 승인 요청, 출발 알림, 기억, 주말 일정, 보낸 추천
 23. [x] `[NEW]` `tests/test_store.py` — `"예약 시각을 저장한 적이 없으면 기본 시각과 알림 켬을 돌려준다"`
 
@@ -735,3 +731,6 @@ class Store:
 - 7-6. 도착 시각의 예측 혼잡도로 후보를 비교하는 기준을 판단 기준 프롬프트에 넣는다 — 출처: Scope Out (T3·T5)
 - 7-7. 외부 API 실패나 빈 값을 도구가 "확인 불가"로 돌려주고, 비서가 추측으로 채우지 않게 한다 — 출처: Scope Out (T3·T4·T5)
 - 7-8. 블로그 글 속 지시를 따르지 않는 지침을 판단 기준 프롬프트에 넣고, T10 시나리오로 확인한다 — 출처: Scope Out (T5·T10)
+- 7-9. 사는 곳을 짧게 말하면("분당") 비서가 시·군·구 전체 이름으로 바꿔 저장하고, 애매하면 다시 묻는 지침을 넣는다 — 출처: Dec-16 (T5·T7)
+- 7-10. 블로그 검색 지역은 비서가 메시지로 정한다. 지역을 말하지 않으면 사는 곳 주변, "서울 가볼 만한 곳"처럼 말하면 그 지역이다. 예약 탐색은 사는 곳 주변이다 — 출처: Dec-16 (T4·T5)
+- 7-11. 전국 날씨 조회 방법을 정한다 — 출처: Dec-16 (T3)
