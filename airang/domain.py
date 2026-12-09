@@ -13,12 +13,6 @@ from airang.config import (
 KST = ZoneInfo("Asia/Seoul")
 SATURDAY = 5
 
-SEOUL_DISTRICTS = frozenset({
-    "종로구", "중구", "용산구", "성동구", "광진구", "동대문구", "중랑구", "성북구", "강북구",
-    "도봉구", "노원구", "은평구", "서대문구", "마포구", "양천구", "강서구", "구로구", "금천구",
-    "영등포구", "동작구", "관악구", "서초구", "강남구", "송파구", "강동구",
-})
-
 
 class DomainError(Exception):
     """도메인 규칙을 어기는 요청."""
@@ -66,9 +60,8 @@ class FamilyProfile:
     preference: str | None = None
 
     def __post_init__(self):
-        # 날씨 지점을 사는 구로 고르므로 서울 25개 구만 받는다
-        if self.region not in SEOUL_DISTRICTS:
-            raise InvalidProfileError(f"서울의 구가 아닙니다: {self.region}")
+        if not self.region.strip():
+            raise InvalidProfileError("사는 곳이 비어 있습니다.")
         if not self.children:
             raise InvalidProfileError("자녀가 한 명 이상 있어야 합니다.")
 

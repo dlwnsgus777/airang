@@ -51,23 +51,27 @@ def test_출생_연월로_만_나이를_년과_개월로_계산한다(today, exp
     assert age == expected
 
 
-def test_사는_구가_서울_25개_구이면_가족_프로필이_만들어진다():
-    # arrange
-    region = "성동구"
+@pytest.mark.parametrize(
+    "region",
+    ["서울특별시 성동구", "경기도 성남시 분당구"],
+    ids=["서울의 구", "서울 밖의 구"],
+)
+def test_사는_곳이_전국의_시군구이면_가족_프로필이_만들어진다(region):
+    # arrange (parametrize)
 
     # act
     profile = make_profile(region=region)
 
     # assert
-    assert profile.region == "성동구"
+    assert profile.region == region
 
 
-def test_사는_구가_서울_25개_구가_아니면_가족_프로필을_만들_수_없다():
-    # arrange
-    region = "분당구"
+@pytest.mark.parametrize("region", ["", "  "], ids=["빈 문자열", "공백뿐"])
+def test_사는_곳이_비어_있으면_가족_프로필을_만들_수_없다(region):
+    # arrange (parametrize)
 
     # act / assert
-    with pytest.raises(InvalidProfileError, match="분당구"):
+    with pytest.raises(InvalidProfileError, match="사는 곳"):
         make_profile(region=region)
 
 
