@@ -81,7 +81,7 @@ def test_저장한_내용은_저장소를_다시_열어도_남아_있다(tmp_pat
     profile = FamilyProfile(
         chat_id=1234,
         children=(Child(birth_year=2022, birth_month=3), Child(birth_year=2024, birth_month=11)),
-        district="성동구",
+        region="성동구",
         has_car=True,
         preference="실내 선호",
     )

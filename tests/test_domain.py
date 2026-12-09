@@ -28,8 +28,8 @@ from airang.domain import (
 )
 
 
-def make_profile(district="성동구", children=(Child(birth_year=2022, birth_month=3),)):
-    return FamilyProfile(chat_id=1, children=children, district=district, has_car=True)
+def make_profile(region="성동구", children=(Child(birth_year=2022, birth_month=3),)):
+    return FamilyProfile(chat_id=1, children=children, region=region, has_car=True)
 
 
 @pytest.mark.parametrize(
@@ -53,22 +53,22 @@ def test_출생_연월로_만_나이를_년과_개월로_계산한다(today, exp
 
 def test_사는_구가_서울_25개_구이면_가족_프로필이_만들어진다():
     # arrange
-    district = "성동구"
+    region = "성동구"
 
     # act
-    profile = make_profile(district=district)
+    profile = make_profile(region=region)
 
     # assert
-    assert profile.district == "성동구"
+    assert profile.region == "성동구"
 
 
 def test_사는_구가_서울_25개_구가_아니면_가족_프로필을_만들_수_없다():
     # arrange
-    district = "분당구"
+    region = "분당구"
 
     # act / assert
     with pytest.raises(InvalidProfileError, match="분당구"):
-        make_profile(district=district)
+        make_profile(region=region)
 
 
 def test_자녀가_한_명도_없으면_가족_프로필을_만들_수_없다():

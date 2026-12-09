@@ -61,14 +61,14 @@ class Child:
 class FamilyProfile:
     chat_id: int
     children: tuple[Child, ...]
-    district: str
+    region: str
     has_car: bool
     preference: str | None = None
 
     def __post_init__(self):
         # 날씨 지점을 사는 구로 고르므로 서울 25개 구만 받는다
-        if self.district not in SEOUL_DISTRICTS:
-            raise InvalidProfileError(f"서울의 구가 아닙니다: {self.district}")
+        if self.region not in SEOUL_DISTRICTS:
+            raise InvalidProfileError(f"서울의 구가 아닙니다: {self.region}")
         if not self.children:
             raise InvalidProfileError("자녀가 한 명 이상 있어야 합니다.")
 

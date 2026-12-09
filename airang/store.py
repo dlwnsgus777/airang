@@ -20,7 +20,7 @@ from airang.domain import (
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS profile (
     id INTEGER PRIMARY KEY CHECK (id = 1),
-    chat_id INTEGER NOT NULL, district TEXT NOT NULL, has_car INTEGER NOT NULL, preference TEXT
+    chat_id INTEGER NOT NULL, region TEXT NOT NULL, has_car INTEGER NOT NULL, preference TEXT
 );
 CREATE TABLE IF NOT EXISTS children (birth_year INTEGER NOT NULL, birth_month INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS schedule (
@@ -119,8 +119,8 @@ class Store:
 
     def save_profile(self, profile: FamilyProfile) -> None:
         self._conn.execute(
-            "INSERT OR REPLACE INTO profile (id, chat_id, district, has_car, preference) VALUES (1, ?, ?, ?, ?)",
-            (profile.chat_id, profile.district, int(profile.has_car), profile.preference),
+            "INSERT OR REPLACE INTO profile (id, chat_id, region, has_car, preference) VALUES (1, ?, ?, ?, ?)",
+            (profile.chat_id, profile.region, int(profile.has_car), profile.preference),
         )
         self._conn.execute("DELETE FROM children")
         self._conn.executemany(
@@ -137,7 +137,7 @@ class Store:
         return FamilyProfile(
             chat_id=row["chat_id"],
             children=tuple(Child(birth_year=it["birth_year"], birth_month=it["birth_month"]) for it in children),
-            district=row["district"],
+            region=row["region"],
             has_car=bool(row["has_car"]),
             preference=row["preference"],
         )
