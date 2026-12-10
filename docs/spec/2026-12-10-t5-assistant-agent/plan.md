@@ -97,10 +97,10 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|-----|---------|-----|
-| 1 | 모델 응답 저장·재생 | 4-1~4-3 통과 | todo |
-| 2 | 판단 형식과 코드 검사 | 4-4~4-8 통과 | todo |
-| 3 | 읽기 도구와 실행 기록기 | 4-9~4-11 통과 | todo |
-| 4 | 비서 생성과 실행 | 4-12~4-16 통과 | todo |
+| 1 | 모델 응답 저장·재생 | 4-1~4-3 통과 | done |
+| 2 | 판단 형식과 코드 검사 | 4-4~4-8 통과 | done |
+| 3 | 읽기 도구와 실행 기록기 | 4-9~4-11 통과 | done |
+| 4 | 비서 생성과 실행 | 4-12~4-16 통과 | done |
 
 정비 해당 없음 — 새 패키지 `airang/assistant/`를 더한다. 기존 코드는 부르기만 한다. 설정 기본값 한 줄은 Phase 4의 기능 변경으로 바꾼다.
 
@@ -566,12 +566,12 @@ def _context(judgement: Judgement, now: datetime, deps: AssistantDeps, log: Tool
 ### 4-1. Phase 1
 
 #### 모델 응답 저장·재생
-1. [ ] `[NEW]` `tests/test_assistant_model.py` — `"실제 모드는 모델 응답과 입력 요약값을 호출 순번 파일로 저장한다"`
+1. [x] `[NEW]` `tests/test_assistant_model.py` — `"실제 모드는 모델 응답과 입력 요약값을 호출 순번 파일로 저장한다"`
    - 두 번 호출 → `001.json`, `002.json`, 각 파일에 `input_digest`와 응답
    - 받은 도구 → 감싼 모델의 `bind_tools()`에 넘어간다
-2. [ ] `[NEW]` `tests/test_assistant_model.py` — `"재생 모드는 감싼 모델 없이 저장한 응답을 순서대로 돌려준다"`
+2. [x] `[NEW]` `tests/test_assistant_model.py` — `"재생 모드는 감싼 모델 없이 저장한 응답을 순서대로 돌려준다"`
    - 실제 모드로 저장한 폴더를 재생 → 같은 두 응답, 같은 도구 호출
-3. [ ] `[NEW]` `tests/test_assistant_model.py` — `"재생 입력이 저장할 때와 다르거나 파일이 없으면 멈춘다"`
+3. [x] `[NEW]` `tests/test_assistant_model.py` — `"재생 입력이 저장할 때와 다르거나 파일이 없으면 멈춘다"`
    - 첫 메시지 내용만 다름 → `ReplayMismatchError`
    - 메시지 id만 다름 → 같은 응답
    - 저장된 응답이 2개인데 3번째 호출 → `ReplayMissingError`
@@ -579,28 +579,28 @@ def _context(judgement: Judgement, now: datetime, deps: AssistantDeps, log: Tool
 ### 4-2. Phase 2
 
 #### 침묵 조건
-4. [ ] `[NEW]` `tests/test_judgement.py` — `"주말 일정이 있거나 같은 주말에 같은 추천을 보냈으면 추천을 침묵으로 바꾼다"`
+4. [x] `[NEW]` `tests/test_judgement.py` — `"주말 일정이 있거나 같은 주말에 같은 추천을 보냈으면 추천을 침묵으로 바꾼다"`
    - 바쁜 주말 2026-12-12, 도착 2026-12-12 11:00 → 침묵, 메시지 빈 문자열, `Correction` 1개
    - 같은 주말 같은 장소 11:00 추천을 보냄, 도착 11:00 → 침묵
    - 같은 주말 같은 장소 11:00 추천을 보냄, 도착 12:00 → 추천 그대로
    - 지난 주말 같은 장소·시각 추천을 보냄 → 추천 그대로
-5. [ ] `[NEW]` `tests/test_judgement.py` — `"거절된 후보는 추천하지 않고 침묵으로 바꾼다"`
+5. [x] `[NEW]` `tests/test_judgement.py` — `"거절된 후보는 추천하지 않고 침묵으로 바꾼다"`
    - 다시 보지 않기 → 침묵
    - 이번엔 패스, 기한 2026-12-16 20:00, 지금 2026-12-12 08:00 → 침묵
    - 이번엔 패스, 기한 2026-12-12 07:59, 지금 2026-12-12 08:00 → 추천 그대로
    - 후보에 없는 장소 → 추천 그대로
 
 #### 프로필과 추천 정보
-6. [ ] `[NEW]` `tests/test_judgement.py` — `"프로필이 없으면 추천을 프로필 질문으로 바꾼다"`
+6. [x] `[NEW]` `tests/test_judgement.py` — `"프로필이 없으면 추천을 프로필 질문으로 바꾼다"`
    - 프로필 없음 + 추천 → 질문, 메시지 `PROFILE_QUESTION`
    - 프로필 없음 + 답변 → 답변 그대로
-7. [ ] `[NEW]` `tests/test_judgement.py` — `"장소나 도착 시각이 없는 추천은 보류로 바꾼다"`
+7. [x] `[NEW]` `tests/test_judgement.py` — `"장소나 도착 시각이 없는 추천은 보류로 바꾼다"`
    - 장소 없음 → 보류
    - 도착 시각 `"12월 12일 11시"` → 보류
    - 장소와 `"2026-12-12 11:00"` → 추천 그대로
 
 #### 혼잡도 근거
-8. [ ] `[NEW]` `tests/test_judgement.py` — `"이번 실행에서 받은 혼잡도만 근거로 인정한다"`
+8. [x] `[NEW]` `tests/test_judgement.py` — `"이번 실행에서 받은 혼잡도만 근거로 인정한다"`
    - 결과 없음 + 근거 "여유" → 근거 비움, 메시지 끝에 "서울숲은 혼잡도 정보가 없어요.", `Correction` "혼잡도 근거 없음"
    - `NOT_COVERED` 결과 + 근거 "여유" → 같은 수정
    - `UNAVAILABLE` 결과 + 근거 "여유" → 같은 수정
@@ -612,32 +612,32 @@ def _context(judgement: Judgement, now: datetime, deps: AssistantDeps, log: Tool
 ### 4-3. Phase 3
 
 #### 읽기 도구
-9. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"혼잡도·날씨 도구는 서울 시각 문자열을 받아 결과를 돌려주고 기록기에 쌓는다"`
+9. [x] `[NEW]` `tests/test_assistant_tools.py` — `"혼잡도·날씨 도구는 서울 시각 문자열을 받아 결과를 돌려주고 기록기에 쌓는다"`
    - `check_crowd("광화문·덕수궁", "2026-12-10 11:00")` → `"예측"` 결과 JSON, `log.crowd` 1개
    - `check_crowd(..., "2026-12-10T11:00")` → `TIME_FORMAT_ERROR`, HTTP 0회, `log.crowd` 0개
    - `check_weather(37.54, 127.04, "2026-12-10 11:00")` → 결과 JSON, `log.weather` 1개
-10. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"프로필 도구는 지금 기준 아이 나이와 사는 곳을 돌려주고, 없으면 프로필 없음을 돌려준다"`
+10. [x] `[NEW]` `tests/test_assistant_tools.py` — `"프로필 도구는 지금 기준 아이 나이와 사는 곳을 돌려주고, 없으면 프로필 없음을 돌려준다"`
     - 2021년 6월생, 지금 2026-12-12 → `"5세 6개월"`
     - 프로필 없음 → `"프로필 없음"`
-11. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"후보 도구는 지금 추천할 수 있는 후보만 돌려준다"`
+11. [x] `[NEW]` `tests/test_assistant_tools.py` — `"후보 도구는 지금 추천할 수 있는 후보만 돌려준다"`
     - 추가됨 1곳, 다시 보지 않기 1곳 → 1곳
     - `search_blog_posts("판교 키즈카페", latest=True)` → `sort=date` 요청, `log.blog` 1개
 
 ### 4-4. Phase 4
 
 #### 비서 실행
-12. [ ] `[NEW]` `tests/test_agent.py` — `"비서는 도구를 부른 뒤 정해진 형식의 판단을 내고, 코드 검사 결과와 함께 돌려준다"`
+12. [x] `[NEW]` `tests/test_agent.py` — `"비서는 도구를 부른 뒤 정해진 형식의 판단을 내고, 코드 검사 결과와 함께 돌려준다"`
     - 가짜 모델이 `check_crowd` 호출 → `Judgement` 도구 호출 → `RunResult.judgement`의 행동, `tool_log.crowd` 1개, `corrections` 없음
     - 첫 사람 메시지 → `"지금: 2026-12-12 08:00 (토)"`로 시작
-13. [ ] `[NEW]` `tests/test_agent.py` — `"모델이 혼잡도 정보 없는 장소를 근거로 쓰면 코드가 고친 판단과 수정 기록을 돌려준다"`
+13. [x] `[NEW]` `tests/test_agent.py` — `"모델이 혼잡도 정보 없는 장소를 근거로 쓰면 코드가 고친 판단과 수정 기록을 돌려준다"`
     - `check_crowd("서울숲")` 결과 `NOT_COVERED` + 근거 "여유" → 근거 비움, `Correction` 1개
-14. [ ] `[NEW]` `tests/test_agent.py` — `"모델 호출이 상한에 닿으면 판단 없이 멈추고 이유를 남긴다"`
+14. [x] `[NEW]` `tests/test_agent.py` — `"모델 호출이 상한에 닿으면 판단 없이 멈추고 이유를 남긴다"`
     - 상한 2, 가짜 모델이 계속 도구를 부름 → `judgement` `None`, `stopped_reason` `"모델 호출 상한 도달"`
     - 상한 3, 세 번째 호출에서 판단 → 판단 있음
-15. [ ] `[NEW]` `tests/test_agent.py` — `"실제 모드로 저장한 실행을 재생 모드에서 키 없이 같은 판단으로 되풀이한다"`
+15. [x] `[NEW]` `tests/test_agent.py` — `"실제 모드로 저장한 실행을 재생 모드에서 키 없이 같은 판단으로 되풀이한다"`
     - 가짜 모델을 감싼 실제 모드 실행 후 같은 폴더로 재생 → 두 `RunResult`의 판단과 수정 기록이 같다
     - 재생 설정에 `google_api_key` 없음 → 정상 실행
-16. [ ] `[NEW]` `tests/test_config.py` — `"모델 기본값은 gemini-3.5-flash다"`
+16. [x] `[NEW]` `tests/test_config.py` — `"모델 기본값은 gemini-3.5-flash다"`
     - `Settings().model` → `"gemini-3.5-flash"`
     - `.env.example`의 `AIRANG_MODEL` → `gemini-3.5-flash`
 
@@ -689,3 +689,5 @@ def _context(judgement: Judgement, now: datetime, deps: AssistantDeps, log: Tool
 - 7-4. 다섯 장면 시나리오와 정답 라벨, 지시 문장이 섞인 블로그 글 시나리오 — 출처: Scope Out(T10)
 - 7-5. `task` 하위 에이전트가 병렬로 모델을 부르면 응답 기록 순번이 실행마다 달라질 수 있다. 재생이 어긋나면 하위 에이전트를 순서대로 돌리거나 뺀다 — 출처: 자체 검증
 - 7-6. `gemini-3.5-flash`와 `-lite`의 무료 한도(분당·하루 요청 수)를 확인한다 — 출처: Dec-4
+- 7-7. 저장소 연결을 여러 스레드가 함께 쓴다(Dec-14). T6에서 쓰기 도구가 병렬로 불리면 쓰기마다 잠금을 걸지 정한다 — 출처: T5 Task 9
+- 7-8. 상한 도달은 미들웨어 종료 메시지 접두어 "Model call limits exceeded"로 판별한다. 라이브러리 버전을 올릴 때 이 문구를 확인한다 — 출처: T5 최종 리뷰

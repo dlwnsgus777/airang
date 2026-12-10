@@ -130,3 +130,14 @@
 - 선택 — A
 - 근거 — spec이 정한 방식이다. 시스템 프롬프트를 고정해 두면 재생 요약값이 시각과 무관하게 같다.
 - 연관 설계 — `run_agent()` · plan.md Phase 4
+
+### Dec-14. 저장소 연결을 다른 스레드에서도 쓰게 함
+- 영향도: significant · 출처: ai-selected
+- 문제 — LangGraph는 동기 도구를 다른 스레드에서 실행한다. `Store`의 `sqlite3.connect(path)`는 만든 스레드에서만 쓸 수 있어, 비서가 `get_profile`·`list_memories`를 부르면 `sqlite3.ProgrammingError`가 난다. T5 Task 7에서 발견했다.
+- 옵션
+  - (A) `sqlite3.connect(path, check_same_thread=False)`로 연결 하나를 함께 쓴다
+  - (B) 도구를 부를 때마다 새 연결을 연다
+  - (C) 도구를 비동기로 바꿔 같은 스레드에서 실행한다
+- 선택 — A
+- 근거 — 한 줄 변경으로 기존 `Store` 메서드와 테스트를 그대로 쓴다. 부모 한 사람이 쓰는 비서라 동시 쓰기가 드물다.
+- 연관 설계 — `airang/store.py` `Store.__init__` · plan.md 7-7 · T6 쓰기 도구

@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     telegram_bot_token: SecretStr | None = None
 
     mode: Literal["replay", "real"] = Field("replay", validation_alias="AIRANG_MODE")
-    model: str = Field("gemini-2.5-flash", validation_alias="AIRANG_MODEL")
+    model: str = Field("gemini-3.5-flash", validation_alias="AIRANG_MODEL")
     max_model_calls: int = Field(20, ge=1, validation_alias="AIRANG_MAX_MODEL_CALLS")
     db_path: Path = Field(Path("airang.db"), validation_alias="AIRANG_DB_PATH")
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from airang.config import MissingKeyError, load_settings
+from airang.config import MissingKeyError, Settings, load_settings
 
 ENV_NAMES = [
     "GOOGLE_API_KEY",
@@ -103,3 +103,24 @@ def test_env_example에_DB_파일_경로의_기본값이_있다():
     lines = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
 
     assert "AIRANG_DB_PATH=airang.db" in lines
+
+
+def test_모델_기본값은_gemini_3_5_flash다(env_file):
+    # arrange: env_file fixture가 AIRANG_MODEL을 지운다
+
+    # act
+    settings = Settings()
+
+    # assert
+    assert settings.model == "gemini-3.5-flash"
+
+
+def test_env_example의_모델_기본값은_gemini_3_5_flash다():
+    # arrange
+    lines = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
+
+    # act
+    model_lines = [it for it in lines if it.startswith("AIRANG_MODEL=")]
+
+    # assert
+    assert model_lines == ["AIRANG_MODEL=gemini-3.5-flash"]

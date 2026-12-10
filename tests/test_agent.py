@@ -1,0 +1,238 @@
+import shutil
+from datetime import date, datetime, time
+from pathlib import Path
+
+import httpx
+import pytest
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+
+from airang.assistant.agent import build_model, run_agent
+from airang.assistant.judgement import Action
+from airang.assistant.model import RecordedChatModel
+from airang.assistant.tools import AssistantDeps
+from airang.config import Settings
+from airang.domain import (KST, ApprovalRequest, Child, FamilyProfile, Schedule, SentRecommendation,
+                           normalize_place_name)
+from airang.store import Store
+from airang.tools.crowd import load_places
+from airang.tools.recorder import Recorder
+
+NOW = datetime(2026, 12, 12, 8, 0, tzinfo=KST)
+POI009 = Path(__file__).parent / "fixtures" / "seoul" / "POI009.json"
+
+
+@pytest.fixture(autouse=True)
+def no_tracing(monkeypatch):
+    monkeypatch.setenv("LANGSMITH_TRACING", "false")
+
+
+class FakeChatModel(BaseChatModel):
+    """정해진 응답을 순서대로 돌려주고, 묶인 도구 이름을 기록한다."""
+
+    responses: list[AIMessage]
+    calls: int = 0
+    bound_tool_names: list[str] = []
+
+    @property
+    def _llm_type(self) -> str:
+        return "fake"
+
+    def bind_tools(self, tools, **kwargs):
+        self.bound_tool_names = [getattr(it, "name", str(it)) for it in tools]
+        return self
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        message = self.responses[self.calls]
+        self.calls += 1
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+
+def _crowd_call(place_name):
+    return AIMessage(content="", tool_calls=[
+        {"name": "check_crowd", "args": {"place_name": place_name, "arrival": "2026-12-10 11:00"}, "id": "call_1"}])
+
+
+def _judgement_call(message, place, level):
+    return AIMessage(content="", tool_calls=[
+        {"name": "Judgement",
+         "args": {"action": "답변", "reason": "부모가 혼잡도를 물었다", "message": message,
+                  "evidence": [{"place": place, "crowd_level": level}]},
+         "id": "call_2"}])
+
+
+def _gwanghwamun_model():
+    return FakeChatModel(responses=[_crowd_call("광화문·덕수궁"),
+                                    _judgement_call("11시에는 약간 붐벼요.", "광화문·덕수궁", "약간 붐빔")])
+
+
+def _deps(tmp_path, settings=None):
+    seoul = tmp_path / "seoul"
+    if not seoul.exists():
+        seoul.mkdir()
+        shutil.copy(POI009, seoul / "POI009.json")
+    recorder = Recorder("replay", httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(500))),
+                        root=tmp_path)
+    return AssistantDeps(store=Store(tmp_path / "test.db"), recorder=recorder,
+                         settings=settings or Settings(seoul_api_key="test-key"), places=tuple(load_places()))
+
+
+def test_비서는_도구를_부른_뒤_정해진_형식의_판단을_내고_코드_검사_결과와_함께_돌려준다(tmp_path):
+    deps = _deps(tmp_path)
+
+    result = run_agent("오늘 11시에 광화문 덕수궁 사람 많아?", NOW, deps, _gwanghwamun_model())
+
+    assert result.judgement.action == Action.ANSWER
+    assert len(result.tool_log.crowd) == 1
+    assert result.corrections == ()
+    assert result.stopped_reason is None
+
+
+def test_비서에게_가는_부모_메시지_앞에는_지금_시각과_요일이_붙는다(tmp_path):
+    deps = _deps(tmp_path)
+
+    result = run_agent("오늘 11시에 광화문 덕수궁 사람 많아?", NOW, deps, _gwanghwamun_model())
+
+    first_human = next(it for it in result.messages if isinstance(it, HumanMessage))
+    assert first_human.content.startswith("지금: 2026-12-12 08:00 (토)\n")
+
+
+def test_모델이_혼잡도_정보_없는_장소를_근거로_쓰면_코드가_고친_판단과_수정_기록을_돌려준다(tmp_path):
+    deps = _deps(tmp_path)
+    model = FakeChatModel(responses=[_crowd_call("서울숲"), _judgement_call("서울숲은 한적해요.", "서울숲", "여유")])
+
+    result = run_agent("서울숲 사람 많아?", NOW, deps, model)
+
+    assert result.judgement.evidence[0].crowd_level is None
+    assert len(result.corrections) == 1
+    assert result.judgement.message.endswith("서울숲은 혼잡도 정보가 없어요.")
+
+
+def test_실제_모드로_저장한_실행을_재생_모드에서_키_없이_같은_판단으로_되풀이한다(tmp_path):
+    folder = tmp_path / "llm"
+    recorded = RecordedChatModel(mode="real", inner=_gwanghwamun_model(), folder=folder)
+    first = run_agent("오늘 11시에 광화문 덕수궁 사람 많아?", NOW, _deps(tmp_path), recorded)
+    replay = RecordedChatModel(mode="replay", folder=folder)
+    replay_deps = _deps(tmp_path, Settings(seoul_api_key="test-key", google_api_key=None))
+
+    second = run_agent("오늘 11시에 광화문 덕수궁 사람 많아?", NOW, replay_deps, replay)
+
+    assert second.judgement == first.judgement
+    assert second.corrections == first.corrections
+
+
+def test_재생_모드_모델은_키_없이_만들어지고_감싼_모델이_없다(tmp_path):
+    settings = Settings(seoul_api_key="test-key", google_api_key=None)
+
+    model = build_model(settings, "replay", tmp_path / "llm")
+
+    assert model.mode == "replay"
+    assert model.inner is None
+
+
+def test_모델_호출이_상한에_닿으면_판단_없이_멈추고_상한_도달을_이유로_남긴다(tmp_path, monkeypatch):
+    monkeypatch.setenv("AIRANG_MAX_MODEL_CALLS", "2")
+    deps = _deps(tmp_path, Settings(seoul_api_key="test-key"))
+    model = FakeChatModel(responses=[_crowd_call("광화문·덕수궁") for _ in range(5)]
+                          + [_judgement_call("11시에는 약간 붐벼요.", "광화문·덕수궁", "약간 붐빔")])
+
+    result = run_agent("이번 주말 어디 갈까?", NOW, deps, model)
+
+    assert result.judgement is None
+    assert result.stopped_reason == "모델 호출 상한 도달"
+    assert model.calls <= 2
+
+
+def test_상한에_닿기_전_마지막_호출에서_판단을_내면_멈추지_않고_판단을_돌려준다(tmp_path, monkeypatch):
+    monkeypatch.setenv("AIRANG_MAX_MODEL_CALLS", "3")
+    deps = _deps(tmp_path, Settings(seoul_api_key="test-key"))
+    model = FakeChatModel(responses=[_crowd_call("광화문·덕수궁"), _crowd_call("광화문·덕수궁"),
+                                     _judgement_call("11시에는 약간 붐벼요.", "광화문·덕수궁", "약간 붐빔")])
+
+    result = run_agent("이번 주말 어디 갈까?", NOW, deps, model)
+
+    assert result.judgement is not None
+    assert result.stopped_reason is None
+
+
+def test_시간대_없는_지금으로_실행하면_거절한다(tmp_path):
+    deps = _deps(tmp_path)
+
+    with pytest.raises(ValueError):
+        run_agent("이번 주말 어디 갈까?", datetime(2026, 12, 12, 8, 0), deps, _gwanghwamun_model())
+
+
+def _store_tool_model(tool_name):
+    return FakeChatModel(responses=[
+        AIMessage(content="", tool_calls=[{"name": tool_name, "args": {}, "id": "call_1"}]),
+        AIMessage(content="", tool_calls=[
+            {"name": "Judgement",
+             "args": {"action": "답변", "reason": "부모가 저장된 정보를 물었다", "message": "알려 드릴게요.", "evidence": []},
+             "id": "call_2"}])])
+
+
+@pytest.mark.parametrize("tool_name, expected", [
+    ("get_family_profile", "성남시 분당구"),
+    ("list_memories", "주말 오전만 가능"),
+], ids=["가족 프로필", "기억 목록"])
+def test_저장소를_읽는_도구는_비서_실행_안에서도_저장된_값을_돌려준다(tmp_path, tool_name, expected):
+    deps = _deps(tmp_path)
+    deps.store.save_profile(FamilyProfile(chat_id=1, children=(Child(2021, 6),), region="성남시 분당구", has_car=True))
+    deps.store.add_memory("주말 오전만 가능", NOW)
+
+    result = run_agent("저장된 정보 알려 줘", NOW, deps, _store_tool_model(tool_name))
+
+    tool_message = next(it for it in result.messages if isinstance(it, ToolMessage) and it.name == tool_name)
+    assert expected in tool_message.content
+
+
+PROFILE = FamilyProfile(chat_id=1, children=(Child(2021, 6),), region="성남시 분당구", has_car=True)
+
+
+def _recommend_model():
+    return FakeChatModel(responses=[AIMessage(content="", tool_calls=[
+        {"name": "Judgement",
+         "args": {"action": "추천", "reason": "날씨가 맑다", "message": "서울숲 어때요?",
+                  "place": "서울숲", "arrival_at": "2026-12-12 11:00", "evidence": []},
+         "id": "call_1"}])])
+
+
+def _reject_candidate(store):
+    candidate = store.propose("서울숲", "부모")
+    approval = ApprovalRequest.for_candidate("서울숲", NOW, Schedule())
+    approval.approve(NOW)
+    candidate.add(approval)
+    candidate.never_again()
+    store.save_candidate(candidate)
+
+
+@pytest.mark.parametrize("profile, setup, expected", [
+    pytest.param(None, lambda it: None, Action.ASK, id="프로필 없음"),
+    pytest.param(PROFILE, lambda it: it.mark_weekend_busy(date(2026, 12, 12)), Action.SILENT, id="그 주말에 일정 있음"),
+    pytest.param(PROFILE, _reject_candidate, Action.SILENT, id="다시 보지 않기 후보"),
+    pytest.param(PROFILE, lambda it: it.record_recommendation(
+        SentRecommendation(date(2026, 12, 12), normalize_place_name("서울숲"), time(11, 0))),
+        Action.SILENT, id="같은 주말 같은 장소 같은 시각 추천을 이미 보냄"),
+])
+def test_비서는_저장소의_프로필과_주말_일정과_후보와_보낸_추천으로_추천을_검사한다(tmp_path, profile, setup, expected):
+    deps = _deps(tmp_path)
+    if profile is not None:
+        deps.store.save_profile(profile)
+    setup(deps.store)
+
+    result = run_agent("이번 주말 어디 갈까?", NOW, deps, _recommend_model())
+
+    assert result.judgement.action == expected
+    assert len(result.corrections) == 1
+
+
+def test_비서는_저장소에_추천을_막을_사정이_없으면_추천을_그대로_둔다(tmp_path):
+    deps = _deps(tmp_path)
+    deps.store.save_profile(PROFILE)
+
+    result = run_agent("이번 주말 어디 갈까?", NOW, deps, _recommend_model())
+
+    assert result.judgement.action == Action.RECOMMEND
+    assert result.judgement.place == "서울숲"
+    assert result.corrections == ()
