@@ -18,14 +18,15 @@ class Recorder:
         self._http = http
         self._root = root
 
-    def get_json(self, record: str, url: str | None, params: dict | None = None) -> dict:
+    def get_json(self, record: str, url: str | None, params: dict | None = None,
+                 headers: dict | None = None) -> dict:
         path = self._root / record
         if self.mode == "replay":
             if not path.exists():
                 raise ReplayMissingError(f"저장된 응답이 없습니다: {record}")
             return json.loads(path.read_text(encoding="utf-8"))
 
-        response = self._http.get(url, params=params, timeout=TIMEOUT_SECONDS)
+        response = self._http.get(url, params=params, headers=headers, timeout=TIMEOUT_SECONDS)
         response.raise_for_status()
         data = response.json()
         path.parent.mkdir(parents=True, exist_ok=True)

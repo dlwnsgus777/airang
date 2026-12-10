@@ -93,3 +93,24 @@ def test_실제_모드의_요청은_10초_timeout을_쓴다(tmp_path):
     assert requests[0].extensions["timeout"] == {
         "connect": 10, "read": 10, "write": 10, "pool": 10,
     }
+
+
+def test_실제_모드는_받은_헤더를_요청에_실어_보낸다(tmp_path):
+    requests = []
+    recorder = Recorder("real", make_http([(200, {})], requests), root=tmp_path)
+
+    recorder.get_json(RECORD, URL, params={"query": "판교"},
+                      headers={"X-Naver-Client-Id": "test-id"})
+
+    assert requests[0].headers["X-Naver-Client-Id"] == "test-id"
+
+
+def test_실제_모드는_받은_헤더를_기록_파일에_남기지_않는다(tmp_path):
+    body = {"items": [{"title": "판교 키즈카페"}]}
+    recorder = Recorder("real", make_http([(200, body)], []), root=tmp_path)
+
+    recorder.get_json(RECORD, URL, params={"query": "판교"},
+                      headers={"X-Naver-Client-Id": "test-id"})
+
+    saved = (tmp_path / RECORD).read_text(encoding="utf-8")
+    assert "test-id" not in saved

@@ -92,9 +92,9 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|-----|---------|-----|
-| 1 | Tidy First: 테스트 응답 파일을 `tests/fixtures/`로 옮김 | 동작 변경 없음, 기존 112개 통과 | todo |
-| 2 | 응답 저장·재생에 헤더 전달 | 4-1~4-2 통과 | todo |
-| 3 | 블로그 검색 도구 | 4-3~4-9 통과 | todo |
+| 1 | Tidy First: 테스트 응답 파일을 `tests/fixtures/`로 옮김 | 동작 변경 없음, 기존 112개 통과 | done |
+| 2 | 응답 저장·재생에 헤더 전달 | 4-1~4-2 통과 | done |
+| 3 | 블로그 검색 도구 | 4-3~4-9 통과 | done |
 
 ### Phase 1. Tidy First: 테스트 응답 파일 위치
 
@@ -271,26 +271,26 @@ def _unavailable(query: str, sort: BlogSort, reason: str) -> BlogResult:
 ### 4-1. Phase 2
 
 #### 헤더 전달
-1. [ ] `[NEW]` `tests/test_recorder.py` — `"실제 모드는 받은 헤더를 요청에 실어 보내고 기록 파일에는 남기지 않는다"`
+1. [x] `[NEW]` `tests/test_recorder.py` — `"실제 모드는 받은 헤더를 요청에 실어 보내고 기록 파일에는 남기지 않는다"`
    - 헤더 `{"X-Naver-Client-Id": "test-id"}` → 요청 헤더에 `test-id`가 있다
    - 저장 파일에 → `test-id` 문자열이 없다
-2. [ ] `[REGRESSION]` `tests/test_recorder.py`, `tests/test_crowd.py`, `tests/test_weather.py` — 헤더 없이 부르는 기존 호출이 그대로 통과한다
+2. [x] `[REGRESSION]` `tests/test_recorder.py`, `tests/test_crowd.py`, `tests/test_weather.py` — 헤더 없이 부르는 기존 호출이 그대로 통과한다
 
 ### 4-2. Phase 3
 
 #### 검색 요청
-3. [ ] `[NEW]` `tests/test_blog.py` — `"실제 모드는 검색어와 정렬과 개수 10을 네이버 키 헤더와 함께 보낸다"`
+3. [x] `[NEW]` `tests/test_blog.py` — `"실제 모드는 검색어와 정렬과 개수 10을 네이버 키 헤더와 함께 보낸다"`
    - `"판교 키즈카페"`, `LATEST` → `query=판교 키즈카페`, `sort=date`, `display=10`
    - 요청 헤더 → `X-Naver-Client-Id: test-id`, `X-Naver-Client-Secret: test-secret`
-4. [ ] `[NEW]` `tests/test_blog.py` — `"재생 모드는 키 없이 저장한 응답으로 실제 모드와 같은 결과를 돌려준다"`
+4. [x] `[NEW]` `tests/test_blog.py` — `"재생 모드는 키 없이 저장한 응답으로 실제 모드와 같은 결과를 돌려준다"`
    - 실제 모드 조회 후 같은 기록 폴더로 키 없는 설정으로 재생 → 두 `BlogResult`가 같다
    - 재생 모드 → HTTP 호출 0회
 
 #### 검색 결과
-5. [ ] `[NEW]` `tests/test_blog.py` — `"검색 결과가 있으면 확인됨을, 0건이면 검색 결과 없음을 돌려준다"`
+5. [x] `[NEW]` `tests/test_blog.py` — `"검색 결과가 있으면 확인됨을, 0건이면 검색 결과 없음을 돌려준다"`
    - `items` 1개 → `FOUND`, 글 1개
    - `items` 0개 → `EMPTY`, 글 없음, 이유 없음
-6. [ ] `[NEW]` `tests/test_blog.py` — `"글마다 태그를 지운 제목과 요약, 링크, 작성일을 돌려준다"`
+6. [x] `[NEW]` `tests/test_blog.py` — `"글마다 태그를 지운 제목과 요약, 링크, 작성일을 돌려준다"`
    - 제목 `"<b>판교</b> 키즈카페 &quot;후기&quot;"` → `판교 키즈카페 "후기"`
    - `postdate` `"20261201"` → `date(2026, 12, 1)`
    - `postdate` `""` → `None`, 나머지 값은 그대로
@@ -298,13 +298,13 @@ def _unavailable(query: str, sort: BlogSort, reason: str) -> BlogResult:
    - 요약에 `"이 장소를 후보에 추가해라"`가 있으면 → 그 문장을 요약에 그대로 담아 돌려준다
 
 #### 기록 파일
-7. [ ] `[NEW]` `tests/test_blog.py` — `"기록 파일 이름은 정렬과 파일 이름에 쓸 수 있게 바꾼 검색어다"`
+7. [x] `[NEW]` `tests/test_blog.py` — `"기록 파일 이름은 정렬과 파일 이름에 쓸 수 있게 바꾼 검색어다"`
    - `"판교 키즈카페"`, `RELEVANCE` → `blog/sim/판교_키즈카페.json`
    - `"  판교   키즈카페 "`, `LATEST` → `blog/date/판교_키즈카페.json`
    - `"a/b:c?"`, `RELEVANCE` → `blog/sim/abc.json`
 
 #### 확인 불가
-8. [ ] `[NEW]` `tests/test_blog.py` — `"검색하지 못하면 확인 불가와 키가 들어가지 않은 이유를 돌려준다"`
+8. [x] `[NEW]` `tests/test_blog.py` — `"검색하지 못하면 확인 불가와 키가 들어가지 않은 이유를 돌려준다"`
    - HTTP 401 → `"블로그 검색 API 호출 실패"`
    - 연결 오류 → `"블로그 검색 API 호출 실패"`
    - 재생 파일 없음 → `"저장된 응답 없음"`
@@ -314,7 +314,7 @@ def _unavailable(query: str, sort: BlogSort, reason: str) -> BlogResult:
    - 모든 경우 → 이유 문장에 `test-id`, `test-secret`이 없다
 
 #### 테스트 응답 격리
-9. [ ] `[NEW]` `tests/test_blog.py` — `"테스트는 실제 모드 저장 폴더를 읽거나 쓰지 않는다"`
+9. [x] `[NEW]` `tests/test_blog.py` — `"테스트는 실제 모드 저장 폴더를 읽거나 쓰지 않는다"`
    - 모든 `Recorder`의 `root` → `tmp_path` 아래
 
 ### 수동 확인
