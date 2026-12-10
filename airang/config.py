@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     mode: Literal["replay", "real"] = Field("replay", validation_alias="AIRANG_MODE")
     model: str = Field("gemini-2.5-flash", validation_alias="AIRANG_MODEL")
     max_model_calls: int = Field(20, ge=1, validation_alias="AIRANG_MAX_MODEL_CALLS")
+    db_path: Path = Field(Path("airang.db"), validation_alias="AIRANG_DB_PATH")
 
     def require(self, field: str) -> str:
         value: SecretStr | None = getattr(self, field)

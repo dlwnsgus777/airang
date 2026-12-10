@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -14,8 +15,11 @@ ENV_NAMES = [
     "AIRANG_MODE",
     "AIRANG_MODEL",
     "AIRANG_MAX_MODEL_CALLS",
+    "AIRANG_DB_PATH",
     "LANGSMITH_PROJECT",
 ]
+
+ENV_EXAMPLE = Path(__file__).parent.parent / ".env.example"
 
 
 @pytest.fixture
@@ -86,3 +90,16 @@ def test_env_파일의_값이_환경변수로_올라가고_이미_있는_환경�
 
     assert os.environ["LANGSMITH_PROJECT"] == "from-file"
     assert settings.mode == "real"
+
+
+def test_DB_파일_경로는_기본이_airang_db이고_AIRANG_DB_PATH로_바꿀_수_있다(env_file, monkeypatch):
+    assert load_settings(env_file).db_path == Path("airang.db")
+
+    monkeypatch.setenv("AIRANG_DB_PATH", "/tmp/scenario.db")
+    assert load_settings(env_file).db_path == Path("/tmp/scenario.db")
+
+
+def test_env_example에_DB_파일_경로의_기본값이_있다():
+    lines = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
+
+    assert "AIRANG_DB_PATH=airang.db" in lines
