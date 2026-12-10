@@ -63,7 +63,7 @@ def search_blog(query: str, sort: BlogSort, recorder: Recorder,
         return _unavailable(query, sort, "저장된 응답 없음")
     except MissingKeyError:
         return _unavailable(query, sort, "네이버 키 없음")
-    except (KeyError, TypeError):
+    except (KeyError, TypeError, ValueError):
         return _unavailable(query, sort, "응답 형식 오류")
     if not posts:
         return BlogResult(query, sort, BlogStatus.EMPTY)

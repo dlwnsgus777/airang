@@ -181,24 +181,31 @@ def response_without_items(root, requests, monkeypatch):
     return real_recorder(root, requests, {"total": 0, "start": 1, "display": 0}), keyed_settings()
 
 
+def non_json_response(root, requests, monkeypatch):
+    http = recording_http(requests, lambda it: httpx.Response(200, text="<html>점검 중</html>"))
+    return Recorder("real", http, root=root), keyed_settings()
+
+
 def blank_query(root, requests, monkeypatch):
     return real_recorder(root, requests, naver_response([naver_item()])), keyed_settings()
 
 
 @pytest.mark.parametrize(
-    ("query", "arrange", "reason", "request_count"),
+    ("query", "arrange", "reason", "request_count", "saved"),
     [
-        ("판교 키즈카페", unauthorized, "블로그 검색 API 호출 실패", 1),
-        ("판교 키즈카페", unreachable, "블로그 검색 API 호출 실패", 1),
-        ("판교 키즈카페", replay_without_record, "저장된 응답 없음", 0),
-        ("판교 키즈카페", real_without_key, "네이버 키 없음", 0),
-        ("판교 키즈카페", response_without_items, "응답 형식 오류", 1),
-        ("   ", blank_query, "검색어 없음", 0),
+        ("판교 키즈카페", unauthorized, "블로그 검색 API 호출 실패", 1, False),
+        ("판교 키즈카페", unreachable, "블로그 검색 API 호출 실패", 1, False),
+        ("판교 키즈카페", replay_without_record, "저장된 응답 없음", 0, False),
+        ("판교 키즈카페", real_without_key, "네이버 키 없음", 0, False),
+        ("판교 키즈카페", response_without_items, "응답 형식 오류", 1, True),
+        ("판교 키즈카페", non_json_response, "응답 형식 오류", 1, False),
+        ("   ", blank_query, "검색어 없음", 0, False),
     ],
-    ids=["HTTP_401", "연결_오류", "재생_파일_없음", "실제_모드에_키_없음", "items_없는_응답", "빈_검색어"],
+    ids=["HTTP_401", "연결_오류", "재생_파일_없음", "실제_모드에_키_없음", "items_없는_응답", "JSON이_아닌_응답",
+         "빈_검색어"],
 )
 def test_검색하지_못하면_확인_불가와_키가_들어가지_않은_이유를_돌려준다(
-        tmp_path, monkeypatch, query, arrange, reason, request_count):
+        tmp_path, monkeypatch, query, arrange, reason, request_count, saved):
     requests = []
     recorder, settings = arrange(tmp_path, requests, monkeypatch)
 
@@ -210,3 +217,4 @@ def test_검색하지_못하면_확인_불가와_키가_들어가지_않은_이�
     assert "test-secret" not in result.reason
     assert result.posts == ()
     assert len(requests) == request_count
+    assert any(tmp_path.rglob("*.json")) == saved
