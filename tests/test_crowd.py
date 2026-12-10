@@ -20,7 +20,7 @@ from airang.tools.recorder import Recorder
 
 ARRIVAL = datetime(2026, 12, 10, 11, 0, tzinfo=KST)
 GWANGHWAMUN = "광화문·덕수궁"
-SAMPLE = Path("fixtures/api/seoul/POI009.json")
+SAMPLE = Path("tests/fixtures/seoul/POI009.json")
 
 
 def respond_http(requests, respond):
