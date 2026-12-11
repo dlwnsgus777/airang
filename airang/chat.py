@@ -43,6 +43,7 @@ COMMANDS_HINT = "/run search 수요일 탐색 · /questions 열린 질문 · /he
 BIRTH_MONTH = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
 BIRTH_MONTH_ERROR = "생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요."
 REGION_ERROR = "사는 곳을 적어 주세요. 예: 성동구"
+CARD_WIDTH = 42
 WELCOME_STYLE = Style.from_dict({"bunny": "#ff87af", "name": "#5fd787 bold", "hint": "#8a8a8a"})
 
 
@@ -156,6 +157,11 @@ def ask_profile(text: Callable[[str], str], yes_no: Callable[[str], bool],
     return FamilyProfile(chat_id=0, children=children, region=region, has_car=has_car)
 
 
+def question_card(question: Question) -> str:
+    body = [question.place_name] + [wrapped for it in question.message.split("\n") for wrapped in _wrap(it)]
+    return "\n".join([f"╭─ 질문 {question.approval_id} · {question.kind}", *(f"│ {it}" for it in body), "╰─"])
+
+
 def run_chat(settings: Settings, now: datetime | None) -> int:
     from airang.cli import build_app
 
@@ -185,11 +191,21 @@ def _choose(question: Question, later: bool) -> Answer | None:
         options.append((None, "[나중에]"))
     while True:
         try:
-            return choice(f"[질문 {question.approval_id}] {question.place_name} — {question.message}",
-                          options=options)
+            return choice(question_card(question), options=options)
         except KeyboardInterrupt:
             if later:
                 return None
+
+
+def _wrap(text: str) -> list[str]:
+    lines = [""]
+    for word in text.split(" "):
+        joined = f"{lines[-1]} {word}" if lines[-1] else word
+        if lines[-1] and get_cwidth(joined) > CARD_WIDTH:
+            lines.append(word)
+        else:
+            lines[-1] = joined
+    return lines
 
 
 def _children(text: str) -> tuple[Child, ...]:

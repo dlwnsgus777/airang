@@ -4,7 +4,9 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from airang.assistant.tools import TIME_FORMAT_ERROR
-from airang.chat import ChatSession, ToolProgress, ask_profile, welcome_lines
+from airang.chat import ChatSession, ToolProgress, ask_profile, question_card, welcome_lines
+from airang.assistant.runner import Question
+from airang.domain import ApprovalKind
 from airang.config import Settings
 from airang.domain import KST, Answer, CandidateStatus, Child, Reminder, WrongAnswerError
 from prompt_toolkit.utils import get_cwidth
@@ -359,3 +361,27 @@ def test_대화_화면에는_실행_기록_파일_경로를_보이지_않는다(
     session.handle("이번 주말 어디 갈까?")
 
     assert shown == ["답이에요."]
+
+
+def test_질문_카드는_번호와_종류_제목_아래에_장소와_문장_줄을_테두리로_묶는다():
+    question = Question(4, ApprovalKind.DEPARTURE, "서울숲", "서울숲 어때요?\n출발 12/12(토) 09:20 → 도착 10:00")
+
+    card = question_card(question)
+
+    assert card.split("\n") == [
+        "╭─ 질문 4 · 출발 알림",
+        "│ 서울숲",
+        "│ 서울숲 어때요?",
+        "│ 출발 12/12(토) 09:20 → 도착 10:00",
+        "╰─",
+    ]
+
+
+def test_질문_카드는_긴_문장을_단어_단위로_나눠_한_줄의_화면_너비를_넘기지_않는다():
+    long = "성동구에서 가까운 서울숲을 추천합니다! 아이들이 뛰어놀기 좋은 넓은 잔디밭과 곤충식물원이 있어요."
+    question = Question(1, ApprovalKind.CANDIDATE_ADD, "서울숲", long)
+
+    body = question_card(question).split("\n")[2:-1]
+
+    assert all(get_cwidth(it) <= 44 for it in body)
+    assert " ".join(it.removeprefix("│ ") for it in body) == long

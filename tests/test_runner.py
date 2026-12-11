@@ -6,7 +6,10 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant
+from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant, departure_lines
+from airang.assistant.tools import ToolLog
+from airang.tools.crowd import CrowdResult, CrowdStatus
+from airang.tools.weather import WeatherResult, WeatherStatus
 from airang.config import Settings
 from airang.domain import (KST, Answer, ApprovalExpiredError, ApprovalRequest, ApprovalStatus, CandidateStatus,
                            Child, FamilyProfile, QuestionsPendingError, Reminder, ReminderStatus, Schedule,
@@ -202,7 +205,7 @@ def test_혼잡도_도구_결과_없이_혼잡도_근거를_단_추천은_혼잡
     result = _start(tmp_path, _departure("서울숲", crowd_level="여유"))
 
     assert len(result.questions) == 1
-    assert result.questions[0].message.endswith("서울숲은 혼잡도 정보가 없어요.")
+    assert result.questions[0].message.split("\n")[0].endswith("서울숲은 혼잡도 정보가 없어요.")
 
 
 def test_질문으로_보인_추천은_보낸_추천으로_기록된다(tmp_path):
@@ -718,3 +721,44 @@ def test_후보_질문_도구_설명은_비서에게_블로그_링크를_출처�
     tools, _, _ = _tools(tmp_path)
 
     assert "블로그 링크" not in tools["propose_candidate"].description
+
+
+def test_출발_알림_질문은_추천_문장_아래에_출발과_도착_시각_줄을_붙인다(tmp_path):
+    _, question = _departure_question(tmp_path)
+
+    lines = question.message.split("\n")
+
+    assert lines[0].startswith("토요일 10시에 서울숲 어때요?")
+    assert "출발 12/12(토) 09:20 → 도착 10:00" in lines
+
+
+ARRIVAL = datetime(2026, 12, 12, 10, 0, tzinfo=KST)
+DEPARTURE = datetime(2026, 12, 12, 9, 20, tzinfo=KST)
+
+
+def _weather(hour, temperature):
+    return WeatherResult(37.54, 127.04, WeatherStatus.FOUND, hour=hour, temperature=temperature,
+                         precipitation_probability=20, precipitation=0.0)
+
+
+def test_출발_알림_근거_줄은_도착_시각의_날씨와_그_장소의_마지막_혼잡도_결과를_보인다():
+    log = ToolLog(
+        crowd=[CrowdResult("서울숲", CrowdStatus.NOT_COVERED, similar=("서울숲공원",)),
+               CrowdResult("서울숲공원", CrowdStatus.FORECAST, official_name="서울숲공원", level="여유"),
+               CrowdResult("어린이대공원", CrowdStatus.FORECAST, official_name="어린이대공원", level="붐빔")],
+        weather=[_weather(ARRIVAL.replace(hour=9), -1.0), _weather(ARRIVAL, 0.6)])
+
+    lines = departure_lines("서울숲", DEPARTURE, ARRIVAL, log)
+
+    assert lines == ["출발 12/12(토) 09:20 → 도착 10:00", "날씨 0.6℃ · 강수 20%", "혼잡도 여유"]
+
+
+@pytest.mark.parametrize("log, expected", [
+    (ToolLog(crowd=[CrowdResult("서울숲공원", CrowdStatus.UNAVAILABLE, official_name="서울숲공원",
+                                reason="SEOUL_API_KEY 없음")],
+             weather=[WeatherResult(37.54, 127.04, WeatherStatus.UNAVAILABLE, reason="응답 없음")]),
+     ["출발 12/12(토) 09:20 → 도착 10:00", "날씨 확인 불가: 응답 없음", "혼잡도 확인 불가: SEOUL_API_KEY 없음"]),
+    (ToolLog(), ["출발 12/12(토) 09:20 → 도착 10:00"]),
+], ids=["확인 불가", "조회 안 함"])
+def test_출발_알림_근거_줄은_확인_불가_이유를_보이고_조회하지_않은_항목은_뺀다(log, expected):
+    assert departure_lines("서울숲", DEPARTURE, ARRIVAL, log) == expected

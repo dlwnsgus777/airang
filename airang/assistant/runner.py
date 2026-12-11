@@ -9,11 +9,13 @@ from langchain_core.messages import HumanMessage
 from langgraph.graph import StateGraph
 from langgraph.types import Command
 
-from airang.assistant.agent import _context, build_agent, stopped_reason, user_text
+from airang.assistant.agent import WEEKDAYS, _context, build_agent, stopped_reason, user_text
 from airang.assistant.judgement import Action, Correction, Judgement, review_judgement
 from airang.assistant.runlog import write_run
 from airang.assistant.tools import AssistantDeps, ToolLog, parse_arrival
 from airang.tools.blog import BlogResult
+from airang.tools.crowd import CrowdResult
+from airang.tools.weather import WeatherResult, WeatherStatus
 from airang.domain import (Answer, ApprovalExpiredError, ApprovalKind, ApprovalRequest, CandidateStatus, FamilyProfile, Reminder,
                            Schedule,
                            check_scheduled_run,
@@ -255,7 +257,8 @@ class Assistant:
         arrival = parse_arrival(args["arrival"])
         self._deps.store.record_recommendation(
             SentRecommendation(weekend_of(arrival.date()), normalize_place_name(place_name), arrival.time()))
-        return None, ApprovalRequest.for_departure(place_name, departure_at, now), reviewed.message
+        message = "\n".join([reviewed.message, *departure_lines(place_name, departure_at, arrival, log)])
+        return None, ApprovalRequest.for_departure(place_name, departure_at, now), message
 
     def _candidate_approval(self, args, now: datetime) -> tuple[str | None, ApprovalRequest | None, str]:
         store = self._deps.store
@@ -271,6 +274,33 @@ class Assistant:
             return "지금은 묻지 않는 장소", None, ""
         store.propose(place_name, "부모")
         return None, ApprovalRequest.for_candidate(place_name, now, store.get_schedule()), args["message"]
+
+def departure_lines(place_name: str, departure_at: datetime, arrival: datetime, log: ToolLog) -> list[str]:
+    lines = [f"출발 {departure_at:%m/%d}({WEEKDAYS[departure_at.weekday()]}) {departure_at:%H:%M} "
+             f"→ 도착 {arrival:%H:%M}"]
+    weather = _arrival_weather(log.weather, arrival)
+    if weather is not None:
+        lines.append(f"날씨 {weather.temperature}℃ · 강수 {weather.precipitation_probability}%"
+                     if weather.status == WeatherStatus.FOUND else f"날씨 {weather.status}: {weather.reason}")
+    crowd = _place_crowd(log.crowd, place_name)
+    if crowd is not None:
+        lines.append(f"혼잡도 {crowd.level}" if crowd.level else
+                     f"혼잡도 {crowd.status}" + (f": {crowd.reason}" if crowd.reason else ""))
+    return lines
+
+
+def _arrival_weather(results: list[WeatherResult], arrival: datetime) -> WeatherResult | None:
+    hour = arrival.replace(minute=0, second=0, microsecond=0)
+    matched = [it for it in results if it.hour == hour]
+    return (matched or results or [None])[-1]
+
+
+def _place_crowd(results: list[CrowdResult], place_name: str) -> CrowdResult | None:
+    key = normalize_place_name(place_name)
+    names = lambda it: {normalize_place_name(it.place_name), normalize_place_name(it.official_name or "")} - {""}
+    matched = [it for it in results if any(key in name or name in key for name in names(it))]
+    return matched[-1] if matched else None
+
 
 def _config(thread_id: str) -> dict:
     return {"configurable": {"thread_id": thread_id}}
