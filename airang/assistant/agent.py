@@ -36,16 +36,20 @@ def build_model(settings: Settings, mode: Literal["replay", "real"], folder: Pat
     return RecordedChatModel(mode=mode, folder=folder, inner=inner)
 
 
-def run_agent(message: str, now: datetime, deps: AssistantDeps, model: BaseChatModel) -> RunResult:
-    now = require_kst(now)
-    log = ToolLog()
-    agent = create_deep_agent(
+def build_agent(model: BaseChatModel, deps: AssistantDeps, now: datetime, log: ToolLog):
+    return create_deep_agent(
         model=model,
         tools=build_tools(deps, now, log),
         system_prompt=SYSTEM_PROMPT,
         response_format=ToolStrategy(Judgement),
         middleware=[ModelCallLimitMiddleware(run_limit=deps.settings.max_model_calls, exit_behavior="end")],
     )
+
+
+def run_agent(message: str, now: datetime, deps: AssistantDeps, model: BaseChatModel) -> RunResult:
+    now = require_kst(now)
+    log = ToolLog()
+    agent = build_agent(model, deps, now, log)
     text = f"지금: {now:%Y-%m-%d %H:%M} ({WEEKDAYS[now.weekday()]})\n{message}"
     state = agent.invoke({"messages": [{"role": "user", "content": text}]})
     messages = state["messages"]
