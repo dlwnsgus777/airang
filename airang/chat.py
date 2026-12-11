@@ -172,7 +172,7 @@ def question_card(question: Question) -> str:
 def run_chat(settings: Settings, now: datetime | None) -> int:
     from airang.cli import build_app
 
-    app = build_app(settings, callbacks=[ToolProgress(print)])
+    app = build_app(settings, callbacks=[ToolProgress(_show_hint)])
     start = now or datetime.now(KST)
     session = ChatSession(app, app.new_thread_id(start, "chat"), start, print, _choose)
     prompt = PromptSession()
@@ -202,6 +202,10 @@ def _choose(question: Question, later: bool) -> Answer | None:
         except KeyboardInterrupt:
             if later:
                 return None
+
+
+def _show_hint(text: str) -> None:
+    print_formatted_text(FormattedText([("class:hint", text)]), style=WELCOME_STYLE)
 
 
 def _wrap(text: str) -> list[str]:
