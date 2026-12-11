@@ -351,3 +351,11 @@ def test_프로필_입력은_형식이_틀린_생년월과_빈_사는_곳을_다
     assert len(asked) == 6
     assert shown.count("생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요.") == 3
     assert shown.count("사는 곳을 적어 주세요. 예: 성동구") == 1
+
+
+def test_대화_화면에는_실행_기록_파일_경로를_보이지_않는다(tmp_path):
+    session, shown = _session(tmp_path, lambda thread_id, step: FakeChatModel(responses=[_reply("답이에요.")]))
+
+    session.handle("이번 주말 어디 갈까?")
+
+    assert shown == ["답이에요."]

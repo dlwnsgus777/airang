@@ -127,8 +127,6 @@ class ChatSession:
             self._show(f"멈춘 이유: {result.stopped_reason}")
         if not result.completed:
             self._show(f"미완료: {result.incomplete_reason}")
-        if result.run_file is not None:
-            self._show(f"실행 기록: {result.run_file}")
         for it in result.questions:
             self._answer(it, later)
 

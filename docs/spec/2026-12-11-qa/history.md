@@ -24,3 +24,10 @@
 - 확인: `uv run pytest` 351개 통과. 실제 모드로 pane에서 띄워 프로필 입력(틀린 생년월 다시 묻기, 아이 두 명)과 시작 화면을 봤다.
 - 파일: `airang/chat.py`, `airang/assistant/runner.py`(`Assistant.profile()`), `tests/test_chat.py`
 - 커밋: f8d6c08
+
+## 2. 대화 화면에서 실행 기록 경로 숨김 — 2026-12-11
+- 계기: 답할 때마다 `실행 기록: …/runs/….md` 줄이 터미널에 나왔다. 터미널에 안 나와도 된다(사용자).
+- 바꾼 것: `chat` 화면에는 실행 기록 경로를 보이지 않는다. 실행 기록 파일은 지금처럼 `runs/`에 남는다.
+- 정한 것: `message`, `run` 같은 한 번 실행하는 명령의 출력은 그대로 둔다. 대화 화면만 바꾼다.
+- 확인: `uv run pytest` 352개 통과.
+- 파일: `airang/chat.py`, `tests/test_chat.py`
