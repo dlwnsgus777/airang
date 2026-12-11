@@ -4,8 +4,10 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from airang.assistant.tools import TIME_FORMAT_ERROR
-from airang.chat import ChatSession, ToolProgress
-from airang.domain import KST, Answer, CandidateStatus, Reminder, WrongAnswerError
+from airang.chat import ChatSession, ToolProgress, ask_profile, welcome_lines
+from airang.config import Settings
+from airang.domain import KST, Answer, CandidateStatus, Child, Reminder, WrongAnswerError
+from prompt_toolkit.utils import get_cwidth
 from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
 from tests.test_agent import FakeChatModel, _deps
 
@@ -273,3 +275,79 @@ def test_블로그를_검색하지_않은_대화는_판단_메시지를_첫_줄�
 
     assert shown[0] == "좋아요."
     assert "" not in shown
+
+
+def _welcome_text(profile, settings, open_count=0):
+    return [text for _, text in welcome_lines(profile, settings, NOW, open_count)]
+
+
+def test_시작_화면은_랑이_그림과_이름과_가족_프로필과_실행_상태를_보여_준다():
+    settings = Settings(AIRANG_MODE="real", naver_client_id="id", naver_client_secret="secret")
+
+    lines = _welcome_text(PROFILE, settings, open_count=2)
+
+    screen = "\n".join(lines)
+    assert "(^.^)" in screen
+    assert "아이랑" in screen
+    assert "아이 5세 6개월 · 성남시 분당구 · 차 있음" in screen
+    assert "모드 실제(gemini-3.5-flash) · 네이버 키 있음" in screen
+    assert "지금 2026-12-09(수) 20:05 · 열린 질문 2개" in screen
+    assert any("/help" in it for it in lines)
+
+
+def test_시작_화면은_재생_모드와_네이버_키가_없음을_알린다():
+    lines = _welcome_text(PROFILE, Settings(AIRANG_MODE="replay"))
+
+    screen = "\n".join(lines)
+    assert "모드 재생(녹화된 응답) · 네이버 키 없음" in screen
+
+
+def test_프로필이_없으면_시작_화면이_프로필_저장_명령을_안내한다():
+    lines = _welcome_text(None, Settings(AIRANG_MODE="replay"))
+
+    screen = "\n".join(lines)
+    assert "프로필 없음" in screen
+    assert "airang.cli profile" in screen
+
+
+def test_시작_화면의_상태_상자는_한글이_섞여도_모든_줄의_화면_너비가_같다():
+    lines = _welcome_text(PROFILE, Settings(AIRANG_MODE="real"))
+
+    box = [it for it in lines if it and it[0] in "╭│╰"]
+    assert len(box) >= 4
+    assert len({get_cwidth(it) for it in box}) == 1
+
+
+def _scripted(texts, car):
+    queue = list(texts)
+    asked = []
+
+    def text(prompt):
+        asked.append(prompt)
+        return queue.pop(0)
+
+    return text, lambda prompt: car, asked
+
+
+def test_프로필_입력은_아이_생년월과_사는_곳과_차_여부를_물어_가족_프로필을_만든다():
+    text, yes_no, _ = _scripted(["2022-03, 2024-07", "  성동구 "], car=True)
+    shown = []
+
+    profile = ask_profile(text, yes_no, shown.append)
+
+    assert profile.children == (Child(2022, 3), Child(2024, 7))
+    assert profile.region == "성동구"
+    assert profile.has_car is True
+
+
+def test_프로필_입력은_형식이_틀린_생년월과_빈_사는_곳을_다시_묻는다():
+    text, yes_no, asked = _scripted(["2022-13", "2022-03, 2024/07", "", "2022-12", "", "성동구"], car=False)
+    shown = []
+
+    profile = ask_profile(text, yes_no, shown.append)
+
+    assert profile.children == (Child(2022, 12),)
+    assert profile.has_car is False
+    assert len(asked) == 6
+    assert shown.count("생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요.") == 3
+    assert shown.count("사는 곳을 적어 주세요. 예: 성동구") == 1

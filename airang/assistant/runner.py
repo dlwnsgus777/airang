@@ -144,6 +144,9 @@ class Assistant:
             store.save_candidate(candidate)
         return due
 
+    def profile(self) -> FamilyProfile | None:
+        return self._deps.store.get_profile()
+
     def save_profile(self, profile: FamilyProfile) -> None:
         self._deps.store.save_profile(profile)
 
