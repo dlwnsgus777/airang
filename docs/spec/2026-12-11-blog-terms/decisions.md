@@ -90,3 +90,23 @@
 - 선택 — A
 - 근거 — 묻기 전에 코드가 검사하는 기존 방식(T6)을 따른다.
 - 연관 설계 — Dec-2 · `Assistant._check_question()` · plan.md Phase 2
+
+### Dec-10. `propose_candidate`의 source 인자는 남기고 값은 무시함
+- 영향도: local · 출처: ai-selected
+- 문제 — Dec-6으로 후보 출처가 항상 "부모"가 되면서 도구의 source 인자가 필요 없어졌다.
+- 옵션
+  - (A) 인자는 남기고 `_candidate_approval`이 값을 무시한 채 "부모"로 저장한다
+  - (B) 도구 서명에서 source를 뺀다
+- 선택 — A
+- 근거 — 도구 서명을 바꾸지 않아 기존 녹화와 테스트가 그대로 동작한다.
+- 연관 설계 — Dec-6 · `Assistant._candidate_approval()` · plan.md Phase 2 · TDD 태스크 6
+
+### Dec-11. 블로그 검색이 없으면 화면에 빈 줄을 넣지 않음
+- 영향도: local · 출처: ai-selected
+- 문제 — 블로그 줄과 판단 메시지 사이의 빈 줄을 블로그 결과가 없을 때도 넣을지 정해야 한다.
+- 옵션
+  - (A) 블로그 결과가 있을 때만 빈 줄을 넣는다
+  - (B) 항상 빈 줄을 넣는다
+- 선택 — A
+- 근거 — 블로그 검색이 없는 대화의 출력이 지금과 같게 유지된다.
+- 연관 설계 — Dec-8 · `ChatSession._step()` · `cli._print_step()` · plan.md Phase 3 · TDD 태스크 7

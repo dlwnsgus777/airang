@@ -113,9 +113,9 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|------|----------|------|
-| 1 | 블로그 검색 교체 | 4-1~4-5 통과 | todo |
-| 2 | 비서에게서 블로그 결과 떼기 | 4-6~4-9 통과 | todo |
-| 3 | 화면에 블로그 결과 보이기 | 4-10~4-11 통과 | todo |
+| 1 | 블로그 검색 교체 | 4-1~4-5 통과 | done |
+| 2 | 비서에게서 블로그 결과 떼기 | 4-6~4-9 통과 | done |
+| 3 | 화면에 블로그 결과 보이기 | 4-10~4-11 통과 | done |
 
 정비 해당 없음 — 블로그 도구의 반환값, `StepResult`의 필드 하나, 화면의 출력 몇 줄을 바꾸는 것으로 들어간다. 갈래가 늘어나는 구조가 아니다.
 
@@ -330,66 +330,66 @@ class StepResult:
 
 #### API HUB 호출
 
-1. [ ] `[NEW]` `tests/test_blog.py` — `"실제 모드는 API HUB 주소로 검색어와 정렬과 개수 10을 API HUB 키 헤더와 함께 보낸다"`
+1. [x] `[NEW]` `tests/test_blog.py` — `"실제 모드는 API HUB 주소로 검색어와 정렬과 개수 10을 API HUB 키 헤더와 함께 보낸다"`
    - 기존 `test_실제_모드는_검색어와_정렬과_개수_10을_네이버_키_헤더와_함께_보낸다`를 이 규칙으로 바꾼다
 
 #### 저장 금지
 
-2. [ ] `[NEW]` `tests/test_blog.py` — `"실제 모드의 블로그 응답은 파일로 저장하지 않는다"`
+2. [x] `[NEW]` `tests/test_blog.py` — `"실제 모드의 블로그 응답은 파일로 저장하지 않는다"`
    - 결과 있음, 결과 0건, `items` 없는 응답 → 녹화 폴더에 파일이 없다
    - 기존 `test_재생_모드는_키_없이_저장한_응답으로_실제_모드와_같은_결과를_돌려준다`, `test_기록_파일_이름은_…`, `test_검색하지_못하면_…`의 `saved` 확인은 이 규칙으로 바꾼다
-3. [ ] `[NEW]` `tests/test_recorder.py` — `"녹화하지 않는 호출은 응답을 돌려주고 파일을 쓰지 않는다"`
+3. [x] `[NEW]` `tests/test_recorder.py` — `"녹화하지 않는 호출은 응답을 돌려주고 파일을 쓰지 않는다"`
 
 #### 재생 모드 예시
 
-4. [ ] `[NEW]` `tests/test_blog.py` — `"재생 모드는 키와 네트워크 없이 검색어로 만든 예시 글 3개를 예시 데이터로 돌려준다"`
+4. [x] `[NEW]` `tests/test_blog.py` — `"재생 모드는 키와 네트워크 없이 검색어로 만든 예시 글 3개를 예시 데이터로 돌려준다"`
    - 검색어 "수원 아이랑" → 글 3개, `is_example`이 참, 요청 0건
    - 검색어 "  " → "검색어 없음" 확인 불가
 
 #### 화면 줄
 
-5. [ ] `[NEW]` `tests/test_blog.py` — `"보일 줄은 출처 표시 뒤에 응답 순서 그대로 제목, 작성일, 요약, 링크를 담는다"`
+5. [x] `[NEW]` `tests/test_blog.py` — `"보일 줄은 출처 표시 뒤에 응답 순서 그대로 제목, 작성일, 요약, 링크를 담는다"`
    - 네이버 결과 2건 → 첫 줄 `[네이버 블로그 검색결과] {검색어}`, 1번이 응답 첫 글
    - 예시 결과 → 첫 줄 `[예시 데이터(재생 모드)] {검색어}`, "네이버" 글자가 없다
    - 확인 불가 → 한 줄 `[네이버 블로그 검색결과] {검색어} — 확인 불가: 네이버 키 없음`
    - 작성일 없는 글 → 제목 줄에 괄호가 없다
 
-- [ ] `[REGRESSION]` `tests/test_blog.py`의 상태, 공백, 지시 문장, 태그, 작성일 테스트
+- [x] `[REGRESSION]` `tests/test_blog.py`의 상태, 공백, 지시 문장, 태그, 작성일 테스트
 
 ### 4-2. Phase 2
 
 #### 비서에게 주지 않기
 
-6. [ ] `[NEW]` `tests/test_runner.py` — `"블로그 검색은 비서에게 글 수만 알리고 글은 부모에게 보일 결과로 돌려준다"`
+6. [x] `[NEW]` `tests/test_runner.py` — `"블로그 검색은 비서에게 글 수만 알리고 글은 부모에게 보일 결과로 돌려준다"`
    - 비서가 `search_blog_posts`를 부름(재생 모드) → 결과 메시지 어디에도 예시 글 제목과 링크가 없다
    - 비서에게 돌아간 도구 결과는 "블로그 검색결과 3개를 부모에게 보여 줬습니다"로 시작한다
    - `StepResult.blog_results`에 그 검색 결과 하나가 있다
    - 같은 대화의 다음 `say()` 결과의 `blog_results`는 비어 있다
-7. [ ] `[NEW]` `tests/test_agent.py` — `"블로그 검색을 못 하면 비서에게 이유만 알린다"`
+7. [x] `[NEW]` `tests/test_agent.py` — `"블로그 검색을 못 하면 비서에게 이유만 알린다"`
    - 확인 불가 → "블로그 검색 확인 불가: 네이버 키 없음", 결과 없음 → "블로그 검색 결과가 없다고 부모에게 보여 줬습니다."
 
 #### 정기 탐색
 
-8. [ ] `[NEW]` `tests/test_runner.py` — `"정기 탐색은 후보 질문을 하지 않고, 부모 메시지에서는 후보를 묻는다"`
+8. [x] `[NEW]` `tests/test_runner.py` — `"정기 탐색은 후보 질문을 하지 않고, 부모 메시지에서는 후보를 묻는다"`
    - `scheduled("search")`에서 비서가 `propose_candidate` → 질문 없음, 비서에게 "코드 검사로 묻지 않음: 정기 탐색에서는 후보를 묻지 않음"
    - 같은 장소를 `say()`에서 `propose_candidate` → 질문 하나
 
 #### 후보 출처
 
-9. [ ] `[NEW]` `tests/test_runner.py` — `"후보 출처는 비서가 적은 값과 상관없이 부모로 저장된다"`
+9. [x] `[NEW]` `tests/test_runner.py` — `"후보 출처는 비서가 적은 값과 상관없이 부모로 저장된다"`
    - `source="https://blog.naver.com/x/1"` → 후보 출처 "부모"
 
-- [ ] `[REGRESSION]` `tests/test_runner.py`, `tests/test_agent.py`, `tests/test_judgement.py`, `tests/test_runlog.py` 전체
+- [x] `[REGRESSION]` `tests/test_runner.py`, `tests/test_agent.py`, `tests/test_judgement.py`, `tests/test_runlog.py` 전체
 
 ### 4-3. Phase 3
 
 #### 화면
 
-10. [ ] `[NEW]` `tests/test_chat.py` — `"대화에서 블로그 검색결과는 판단 메시지보다 먼저 출처 표시와 함께 보인다"`
+10. [x] `[NEW]` `tests/test_chat.py` — `"대화에서 블로그 검색결과는 판단 메시지보다 먼저 출처 표시와 함께 보인다"`
     - 재생 모드 블로그 검색 → `[예시 데이터(재생 모드)]` 줄, 예시 글 줄, 빈 줄, 판단 메시지 순서
-11. [ ] `[NEW]` `tests/test_cli.py` — `"message 명령도 블로그 검색결과를 판단 메시지보다 먼저 보여 준다"`
+11. [x] `[NEW]` `tests/test_cli.py` — `"message 명령도 블로그 검색결과를 판단 메시지보다 먼저 보여 준다"`
 
-- [ ] `[REGRESSION]` `tests/test_chat.py`, `tests/test_cli.py` 전체
+- [x] `[REGRESSION]` `tests/test_chat.py`, `tests/test_cli.py` 전체
 
 ### 수동 확인
 
