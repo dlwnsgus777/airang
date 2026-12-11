@@ -8,6 +8,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from airang.assistant.agent import WEEKDAYS, build_model
 from airang.assistant.runner import Assistant, StepResult
 from airang.assistant.tools import AssistantDeps, parse_arrival
+from airang.chat import run_chat
 from airang.config import Settings, load_settings
 from airang.domain import KST, Answer, ApprovalKind, Child, DomainError, FamilyProfile, Schedule
 from airang.store import Store
@@ -19,7 +20,7 @@ ANSWER_WORDS = {"추가": Answer.ADD, "등록": Answer.REGISTER, "패스": Answe
 
 def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
     args = _parser().parse_args(argv)
-    if app is None:
+    if app is None and args.command != "chat":
         app = build_app(load_settings())
     now = parse_arrival(args.now) if getattr(args, "now", None) else datetime.now(KST)
     try:
@@ -29,12 +30,13 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
         return 1
 
 
-def build_app(settings: Settings) -> Assistant:
+def build_app(settings: Settings, callbacks=()) -> Assistant:
     deps = AssistantDeps(store=Store(settings.db_path), recorder=Recorder(settings.mode, httpx.Client()),
                          settings=settings, places=tuple(load_places()))
     checkpointer = SqliteSaver(sqlite3.connect(settings.checkpoint_path, check_same_thread=False))
     return Assistant(deps, checkpointer,
-                     lambda thread_id, step: build_model(settings, settings.mode, settings.llm_dir / thread_id / step))
+                     lambda thread_id, step: build_model(settings, settings.mode, settings.llm_dir / thread_id / step),
+                     callbacks)
 
 
 def _profile(app: Assistant, args, now: datetime) -> int:
@@ -95,6 +97,10 @@ def _tick(app: Assistant, args, now: datetime) -> int:
     return 0
 
 
+def _chat(app: Assistant | None, args, now: datetime) -> int:
+    return run_chat(load_settings(), now if args.now else None)
+
+
 def _print_step(result: StepResult) -> None:
     if result.judgement is not None:
         print(result.judgement.message)
@@ -114,7 +120,7 @@ def _print_question(question) -> None:
 
 
 COMMANDS = {"profile": _profile, "schedule": _schedule, "message": _message, "run": _run, "answer": _answer,
-            "questions": _questions, "tick": _tick}
+            "questions": _questions, "tick": _tick, "chat": _chat}
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -142,6 +148,8 @@ def _parser() -> argparse.ArgumentParser:
     questions.add_argument("--now")
     tick = commands.add_parser("tick")
     tick.add_argument("--now")
+    chat = commands.add_parser("chat")
+    chat.add_argument("--now")
     return parser
 
 
