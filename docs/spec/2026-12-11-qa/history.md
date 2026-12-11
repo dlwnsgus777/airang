@@ -31,3 +31,4 @@
 - 정한 것: `message`, `run` 같은 한 번 실행하는 명령의 출력은 그대로 둔다. 대화 화면만 바꾼다.
 - 확인: `uv run pytest` 352개 통과.
 - 파일: `airang/chat.py`, `tests/test_chat.py`
+- 커밋: d017c28
