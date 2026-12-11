@@ -23,3 +23,4 @@
   - 상황에 따라 랑이 표정을 바꾸는 것은 이번에 넣지 않았다.
 - 확인: `uv run pytest` 351개 통과. 실제 모드로 pane에서 띄워 프로필 입력(틀린 생년월 다시 묻기, 아이 두 명)과 시작 화면을 봤다.
 - 파일: `airang/chat.py`, `airang/assistant/runner.py`(`Assistant.profile()`), `tests/test_chat.py`
+- 커밋: f8d6c08
