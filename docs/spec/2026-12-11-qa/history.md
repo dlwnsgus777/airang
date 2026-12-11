@@ -42,3 +42,4 @@
   - 약관 확인: 검색어를 만드는 데 프로필을 쓰는 것이라 검색 데이터를 AI에 넣는 것이 아니다.
 - 확인: `uv run pytest` 357개 통과. 실제 API로 `성동구 아이랑 갈만한 곳 4살 2살`이 나가고 글 10개를 받았다.
 - 파일: `airang/assistant/tools.py`, `airang/assistant/prompt.py`, `tests/test_assistant_tools.py`
+- 커밋: 5696aea
