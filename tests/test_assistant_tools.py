@@ -293,3 +293,37 @@ def test_혼잡도_기록은_대화_기록의_check_crowd_결과에서_다시_�
     original = log.crowd[0]
     assert (restored.crowd[0].status, restored.crowd[0].level, restored.crowd[0].basis_time) == \
         (original.status, original.level, original.basis_time)
+
+
+def _searched_query(tmp_path, query, children=None):
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(200, json={"items": []})
+
+    settings = Settings(seoul_api_key="test-key", naver_client_id="test-id", naver_client_secret="test-secret")
+    tools, store, log = _tools(tmp_path, mode="real", handler=handler, settings=settings)
+    if children is not None:
+        store.save_profile(FamilyProfile(chat_id=1, children=children, region="성동구", has_car=True))
+
+    tools["search_blog_posts"].invoke({"query": query})
+
+    return requests[0].url.params["query"], log.blog[0].query
+
+
+def test_블로그_검색어에는_프로필의_아이_나이가_만_나이로_붙는다(tmp_path):
+    sent, shown = _searched_query(tmp_path, "판교 키즈카페", children=(Child(2022, 3), Child(2024, 7)))
+
+    assert sent == "판교 키즈카페 4살 2살"
+    assert shown == "판교 키즈카페 4살 2살"
+
+
+@pytest.mark.parametrize("query, children, sent", [
+    ("서울숲", (Child(2022, 3), Child(2022, 6)), "서울숲 4살"),
+    ("서울숲", (Child(2026, 4),), "서울숲 8개월"),
+    ("서울숲 4살", (Child(2022, 3),), "서울숲 4살"),
+    ("서울숲", None, "서울숲"),
+], ids=["같은 나이는 한 번", "한 살 전은 개월", "검색어에 이미 있는 나이", "프로필 없음"])
+def test_블로그_검색어의_나이는_겹치지_않게_붙고_프로필이_없으면_검색어를_그대로_쓴다(tmp_path, query, children, sent):
+    assert _searched_query(tmp_path, query, children)[0] == sent

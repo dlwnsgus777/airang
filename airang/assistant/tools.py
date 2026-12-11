@@ -7,7 +7,8 @@ from langchain_core.tools import BaseTool, tool
 
 from airang.assistant.judgement import Evidence
 from airang.config import Settings
-from airang.domain import KST, VISIT_BLOCK, ApprovalKind, Reminder, normalize_place_name, weekend_of
+from airang.domain import (KST, VISIT_BLOCK, ApprovalKind, FamilyProfile, Reminder, normalize_place_name,
+                           weekend_of)
 from airang.store import Store
 from airang.tools.blog import BlogResult, BlogSort, BlogStatus, search_blog
 from airang.tools.crowd import CrowdResult, CrowdStatus, Place, get_crowd
@@ -119,9 +120,10 @@ def build_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseTo
     @tool
     def search_blog_posts(query: str, latest: bool = False) -> str:
         """네이버 블로그를 검색해 결과를 부모에게 바로 보여 준다. 비서에게는 보여 준 글 수만 돌아온다.
+        검색어 뒤에는 프로필의 아이 나이가 자동으로 붙는다.
         latest가 참이면 최신순, 거짓이면 정확도순이다."""
-        result = search_blog(query, BlogSort.LATEST if latest else BlogSort.RELEVANCE,
-                             deps.recorder, deps.settings)
+        result = search_blog(_with_ages(query, deps.store.get_profile(), now),
+                             BlogSort.LATEST if latest else BlogSort.RELEVANCE, deps.recorder, deps.settings)
         log.blog.append(result)
         return blog_notice(result)
 
@@ -178,3 +180,12 @@ def build_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseTo
 
     return [get_family_profile, list_memories, list_candidates, check_crowd, check_weather, search_blog_posts,
             propose_candidate, schedule_departure, save_memory, mark_weekend_busy, mark_visited]
+
+
+def _with_ages(query: str, profile: FamilyProfile | None, now: datetime) -> str:
+    if profile is None:
+        return query
+    ages = [it.age(now.date()) for it in profile.children]
+    words = dict.fromkeys(f"{it.years}살" if it.years else f"{it.months}개월" for it in ages)
+    missing = [it for it in words if it not in query.split()]
+    return " ".join([query, *missing])
