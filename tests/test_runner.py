@@ -1,0 +1,444 @@
+import sqlite3
+from datetime import date, datetime, time
+
+import pytest
+from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant
+from airang.config import Settings
+from airang.domain import (KST, Answer, ApprovalExpiredError, ApprovalRequest, ApprovalStatus, CandidateStatus,
+                           Child, FamilyProfile, Reminder, ReminderStatus, Schedule, WrongAnswerError,
+                           check_weekend_recommendation, weekend_of)
+from airang.store import Store
+from tests.test_agent import FakeChatModel, _deps
+
+NOW = datetime(2026, 12, 9, 20, 5, tzinfo=KST)
+LATER = datetime(2026, 12, 9, 21, 0, tzinfo=KST)
+PLACES = ("서울숲", "어린이대공원", "국립중앙박물관")
+
+
+@pytest.fixture(autouse=True)
+def no_tracing(monkeypatch):
+    monkeypatch.setenv("LANGSMITH_TRACING", "false")
+
+
+def _three_proposals():
+    return AIMessage(content="", tool_calls=[
+        {"name": "propose_candidate",
+         "args": {"place_name": name, "source": "부모", "message": f"{name}을 후보에 넣을까요?"},
+         "id": f"call_{index}"}
+        for index, name in enumerate(PLACES)])
+
+
+def _final_judgement():
+    return AIMessage(content="", tool_calls=[
+        {"name": "Judgement",
+         "args": {"action": "답변", "reason": "부모가 세 곳에 모두 답했다", "message": "세 곳을 후보에 넣었어요."},
+         "id": "call_judgement"}])
+
+
+def _model_for(thread_id, step):
+    if step == "start":
+        return FakeChatModel(responses=[_three_proposals()])
+    return FakeChatModel(responses=[_final_judgement()])
+
+
+def _assistant(tmp_path, model_for=_model_for):
+    checkpointer = SqliteSaver(sqlite3.connect(tmp_path / "checkpoints.db", check_same_thread=False))
+    settings = Settings(seoul_api_key="test-key", AIRANG_RUNS_DIR=tmp_path / "runs")
+    return Assistant(_deps(tmp_path, settings), checkpointer, model_for)
+
+
+def _started(tmp_path):
+    assistant = _assistant(tmp_path)
+    result = assistant.start("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, "thread-1")
+    questions = sorted(result.questions, key=lambda it: it.approval_id)
+    return assistant, result, questions
+
+
+def test_비서가_세_곳을_한_번에_물으면_질문_세_개로_멈추고_세_곳_모두_제안됨으로_남는다(tmp_path):
+    assistant, result, questions = _started(tmp_path)
+
+    store = _deps(tmp_path).store
+    assert sorted(it.place_name for it in questions) == sorted(PLACES)
+    assert all(store.get_candidate(it).status == CandidateStatus.PROPOSED for it in PLACES)
+
+
+def test_첫_질문에_추가를_누르면_그_장소만_추가되고_나머지_두_질문은_계속_기다린다(tmp_path):
+    assistant, result, questions = _started(tmp_path)
+    first = questions[0]
+
+    assistant.answer(first.approval_id, Answer.ADD, LATER)
+
+    store = _deps(tmp_path).store
+    statuses = {it: store.get_candidate(it).status for it in PLACES}
+    assert statuses[first.place_name] == CandidateStatus.ADDED
+    assert [it for it, status in statuses.items() if status == CandidateStatus.PROPOSED] == \
+        [it for it in PLACES if it != first.place_name]
+    open_ids = sorted(it.approval_id for it in assistant.open_questions(LATER))
+    assert open_ids == [it.approval_id for it in questions[1:]]
+
+
+def test_남은_질문에_모두_답하면_열린_질문이_없고_판단이_나온다(tmp_path):
+    assistant, result, questions = _started(tmp_path)
+
+    results = [assistant.answer(it.approval_id, Answer.ADD, LATER) for it in questions]
+
+    assert assistant.open_questions(LATER) == []
+    assert results[-1].judgement is not None
+
+
+def test_프로그램을_다시_만들어도_같은_체크포인트_파일로_멈춘_지점부터_이어진다(tmp_path):
+    _, _, questions = _started(tmp_path)
+    restarted = _assistant(tmp_path)
+
+    restarted.answer(questions[0].approval_id, Answer.ADD, LATER)
+
+    store = _deps(tmp_path).store
+    assert store.get_candidate(questions[0].place_name).status == CandidateStatus.ADDED
+
+
+PROFILE = FamilyProfile(chat_id=1, children=(Child(2021, 6),), region="성남시 분당구", has_car=True)
+SATURDAY = date(2026, 12, 12)
+
+
+def _proposal(place_name):
+    return AIMessage(content="", tool_calls=[
+        {"name": "propose_candidate",
+         "args": {"place_name": place_name, "source": "부모", "message": f"{place_name}을 후보에 넣을까요?"},
+         "id": "call_proposal"}])
+
+
+def _departure(place_name, crowd_level=None, departure_at="2026-12-12 09:20", arrival="2026-12-12 10:00"):
+    return AIMessage(content="", tool_calls=[
+        {"name": "schedule_departure",
+         "args": {"place_name": place_name, "arrival": arrival, "departure_at": departure_at,
+                  "message": f"토요일 10시에 {place_name} 어때요?",
+                  "evidence": [{"place": place_name, "crowd_level": crowd_level}]},
+         "id": "call_departure"}])
+
+
+def _blocked_then_judgement(call):
+    return lambda thread_id, step: FakeChatModel(responses=[call, _final_judgement()])
+
+
+def _start(tmp_path, call, thread_id="thread-1"):
+    return _assistant(tmp_path, _blocked_then_judgement(call)).start("주말 계획 세워 줘", NOW, thread_id)
+
+
+def _tool_results(result):
+    return " ".join(str(it.content) for it in result.messages if isinstance(it, ToolMessage))
+
+
+def _never_again(candidate):
+    candidate.never_again()
+
+
+def _added(candidate):
+    approval = ApprovalRequest.for_candidate(candidate.name, NOW, Schedule())
+    approval.approve(NOW)
+    candidate.add(approval)
+
+
+def _passed(candidate):
+    candidate.pass_until(datetime(2026, 12, 16, 20, 0, tzinfo=KST))
+
+
+@pytest.mark.parametrize("change, reason", [
+    (_never_again, "다시 보지 않기로 한 장소"),
+    (_added, "이미 후보인 장소"),
+    (_passed, "지금은 묻지 않는 장소"),
+])
+def test_물을_수_없는_장소는_후보_질문으로_보이지_않고_비서에게_이유를_돌려준다(tmp_path, change, reason):
+    store = _deps(tmp_path).store
+    candidate = store.propose("서울숲", "부모")
+    change(candidate)
+    store.save_candidate(candidate)
+
+    result = _start(tmp_path, _proposal("서울숲"))
+
+    assert result.questions == ()
+    assert reason in _tool_results(result)
+
+
+def test_답을_기다리는_장소를_다시_물으면_질문으로_보이지_않고_비서에게_이유를_돌려준다(tmp_path):
+    _started(tmp_path)
+
+    result = _start(tmp_path, _proposal("서울숲"), thread_id="thread-2")
+
+    assert result.questions == ()
+    assert "이미 답을 기다리는 장소" in _tool_results(result)
+
+
+def test_바쁜_주말의_추천은_질문으로_보이지_않고_비서에게_침묵_이유를_돌려준다(tmp_path):
+    store = _deps(tmp_path).store
+    store.save_profile(PROFILE)
+    store.mark_weekend_busy(SATURDAY)
+
+    result = _start(tmp_path, _departure("서울숲"))
+
+    reason = check_weekend_recommendation(weekend_of(SATURDAY), "서울숲", time(10, 0), {SATURDAY}, []).reason
+    assert result.questions == ()
+    assert reason in _tool_results(result)
+    assert store.sent_recommendations(weekend_of(SATURDAY)) == []
+
+
+def test_출발_시각이_지난_추천은_질문으로_보이지_않고_비서에게_이유를_돌려준다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+
+    result = _start(tmp_path, _departure("서울숲", departure_at="2026-12-09 19:00"))
+
+    assert result.questions == ()
+    assert "출발 시각이 이미 지났습니다" in _tool_results(result)
+
+
+def test_혼잡도_도구_결과_없이_혼잡도_근거를_단_추천은_혼잡도_정보가_없다는_문장을_붙여_묻는다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+
+    result = _start(tmp_path, _departure("서울숲", crowd_level="여유"))
+
+    assert len(result.questions) == 1
+    assert result.questions[0].message.endswith("서울숲은 혼잡도 정보가 없어요.")
+
+
+def test_질문으로_보인_추천은_보낸_추천으로_기록된다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+
+    _start(tmp_path, _departure("서울숲"))
+
+    assert len(_deps(tmp_path).store.sent_recommendations(weekend_of(SATURDAY))) == 1
+
+
+QUESTION_EXPIRES = datetime(2026, 12, 16, 20, 0, tzinfo=KST)
+
+
+def test_만료된_질문에_답하면_실행하지_않는다_만료_직전의_추가는_실행된다(tmp_path):
+    assistant, _, questions = _started(tmp_path)
+    first = questions[0]
+
+    assistant.answer(first.approval_id, Answer.ADD, datetime(2026, 12, 16, 19, 59, tzinfo=KST))
+
+    assert _deps(tmp_path).store.get_candidate(first.place_name).status == CandidateStatus.ADDED
+
+
+def test_만료된_질문에_답하면_실행하지_않는다_만료_시각의_추가는_후보를_바꾸지_않는다(tmp_path):
+    assistant, _, questions = _started(tmp_path)
+    first = questions[0]
+
+    with pytest.raises(ApprovalExpiredError):
+        assistant.answer(first.approval_id, Answer.ADD, QUESTION_EXPIRES)
+
+    assert _deps(tmp_path).store.get_candidate(first.place_name).status == CandidateStatus.PROPOSED
+
+
+def test_만료된_질문에_답하면_실행하지_않는다_출발_시각에_누른_등록은_이미_지난_시각이라고_알린다(tmp_path):
+    store = _deps(tmp_path).store
+    store.save_profile(PROFILE)
+    assistant = _assistant(tmp_path, _blocked_then_judgement(
+        _departure("서울숲", departure_at="2026-12-12 10:20", arrival="2026-12-12 11:00")))
+    question = assistant.start("주말 계획 세워 줘", NOW, "thread-1").questions[0]
+
+    with pytest.raises(ApprovalExpiredError, match="^이미 지난 시각입니다.$"):
+        assistant.answer(question.approval_id, Answer.REGISTER, datetime(2026, 12, 12, 10, 20, tzinfo=KST))
+
+    assert store.list_scheduled_reminders() == []
+
+
+def test_질문_종류에_맞지_않는_버튼은_받지_않는다(tmp_path):
+    assistant, _, questions = _started(tmp_path)
+    first = questions[0]
+
+    with pytest.raises(WrongAnswerError):
+        assistant.answer(first.approval_id, Answer.REGISTER, LATER)
+
+    store = _deps(tmp_path).store
+    assert store.get_approval(first.approval_id).status == ApprovalStatus.PENDING
+    assert store.get_candidate(first.place_name).status == CandidateStatus.PROPOSED
+
+
+def _rejected(tmp_path, answer):
+    assistant, _, questions = _started(tmp_path)
+    question = next(it for it in questions if it.place_name == "서울숲")
+    assistant.answer(question.approval_id, answer, LATER)
+    return _deps(tmp_path).store
+
+
+@pytest.mark.parametrize("moment, askable", [
+    (datetime(2026, 12, 16, 19, 59, tzinfo=KST), False),
+    (datetime(2026, 12, 16, 20, 0, tzinfo=KST), True),
+], ids=["다음 탐색 직전은 묻지 않는다", "다음 탐색 시각부터 다시 묻는다"])
+def test_이번엔_패스를_누르면_다음_탐색_예정_시각까지_그_장소를_묻지_않는다(tmp_path, moment, askable):
+    store = _rejected(tmp_path, Answer.PASS)
+
+    assert store.get_candidate("서울숲").is_askable(moment) is askable
+
+
+def test_다시_보지_않기를_누르면_해가_바뀌어도_그_장소를_묻지_않는다(tmp_path):
+    store = _rejected(tmp_path, Answer.NEVER)
+
+    assert store.get_candidate("서울숲").is_askable(datetime(2027, 6, 1, 20, 0, tzinfo=KST)) is False
+
+
+@pytest.mark.parametrize("answer, memory", [
+    (Answer.PASS, "서울숲은 이번엔 패스"),
+    (Answer.NEVER, "서울숲은 다시 보지 않기"),
+])
+def test_거절하면_기억에_장소와_누른_버튼을_문장으로_남긴다(tmp_path, answer, memory):
+    store = _rejected(tmp_path, answer)
+
+    assert memory in store.list_memories()
+
+
+@pytest.mark.parametrize("answer", [Answer.PASS, Answer.NEVER])
+def test_거절한_장소는_후보로_추가되지_않는다(tmp_path, answer):
+    store = _rejected(tmp_path, answer)
+
+    assert store.get_candidate("서울숲").status != CandidateStatus.ADDED
+
+
+def _skip_saving_reminder(monkeypatch):
+    monkeypatch.setattr(Store, "save_reminder", lambda self, reminder: None)
+
+
+def _departure_question(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    assistant = _assistant(tmp_path, _blocked_then_judgement(_departure("서울숲")))
+    return assistant, assistant.start("주말 계획 세워 줘", NOW, "thread-1").questions[0]
+
+
+def _candidate_question(tmp_path):
+    assistant, _, questions = _started(tmp_path)
+    return assistant, questions[0]
+
+
+@pytest.mark.parametrize("ask, answer, saves_reminder, completed, reason", [
+    (_departure_question, Answer.REGISTER, True, True, None),
+    (_departure_question, Answer.REGISTER, False, False, "추천을 승인했는데 출발 알림이 등록되지 않았습니다."),
+    (_candidate_question, Answer.ADD, False, True, None),
+    (_departure_question, Answer.PASS, False, True, None),
+], ids=["출발 알림이 저장되면 완료다", "출발 알림이 저장되지 않으면 미완료다",
+        "추천이 아닌 승인은 알림이 없어도 완료다", "추천을 거절하면 알림이 없어도 완료다"])
+def test_추천을_승인했는데_출발_알림이_저장되지_않으면_그_단계는_미완료다(tmp_path, monkeypatch, ask, answer,
+                                                         saves_reminder, completed, reason):
+    assistant, question = ask(tmp_path)
+    if not saves_reminder:
+        _skip_saving_reminder(monkeypatch)
+
+    result = assistant.answer(question.approval_id, answer, LATER)
+
+    assert (result.completed, result.incomplete_reason) == (completed, reason)
+
+
+DEPARTURE_AT = datetime(2026, 12, 12, 10, 20, tzinfo=KST)
+
+
+def _scheduled_departure(tmp_path):
+    store = _deps(tmp_path).store
+    candidate = store.propose("서울숲", "부모")
+    _added(candidate)
+    store.save_candidate(candidate)
+    approval = ApprovalRequest.for_departure("서울숲", DEPARTURE_AT, NOW)
+    approval.approve(NOW)
+    store.save_reminder(Reminder.schedule(approval))
+    return _assistant(tmp_path)
+
+
+def test_출발_시각_전에는_출발_알림을_돌려주지_않는다(tmp_path):
+    assistant = _scheduled_departure(tmp_path)
+
+    assert assistant.due_reminders(datetime(2026, 12, 12, 10, 19, tzinfo=KST)) == []
+
+
+def test_출발_시각이_된_출발_알림은_한_번만_돌려주고_보냄으로_바꾼다(tmp_path):
+    assistant = _scheduled_departure(tmp_path)
+
+    first = assistant.due_reminders(DEPARTURE_AT)
+    second = assistant.due_reminders(DEPARTURE_AT)
+
+    assert [(it.place_key, it.status) for it in first] == [("서울숲", ReminderStatus.SENT)]
+    assert second == []
+
+
+@pytest.mark.parametrize("moment, recommendable", [
+    (datetime(2027, 1, 11, 10, 19, tzinfo=KST), False),
+    (datetime(2027, 1, 11, 10, 20, tzinfo=KST), True),
+], ids=["출발 30일이 지나기 전은 추천하지 않는다", "출발 30일이 지나면 다시 추천한다"])
+def test_출발_알림을_보낸_장소는_출발_시각부터_30일_동안_추천하지_않는다(tmp_path, moment, recommendable):
+    assistant = _scheduled_departure(tmp_path)
+
+    assistant.due_reminders(DEPARTURE_AT)
+
+    assert _deps(tmp_path).store.get_candidate("서울숲").is_recommendable(moment) is recommendable
+
+
+@pytest.mark.parametrize("moment, askable", [
+    (datetime(2027, 1, 11, 9, 19, tzinfo=KST), False),
+    (datetime(2027, 1, 11, 9, 20, tzinfo=KST), True),
+], ids=["출발 30일이 지나기 전은 묻지 않는다", "출발 30일이 지나면 다시 묻는다"])
+def test_후보가_없던_장소로_출발_알림을_보내면_출발_시각부터_30일_동안_그_장소를_묻지_않는다(tmp_path, moment, askable):
+    assistant, question = _departure_question(tmp_path)
+    assistant.answer(question.approval_id, Answer.REGISTER, LATER)
+
+    assistant.due_reminders(datetime(2026, 12, 12, 9, 20, tzinfo=KST))
+
+    assert _deps(tmp_path).store.get_candidate("서울숲").is_askable(moment) is askable
+
+
+RECOMMEND_AT = datetime(2026, 12, 12, 8, 0, tzinfo=KST)
+
+
+def _recording_assistant(tmp_path):
+    steps = []
+
+    def model_for(thread_id, step):
+        steps.append((thread_id, step))
+        return FakeChatModel(responses=[_final_judgement()])
+
+    return _assistant(tmp_path, model_for), steps
+
+
+def _without_profile(store):
+    pass
+
+
+def _notifications_off(store):
+    store.save_profile(PROFILE)
+    store.save_schedule(Schedule(notifications_on=False))
+
+
+@pytest.mark.parametrize("arrange, reason", [
+    (_without_profile, "가족 프로필이 없습니다."),
+    (_notifications_off, "알림이 꺼져 있습니다."),
+], ids=["프로필이 없으면 부르지 않는다", "알림이 꺼져 있으면 부르지 않는다"])
+def test_예약_실행은_프로필이_없거나_알림이_꺼져_있으면_비서를_부르지_않고_이유를_남긴다(tmp_path, arrange, reason):
+    arrange(_deps(tmp_path).store)
+    assistant, steps = _recording_assistant(tmp_path)
+
+    result = assistant.scheduled("recommend", RECOMMEND_AT)
+
+    assert steps == []
+    assert result.stopped_reason == reason
+
+
+def test_예약_실행이_막히지_않으면_추천_시각_문장으로_비서를_부르고_시각과_종류로_실행_ID를_정한다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    assistant, _ = _recording_assistant(tmp_path)
+
+    result = assistant.scheduled("recommend", RECOMMEND_AT)
+
+    assert result.thread_id == "20261212-0800-recommend"
+    assert RECOMMEND_MESSAGE in str(result.messages[0].content)
+
+
+@pytest.mark.parametrize("existing, expected", [
+    ((), "20261212-0800-recommend"),
+    (("20261212-0800-recommend",), "20261212-0800-recommend-2"),
+    (("20261212-0800-recommend", "20261212-0800-recommend-2"), "20261212-0800-recommend-3"),
+], ids=["처음이면 시각과 종류만 쓴다", "이미 있으면 -2를 붙인다", "-2도 있으면 -3을 붙인다"])
+def test_같은_실행_ID가_이미_있으면_뒤에_번호를_붙인다(tmp_path, existing, expected):
+    assistant, _ = _recording_assistant(tmp_path)
+    for it in existing:
+        assistant.start("주말 계획 세워 줘", RECOMMEND_AT, it)
+
+    assert assistant.new_thread_id(RECOMMEND_AT, "recommend") == expected

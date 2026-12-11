@@ -1,14 +1,23 @@
 import json
 import shutil
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import httpx
 import pytest
+from langchain_core.messages import ToolMessage
 
-from airang.assistant.tools import TIME_FORMAT_ERROR, AssistantDeps, ToolLog, build_tools
+from airang.assistant.tools import (
+    APPROVAL_TOOLS,
+    DATE_FORMAT_ERROR,
+    NOT_APPROVED,
+    TIME_FORMAT_ERROR,
+    AssistantDeps,
+    ToolLog,
+    build_tools,
+)
 from airang.config import Settings
-from airang.domain import KST, ApprovalRequest, Child, FamilyProfile, Schedule
+from airang.domain import KST, ApprovalRequest, CandidateStatus, Child, FamilyProfile, Schedule
 from airang.store import Store
 from airang.tools.crowd import load_places
 from airang.tools.recorder import Recorder
@@ -16,6 +25,10 @@ from airang.tools.recorder import Recorder
 NOW = datetime(2026, 12, 12, 8, 0, tzinfo=KST)
 POI009 = Path(__file__).parent / "fixtures" / "seoul" / "POI009.json"
 PROFILE = FamilyProfile(chat_id=1, children=(Child(2021, 6),), region="성남시 분당구", has_car=True)
+DEPARTURE_AT = datetime(2026, 12, 13, 9, 0, tzinfo=KST)
+PROPOSE_ARGS = {"place_name": "서울숲", "source": "https://blog.example/1", "message": "서울숲을 후보에 넣을까요?"}
+DEPARTURE_ARGS = {"place_name": "서울숲", "arrival": "2026-12-13 10:00", "departure_at": "2026-12-13 09:00",
+                  "message": "토요일 10시 서울숲 어때요?", "evidence": [{"place": "서울숲"}]}
 
 
 @pytest.fixture(autouse=True)
@@ -43,13 +56,13 @@ def _added(store, name, change=None):
     store.save_candidate(candidate)
 
 
-def test_비서는_읽기_도구_6개를_쓴다(tmp_path):
+def test_비서는_읽기_도구_6개를_모두_쓴다(tmp_path):
     tools, _, _ = _tools(tmp_path)
 
     names = set(tools)
 
-    assert names == {"get_family_profile", "list_memories", "list_candidates",
-                     "check_crowd", "check_weather", "search_blog_posts"}
+    assert {"get_family_profile", "list_memories", "list_candidates",
+            "check_crowd", "check_weather", "search_blog_posts"} <= names
 
 
 def test_혼잡도_도구는_서울_시각_문자열을_받아_예측_결과를_돌려주고_기록기에_쌓는다(tmp_path):
@@ -152,3 +165,117 @@ def test_블로그_도구는_최신순을_고르면_날짜순으로_검색하고
 
     assert requests[0].url.params["sort"] == "date"
     assert len(log.blog) == 1
+
+
+def _candidate_question(store, approve):
+    store.propose("서울숲", "https://blog.example/1")
+    approval = ApprovalRequest.for_candidate("서울숲", NOW, Schedule())
+    if approve:
+        approval.approve(NOW)
+    store.save_approval(approval)
+
+
+def _departure_question(store, approve):
+    approval = ApprovalRequest.for_departure("서울숲", DEPARTURE_AT, NOW)
+    if approve:
+        approval.approve(NOW)
+    store.save_approval(approval)
+
+
+def test_승인_도구_두_개가_도구_목록에_있다(tmp_path):
+    tools, _, _ = _tools(tmp_path)
+
+    names = set(tools)
+
+    assert set(APPROVAL_TOOLS) <= names
+
+
+def test_승인된_후보_요청이_있으면_후보_추가_도구는_후보를_추가한다(tmp_path):
+    tools, store, _ = _tools(tmp_path)
+    _candidate_question(store, approve=True)
+
+    tools["propose_candidate"].invoke(PROPOSE_ARGS)
+
+    assert store.get_candidate("서울숲").status == CandidateStatus.ADDED
+
+
+def test_승인된_출발_알림_요청이_있으면_출발_알림_도구는_요청의_만료_시각에_출발_알림을_등록한다(tmp_path):
+    tools, store, _ = _tools(tmp_path)
+    _departure_question(store, approve=True)
+
+    tools["schedule_departure"].invoke(DEPARTURE_ARGS)
+
+    reminders = store.list_scheduled_reminders()
+    assert [(it.place_key, it.departure_at) for it in reminders] == [("서울숲", DEPARTURE_AT)]
+
+
+@pytest.mark.parametrize("tool_name, args", [
+    ("propose_candidate", PROPOSE_ARGS),
+    ("schedule_departure", DEPARTURE_ARGS),
+], ids=["후보 추가", "출발 알림"])
+def test_대기_요청만_있으면_승인_도구는_승인되지_않음을_돌려주고_아무것도_바꾸지_않는다(tmp_path, tool_name, args):
+    tools, store, _ = _tools(tmp_path)
+    _candidate_question(store, approve=False)
+    _departure_question(store, approve=False)
+
+    result = tools[tool_name].invoke(args)
+
+    assert result == NOT_APPROVED
+    assert store.get_candidate("서울숲").status == CandidateStatus.PROPOSED
+    assert store.list_scheduled_reminders() == []
+
+
+def test_기억_도구는_부모가_말한_문장을_기억_목록에_남긴다(tmp_path):
+    tools, store, _ = _tools(tmp_path)
+
+    tools["save_memory"].invoke({"text": "키즈카페는 싫어"})
+
+    assert store.list_memories() == ["키즈카페는 싫어"]
+
+
+def test_바쁜_주말_도구는_그_날짜가_든_주말의_토요일을_바쁜_주말로_남긴다(tmp_path):
+    tools, store, _ = _tools(tmp_path)
+
+    tools["mark_weekend_busy"].invoke({"day": "2026-12-13"})
+
+    assert store.busy_weekends() == {date(2026, 12, 12)}
+
+
+def test_다녀온_곳_도구는_후보가_없으면_출처_부모로_후보를_만들고_다녀온_날부터_30일_동안_묻지_않는다(tmp_path):
+    tools, store, _ = _tools(tmp_path)
+
+    tools["mark_visited"].invoke({"place_name": "서울숲", "day": "2026-12-12"})
+
+    assert store.get_candidate("서울숲").source == "부모"
+    assert store.list_askable(datetime(2027, 1, 10, 23, 59, tzinfo=KST)) == []
+    assert [it.name for it in store.list_askable(datetime(2027, 1, 11, 0, 0, tzinfo=KST))] == ["서울숲"]
+
+
+@pytest.mark.parametrize("tool_name, args", [
+    ("mark_weekend_busy", {"day": "12월 12일"}),
+    ("mark_visited", {"place_name": "서울숲", "day": "12월 12일"}),
+], ids=["바쁜 주말", "다녀온 곳"])
+def test_날짜_형식이_틀리면_날짜_도구는_형식_오류를_돌려주고_아무것도_저장하지_않는다(tmp_path, tool_name, args):
+    tools, store, _ = _tools(tmp_path)
+
+    result = tools[tool_name].invoke(args)
+
+    assert result == DATE_FORMAT_ERROR
+    assert store.busy_weekends() == set()
+    assert store.get_candidate("서울숲") is None
+
+
+def test_혼잡도_기록은_대화_기록의_check_crowd_결과에서_다시_만들고_형식_오류_문장은_건너뛴다(tmp_path):
+    (tmp_path / "seoul").mkdir()
+    shutil.copy(POI009, tmp_path / "seoul" / "POI009.json")
+    tools, _, log = _tools(tmp_path)
+    result = tools["check_crowd"].invoke({"place_name": "광화문·덕수궁", "arrival": "2026-12-10 11:00"})
+    messages = [ToolMessage(content=result, name="check_crowd", tool_call_id="call-1"),
+                ToolMessage(content=TIME_FORMAT_ERROR, name="check_crowd", tool_call_id="call-2")]
+
+    restored = ToolLog.from_messages(messages)
+
+    assert len(restored.crowd) == 1
+    original = log.crowd[0]
+    assert (restored.crowd[0].status, restored.crowd[0].level, restored.crowd[0].basis_time) == \
+        (original.status, original.level, original.basis_time)

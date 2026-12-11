@@ -4,6 +4,7 @@ import pytest
 
 from airang.domain import (
     KST,
+    ApprovalKind,
     ApprovalRequest,
     Candidate,
     CandidateStatus,
@@ -15,7 +16,7 @@ from airang.domain import (
     Schedule,
     SentRecommendation,
 )
-from airang.store import Store
+from airang.store import PausedCall, Store
 
 NOW = datetime(2026, 12, 9, 20, 30, tzinfo=KST)
 
@@ -124,3 +125,93 @@ def test_예약_시각을_저장한_적이_없으면_기본_시각과_알림_켬
 
     assert schedule == Schedule()
     assert schedule.notifications_on is True
+
+
+def _paused_question(store, place_name="서울숲"):
+    approval = ApprovalRequest.for_candidate(place_name, NOW, Schedule())
+    store.save_approval(approval)
+    call = PausedCall(
+        approval_id=approval.id, thread_id="20261209-2030-search", interrupt_id="interrupt-1",
+        place_name=place_name, message=f"{place_name}을 후보에 추가할까요?",
+    )
+    store.save_paused_call(call)
+    return approval, call
+
+
+@pytest.mark.parametrize(
+    ("checked_at", "visible"),
+    [
+        (datetime(2026, 12, 16, 19, 59, tzinfo=KST), True),
+        (datetime(2026, 12, 16, 20, 0, tzinfo=KST), False),
+    ],
+    ids=["만료 전에는 보인다", "만료 시각부터는 보이지 않는다"],
+)
+def test_열린_질문은_만료_전_대기_요청만_보인다(store, checked_at, visible):
+    approval, call = _paused_question(store)
+
+    questions = store.list_open_questions(checked_at)
+
+    assert questions == ([(approval, call)] if visible else [])
+
+
+@pytest.mark.parametrize("answer", ["approve", "reject"], ids=["승인", "거절"])
+def test_답한_질문은_열린_질문_목록에_없다(store, answer):
+    approval, _ = _paused_question(store)
+    getattr(approval, answer)(NOW)
+    store.save_approval(approval)
+
+    questions = store.list_open_questions(NOW)
+
+    assert questions == []
+
+
+def test_멈춘_도구_호출은_저장소를_다시_열어도_승인_요청_번호로_읽는다(tmp_path):
+    path = tmp_path / "test.db"
+    _, call = _paused_question(Store(path))
+
+    reopened = Store(path)
+
+    assert reopened.get_paused_call(call.approval_id) == call
+
+
+def _answered_candidate_question(store, answer, place_name="서울숲"):
+    approval = ApprovalRequest.for_candidate(place_name, NOW, Schedule())
+    if answer is not None:
+        getattr(approval, answer)(NOW)
+    store.save_approval(approval)
+    return approval
+
+
+@pytest.mark.parametrize(
+    ("kind", "approved_place", "found"),
+    [
+        (ApprovalKind.CANDIDATE_ADD, "서울숲", True),
+        (ApprovalKind.DEPARTURE, "서울숲", False),
+        (ApprovalKind.CANDIDATE_ADD, "남산", False),
+    ],
+    ids=["같은 종류면 찾는다", "같은 장소라도 다른 종류면 찾지 않는다", "같은 종류라도 다른 장소면 찾지 않는다"],
+)
+def test_승인된_요청은_같은_종류와_같은_장소_키로만_찾는다(store, kind, approved_place, found):
+    approval = _answered_candidate_question(store, "approve", approved_place)
+
+    result = store.find_approved(kind, "서울숲")
+
+    assert result == (approval if found else None)
+
+
+def test_대기_중이거나_거절된_요청은_승인된_요청으로_찾지_않는다(store):
+    _answered_candidate_question(store, None)
+    _answered_candidate_question(store, "reject")
+
+    result = store.find_approved(ApprovalKind.CANDIDATE_ADD, "서울숲")
+
+    assert result is None
+
+
+def test_승인된_요청이_여럿이면_번호가_가장_큰_요청을_찾는다(store):
+    _answered_candidate_question(store, "approve")
+    latest = _answered_candidate_question(store, "approve")
+
+    result = store.find_approved(ApprovalKind.CANDIDATE_ADD, "서울숲")
+
+    assert result == latest

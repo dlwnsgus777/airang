@@ -5,6 +5,7 @@ import pytest
 from airang.domain import (
     KST,
     Age,
+    Answer,
     ApprovalClosedError,
     ApprovalExpiredError,
     ApprovalKind,
@@ -474,3 +475,115 @@ def test_같은_주말에_같은_장소와_시각의_추천을_이미_보냈으�
 
     # assert
     assert verdict.allowed is expected
+
+
+@pytest.mark.parametrize(
+    ("answer", "candidate_fits", "departure_fits"),
+    [
+        (Answer.ADD, True, False),
+        (Answer.REGISTER, False, True),
+        (Answer.PASS, True, True),
+        (Answer.NEVER, True, True),
+    ],
+)
+def test_추가는_후보_질문에만_등록은_출발_알림_질문에만_맞고_거절_버튼_두_개는_둘_다에_맞는다(
+    answer, candidate_fits, departure_fits
+):
+    # act
+    fits_candidate = answer.fits(ApprovalKind.CANDIDATE_ADD)
+    fits_departure = answer.fits(ApprovalKind.DEPARTURE)
+
+    # assert
+    assert fits_candidate is candidate_fits
+    assert fits_departure is departure_fits
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        (Answer.ADD, True),
+        (Answer.REGISTER, True),
+        (Answer.PASS, False),
+        (Answer.NEVER, False),
+    ],
+)
+def test_추가와_등록은_승인이고_이번엔_패스와_다시_보지_않기는_거절이다(answer, expected):
+    # act
+    approves = answer.approves
+
+    # assert
+    assert approves is expected
+
+
+VISITED_AT = datetime(2026, 12, 12, 10, 0, tzinfo=KST)
+
+
+@pytest.mark.parametrize(
+    ("status", "check", "now", "expected"),
+    [
+        (CandidateStatus.ADDED, Candidate.is_recommendable, datetime(2027, 1, 11, 9, 59, tzinfo=KST), False),
+        (CandidateStatus.ADDED, Candidate.is_recommendable, datetime(2027, 1, 11, 10, 0, tzinfo=KST), True),
+        (CandidateStatus.PROPOSED, Candidate.is_askable, datetime(2027, 1, 11, 9, 59, tzinfo=KST), False),
+        (CandidateStatus.PROPOSED, Candidate.is_askable, datetime(2027, 1, 11, 10, 0, tzinfo=KST), True),
+    ],
+    ids=[
+        "다녀온 지 30일이 되기 1분 전에는 추가된 장소를 추천하지 않는다",
+        "다녀온 지 30일이 된 시각부터 추가된 장소를 추천한다",
+        "다녀온 지 30일이 되기 1분 전에는 제안된 장소를 묻지 않는다",
+        "다녀온 지 30일이 된 시각부터 제안된 장소를 묻는다",
+    ],
+)
+def test_다녀온_장소는_다녀온_시각부터_30일_동안_추천_질문하지_않고_그_뒤에는_다시_후보가_된다(
+    status, check, now, expected
+):
+    # arrange
+    candidate = make_candidate(status=status)
+    candidate.mark_visited(VISITED_AT)
+
+    # act
+    result = check(candidate, now)
+
+    # assert
+    assert result is expected
+
+
+@pytest.mark.parametrize(
+    ("existing", "expected"),
+    [
+        (datetime(2026, 12, 16, 20, 0, tzinfo=KST), datetime(2027, 1, 11, 10, 0, tzinfo=KST)),
+        (datetime(2027, 2, 1, 0, 0, tzinfo=KST), datetime(2027, 2, 1, 0, 0, tzinfo=KST)),
+    ],
+    ids=[
+        "패스 기한이 30일보다 이르면 다녀온 지 30일까지 늘린다",
+        "패스 기한이 30일보다 늦으면 그 기한을 줄이지 않는다",
+    ],
+)
+def test_다녀온_장소의_패스_기한은_기존_기한과_다녀온_지_30일_중_늦은_쪽이다(existing, expected):
+    # arrange
+    candidate = make_candidate(status=CandidateStatus.ADDED)
+    candidate.pass_until(existing)
+
+    # act
+    candidate.mark_visited(VISITED_AT)
+
+    # assert
+    assert candidate.passed_until == expected
+
+
+@pytest.mark.parametrize(
+    "check",
+    [Candidate.is_recommendable, Candidate.is_askable],
+    ids=["30일 뒤에도 추천하지 않는다", "30일 뒤에도 묻지 않는다"],
+)
+def test_다시_보지_않기_장소는_다녀온_뒤_30일이_지나도_추천과_질문에서_빠진다(check):
+    # arrange
+    candidate = make_candidate(status=CandidateStatus.ADDED)
+    candidate.never_again()
+    candidate.mark_visited(VISITED_AT)
+    now = datetime(2027, 1, 11, 10, 0, tzinfo=KST)
+
+    # act
+    result = check(candidate, now)
+
+    # assert
+    assert result is False
