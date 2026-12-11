@@ -58,3 +58,4 @@
 - 확인: `uv run pytest` 363개 통과. 기존 테스트 1개(혼잡도 정보 없음 문장이 끝에 붙는지)는 지우지 않고, 추천 문장 줄의 끝을 보도록 기대값을 바꿨다. 실제 모델로는 Gemini 무료 등급의 하루 요청 한도(20회)를 다 써서 확인하지 못했고, 같은 코드로 카드를 그려 봤다.
 - 파일: `airang/chat.py`, `airang/assistant/runner.py`, `airang/assistant/prompt.py`, `tests/test_chat.py`, `tests/test_runner.py`
 - 남은 것: 모델 호출 오류(예: 하루 한도 초과)가 나면 `chat`이 오류 내용을 쏟아내고 꺼진다.
+- 커밋: 15de25e
