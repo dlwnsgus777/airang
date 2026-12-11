@@ -2,13 +2,15 @@ import sqlite3
 from datetime import date, datetime, time
 
 import pytest
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant
 from airang.config import Settings
 from airang.domain import (KST, Answer, ApprovalExpiredError, ApprovalRequest, ApprovalStatus, CandidateStatus,
-                           Child, FamilyProfile, Reminder, ReminderStatus, Schedule, WrongAnswerError,
+                           Child, FamilyProfile, QuestionsPendingError, Reminder, ReminderStatus, Schedule,
+                           WrongAnswerError,
                            check_weekend_recommendation, weekend_of)
 from airang.store import Store
 from tests.test_agent import FakeChatModel, _deps
@@ -44,10 +46,10 @@ def _model_for(thread_id, step):
     return FakeChatModel(responses=[_final_judgement()])
 
 
-def _assistant(tmp_path, model_for=_model_for):
+def _assistant(tmp_path, model_for=_model_for, callbacks=()):
     checkpointer = SqliteSaver(sqlite3.connect(tmp_path / "checkpoints.db", check_same_thread=False))
     settings = Settings(seoul_api_key="test-key", AIRANG_RUNS_DIR=tmp_path / "runs")
-    return Assistant(_deps(tmp_path, settings), checkpointer, model_for)
+    return Assistant(_deps(tmp_path, settings), checkpointer, model_for, callbacks)
 
 
 def _started(tmp_path):
@@ -442,3 +444,167 @@ def test_같은_실행_ID가_이미_있으면_뒤에_번호를_붙인다(tmp_pat
         assistant.start("주말 계획 세워 줘", RECOMMEND_AT, it)
 
     assert assistant.new_thread_id(RECOMMEND_AT, "recommend") == expected
+
+
+FIRST_MESSAGE = "주변에 아이랑 갈 만한 곳 있어?"
+SECOND_MESSAGE = "그중에 실내인 곳만 알려 줘"
+
+
+class _ReceivingModel(FakeChatModel):
+    received: list = []
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        self.received.append(list(messages))
+        return super()._generate(messages, stop, run_manager, **kwargs)
+
+
+def _two_turns(tmp_path):
+    steps = []
+    models = {}
+
+    def model_for(thread_id, step):
+        steps.append(step)
+        models[step] = _ReceivingModel(responses=[_final_judgement()])
+        return models[step]
+
+    assistant = _assistant(tmp_path, model_for)
+    first = assistant.say(FIRST_MESSAGE, NOW, "thread-chat")
+    second = assistant.say(SECOND_MESSAGE, LATER, "thread-chat")
+    received = {step: model.received for step, model in models.items()}
+    return steps, received, first, second
+
+
+def _texts(messages):
+    return " ".join(str(it.content) for it in messages)
+
+
+def test_같은_대화에_이어_보낸_메시지는_앞_대화의_부모_메시지를_모델에_함께_넘긴다(tmp_path):
+    _, received, _, _ = _two_turns(tmp_path)
+
+    assert FIRST_MESSAGE in _texts(received["turn-2"][0])
+    assert SECOND_MESSAGE in _texts(received["turn-2"][0])
+
+
+def test_같은_대화에_이어_보낸_메시지는_단계_이름을_turn_1_turn_2로_나눈다(tmp_path):
+    steps, _, _, _ = _two_turns(tmp_path)
+
+    assert steps == ["turn-1", "turn-2"]
+
+
+def test_이어_보낸_메시지의_결과에는_앞_대화의_부모_메시지가_들어_있지_않다(tmp_path):
+    _, _, _, second = _two_turns(tmp_path)
+
+    assert SECOND_MESSAGE in _texts(second.messages)
+    assert FIRST_MESSAGE not in _texts(second.messages)
+
+
+def test_같은_대화의_메시지마다_실행_기록이_따로_남는다(tmp_path):
+    _, _, first, second = _two_turns(tmp_path)
+
+    runs = tmp_path / "runs"
+    assert (runs / "thread-chat-turn-1.md").exists()
+    assert (runs / "thread-chat-turn-2.md").exists()
+    assert (first.run_file, second.run_file) == (runs / "thread-chat-turn-1.md", runs / "thread-chat-turn-2.md")
+
+
+ASKED = "thread-asked"
+SECOND_ASKED = "thread-second-asked"
+QUIET = "thread-quiet"
+ASKED_PLACES = {ASKED: "서울숲", SECOND_ASKED: "어린이대공원"}
+
+
+def _asking_assistant(tmp_path):
+    steps = []
+
+    def model_for(thread_id, step):
+        steps.append((thread_id, step))
+        if step == "turn-1" and thread_id in ASKED_PLACES:
+            return FakeChatModel(responses=[_proposal(ASKED_PLACES[thread_id])])
+        return FakeChatModel(responses=[_final_judgement()])
+
+    return _assistant(tmp_path, model_for), steps
+
+
+def _ask(assistant, thread_id):
+    return assistant.say("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, thread_id).questions[0]
+
+
+def test_대화에_답을_기다리는_질문이_있으면_새_메시지를_비서에게_넘기지_않고_먼저_답하라고_알린다(tmp_path):
+    assistant, steps = _asking_assistant(tmp_path)
+    _ask(assistant, ASKED)
+
+    with pytest.raises(QuestionsPendingError, match=r"^먼저 \[질문 1\]에 답해 주세요\.$"):
+        assistant.say("다른 곳도 알려 줘", datetime(2026, 12, 16, 19, 59, tzinfo=KST), ASKED)
+
+    assert steps == [(ASKED, "turn-1")]
+
+
+def _expired(assistant):
+    _ask(assistant, ASKED)
+    return ASKED, QUESTION_EXPIRES
+
+
+def _asked_in_other_conversation(assistant):
+    _ask(assistant, ASKED)
+    return QUIET, LATER
+
+
+def _answered(assistant):
+    question = _ask(assistant, ASKED)
+    assistant.answer(question.approval_id, Answer.ADD, LATER)
+    return ASKED, LATER
+
+
+@pytest.mark.parametrize("arrange", [_expired, _asked_in_other_conversation, _answered],
+                         ids=["만료된 질문은 막지 않는다", "다른 대화의 질문은 막지 않는다", "답한 질문은 막지 않는다"])
+def test_만료됐거나_다른_대화의_질문이거나_답한_질문이면_새_메시지를_비서에게_넘긴다(tmp_path, arrange):
+    assistant, steps = _asking_assistant(tmp_path)
+    thread_id, moment = arrange(assistant)
+
+    result = assistant.say("다른 곳도 알려 줘", moment, thread_id)
+
+    assert steps[-1] == (thread_id, result.step)
+
+
+def test_열린_질문은_대화를_주면_그_대화의_질문만_주지_않으면_전부_돌려준다(tmp_path):
+    assistant, _ = _asking_assistant(tmp_path)
+    first = _ask(assistant, ASKED)
+    second = _ask(assistant, SECOND_ASKED)
+
+    assert [it.approval_id for it in assistant.open_questions(LATER, ASKED)] == [first.approval_id]
+    assert [it.approval_id for it in assistant.open_questions(LATER)] == [first.approval_id, second.approval_id]
+
+
+class _ToolNames(BaseCallbackHandler):
+    def __init__(self):
+        self.names = []
+
+    def on_tool_start(self, serialized, input_str, **kwargs):
+        self.names.append(serialized["name"])
+
+
+def _listing_candidates(thread_id, step):
+    return FakeChatModel(responses=[
+        AIMessage(content="", tool_calls=[{"name": "list_candidates", "args": {}, "id": "call_list"}]),
+        _final_judgement()])
+
+
+@pytest.mark.parametrize("send", [Assistant.start, Assistant.say], ids=["start", "say"])
+def test_비서가_도구를_실행할_때마다_넘겨받은_콜백에_도구_이름을_알린다(tmp_path, send):
+    tool_names = _ToolNames()
+    assistant = _assistant(tmp_path, _listing_candidates, callbacks=[tool_names])
+
+    send(assistant, "후보 목록 알려 줘", NOW, "thread-1")
+
+    assert "list_candidates" in tool_names.names
+
+
+def test_승인으로_멈춘_도구는_콜백에_알리지_않고_승인한_뒤_실행될_때_알린다(tmp_path):
+    tool_names = _ToolNames()
+    assistant = _assistant(tmp_path, callbacks=[tool_names])
+    question = assistant.start("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, "thread-1").questions[0]
+    announced_while_waiting = "propose_candidate" in tool_names.names
+
+    assistant.answer(question.approval_id, Answer.ADD, LATER)
+
+    assert (announced_while_waiting, "propose_candidate" in tool_names.names) == (False, True)

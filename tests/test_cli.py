@@ -178,3 +178,19 @@ def test_설정으로_만든_비서는_설정의_DB_파일에_저장한다(tmp_p
 
     assert code == 0
     assert Store(tmp_path / "airang.db").get_profile().region == "성남시"
+
+
+@pytest.mark.parametrize("argv, expected_now", [
+    (["chat", "--now", "2026-12-19 08:00"], datetime(2026, 12, 19, 8, 0, tzinfo=KST)),
+    (["chat"], None),
+], ids=["--now 시각을 넘긴다", "--now가 없으면 None을 넘긴다"])
+def test_chat_명령은_설정과_지정한_시각으로_대화_화면을_연다(monkeypatch, argv, expected_now):
+    settings = Settings(seoul_api_key="test-key")
+    opened = []
+    monkeypatch.setattr(cli, "load_settings", lambda: settings)
+    monkeypatch.setattr(cli, "run_chat", lambda given, now: opened.append((given, now)) or 0)
+
+    code = cli.main(argv)
+
+    assert code == 0
+    assert opened == [(settings, expected_now)]

@@ -3,7 +3,10 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
+from langchain.agents.middleware.types import AgentState
 from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import HumanMessage
+from langgraph.graph import StateGraph
 from langgraph.types import Command
 
 from airang.assistant.agent import _context, build_agent, stopped_reason, user_text
@@ -13,7 +16,7 @@ from airang.assistant.tools import AssistantDeps, ToolLog, parse_arrival
 from airang.domain import (Answer, ApprovalExpiredError, ApprovalKind, ApprovalRequest, CandidateStatus, FamilyProfile, Reminder,
                            Schedule,
                            check_scheduled_run,
-                           SentRecommendation, WrongAnswerError, normalize_place_name, require_kst, weekend_of)
+                           QuestionsPendingError, SentRecommendation, WrongAnswerError, normalize_place_name, require_kst, weekend_of)
 from airang.store import PausedCall
 
 SEARCH_MESSAGE = "주중 탐색 시각입니다. 사는 곳 주변에서 아이와 갈 만한 곳을 찾아 후보로 넣을지 물어봐 주세요."
@@ -45,18 +48,29 @@ class StepResult:
 
 
 class Assistant:
-    def __init__(self, deps: AssistantDeps, checkpointer, model_for: Callable[[str, str], BaseChatModel]):
+    def __init__(self, deps: AssistantDeps, checkpointer, model_for: Callable[[str, str], BaseChatModel],
+                 callbacks=()):
         self._deps = deps
         self._checkpointer = checkpointer
         self._model_for = model_for
+        self._callbacks = list(callbacks)
+        graph = StateGraph(AgentState)
+        graph.add_node("noop", lambda state: {})
+        graph.set_entry_point("noop")
+        self._reader = graph.compile(checkpointer=checkpointer)
 
     def start(self, message: str, now: datetime, thread_id: str) -> StepResult:
+        return self._send(message, require_kst(now), thread_id, step="start", before=0)
+
+    def say(self, message: str, now: datetime, thread_id: str) -> StepResult:
         now = require_kst(now)
-        agent = self._agent(thread_id, "start", now)
-        config = _config(thread_id)
-        state = agent.invoke({"messages": [{"role": "user", "content": user_text(message, now)}]}, config)
-        result = self._settle(agent, config, state, now, before=0, thread_id=thread_id, step="start")
-        return self._recorded(result, now, message)
+        waiting = [it.approval_id for it in self.open_questions(now, thread_id)]
+        if waiting:
+            numbers = ", ".join(str(it) for it in waiting)
+            raise QuestionsPendingError(f"먼저 [질문 {numbers}]에 답해 주세요.")
+        history = self._history(thread_id)
+        sent = sum(isinstance(it, HumanMessage) for it in history)
+        return self._send(message, now, thread_id, step=f"turn-{sent + 1}", before=len(history))
 
     def answer(self, approval_id: int, answer: Answer, now: datetime) -> StepResult:
         now = require_kst(now)
@@ -78,7 +92,7 @@ class Assistant:
             self._apply_rejection(paused.place_name, answer, now)
         step = f"answer-{approval_id}"
         agent = self._agent(paused.thread_id, step, now)
-        config = _config(paused.thread_id)
+        config = self._run_config(paused.thread_id)
         before = len(agent.get_state(config).values["messages"])
         decision = {"type": "approve"} if answer.approves else {"type": "reject", "message": f"부모 답: {answer}"}
         state = agent.invoke(Command(resume={paused.interrupt_id: decision}), config)
@@ -106,9 +120,10 @@ class Assistant:
             thread_id = f"{base}-{n}"
         return thread_id
 
-    def open_questions(self, now: datetime) -> list[Question]:
+    def open_questions(self, now: datetime, thread_id: str | None = None) -> list[Question]:
         return [Question(approval.id, approval.kind, call.place_name, call.message)
-                for approval, call in self._deps.store.list_open_questions(now)]
+                for approval, call in self._deps.store.list_open_questions(now)
+                if thread_id is None or call.thread_id == thread_id]
 
     def due_reminders(self, now: datetime) -> list[Reminder]:
         now = require_kst(now)
@@ -150,6 +165,19 @@ class Assistant:
     def _reminder_saved(self, approval: ApprovalRequest) -> bool:
         return any(it.place_key == approval.target and it.departure_at == approval.expires_at
                    for it in self._deps.store.list_scheduled_reminders())
+
+    def _send(self, message: str, now: datetime, thread_id: str, step: str, before: int) -> StepResult:
+        agent = self._agent(thread_id, step, now)
+        config = self._run_config(thread_id)
+        state = agent.invoke({"messages": [{"role": "user", "content": user_text(message, now)}]}, config)
+        result = self._settle(agent, config, state, now, before=before, thread_id=thread_id, step=step)
+        return self._recorded(result, now, message)
+
+    def _run_config(self, thread_id: str) -> dict:
+        return {**_config(thread_id), "callbacks": self._callbacks}
+
+    def _history(self, thread_id: str) -> list:
+        return self._reader.get_state(_config(thread_id)).values.get("messages", [])
 
     def _agent(self, thread_id: str, step: str, now: datetime):
         return build_agent(self._model_for(thread_id, step), self._deps, now, ToolLog(),
