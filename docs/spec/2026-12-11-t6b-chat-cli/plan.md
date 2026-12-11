@@ -93,9 +93,9 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|------|----------|------|
-| 1 | 같은 대화에 이어 말하기 | 4-1~4-3 통과 | todo |
-| 2 | 대화 세션 | 4-4~4-8 통과 | todo |
-| 3 | 화면 연결 | 4-9 통과 | todo |
+| 1 | 같은 대화에 이어 말하기 | 4-1~4-3 통과 | done |
+| 2 | 대화 세션 | 4-4~4-8 통과 | done |
+| 3 | 화면 연결 | 4-9 통과 | done |
 
 정비 해당 없음 — `Assistant`에 메서드 `say()`와 생성자 인자 하나를 더하고, 새 파일 `chat.py`를 만드는 것으로 들어간다. 기존 분기는 바꾸지 않는다.
 
@@ -136,6 +136,10 @@ class Assistant:
         self._checkpointer = checkpointer
         self._model_for = model_for
         self._callbacks = tuple(callbacks)
+        graph = StateGraph(AgentState)  # (Dec-11) 모델 없이 저장된 메시지를 읽는 그래프
+        graph.add_node("noop", lambda state: {})
+        graph.set_entry_point("noop")
+        self._reader = graph.compile(checkpointer=checkpointer)
 
     def say(self, message: str, now: datetime, thread_id: str) -> StepResult:
         now = require_kst(now)
@@ -152,9 +156,8 @@ class Assistant:
         result = self._settle(agent, config, state, now, before=len(history), thread_id=thread_id, step=step)
         return self._recorded(result, now, message)
 
-    def _history(self, thread_id: str) -> list:
-        saved = self._checkpointer.get_tuple(_config(thread_id))
-        return [] if saved is None else saved.checkpoint["channel_values"].get("messages", [])
+    def _history(self, thread_id: str) -> list:  # (Dec-11)
+        return self._reader.get_state(_config(thread_id)).values.get("messages", [])
 
 
 def _config(thread_id: str, callbacks: Sequence[BaseCallbackHandler] = ()) -> dict:
@@ -332,7 +335,7 @@ def _chat(app: Assistant | None, args, now: datetime) -> int:
 
 #### 이어 말하기
 
-1. [ ] `[NEW]` `tests/test_runner.py` — `"같은 대화에 이어 보낸 메시지는 앞 대화를 모델에 함께 넘기고 단계 이름을 turn-1, turn-2로 나눈다"`
+1. [x] `[NEW]` `tests/test_runner.py` — `"같은 대화에 이어 보낸 메시지는 앞 대화를 모델에 함께 넘기고 단계 이름을 turn-1, turn-2로 나눈다"`
    - 두 번째 `say()`에서 모델이 받은 메시지에 첫 번째 부모 메시지가 들어 있다
    - `model_for`가 받은 단계가 `turn-1`, `turn-2`다
    - 두 번째 결과의 `messages`에 첫 번째 부모 메시지가 없다
@@ -340,7 +343,7 @@ def _chat(app: Assistant | None, args, now: datetime) -> int:
 
 #### 답 먼저
 
-2. [ ] `[NEW]` `tests/test_runner.py` — `"대화에 답을 기다리는 질문이 있으면 새 메시지를 비서에게 넘기지 않고, 만료됐거나 다른 대화의 질문은 막지 않는다"`
+2. [x] `[NEW]` `tests/test_runner.py` — `"대화에 답을 기다리는 질문이 있으면 새 메시지를 비서에게 넘기지 않고, 만료됐거나 다른 대화의 질문은 막지 않는다"`
    - 후보 질문 만료 2026-12-16 20:00. 같은 대화에 19:59 `say()` → `QuestionsPendingError("먼저 [질문 1]에 답해 주세요.")`, 모델 호출 없음
    - 같은 대화에 20:00 `say()` → 실행된다
    - 다른 대화의 질문이 열려 있을 때 이 대화에 `say()` → 실행된다
@@ -348,34 +351,34 @@ def _chat(app: Assistant | None, args, now: datetime) -> int:
 
 #### 진행 표시
 
-3. [ ] `[NEW]` `tests/test_runner.py` — `"비서가 도구를 실행할 때마다 넘겨받은 콜백에 도구 이름을 알린다"`
+3. [x] `[NEW]` `tests/test_runner.py` — `"비서가 도구를 실행할 때마다 넘겨받은 콜백에 도구 이름을 알린다"`
    - `list_candidates`를 부르는 가짜 모델 → 콜백이 `list_candidates`를 받는다
    - 승인으로 멈춘 `propose_candidate`는 받지 않는다
 
-- [ ] `[REGRESSION]` `tests/test_runner.py` 전체 — `start()`, `answer()`, `scheduled()`가 그대로 통과한다
+- [x] `[REGRESSION]` `tests/test_runner.py` 전체 — `start()`, `answer()`, `scheduled()`가 그대로 통과한다
 
 ### 4-2. Phase 2
 
 #### 대화
 
-4. [ ] `[NEW]` `tests/test_chat.py` — `"문장 입력은 같은 대화로 비서에게 넘기고 판단 메시지를 보여 준다"`
+4. [x] `[NEW]` `tests/test_chat.py` — `"문장 입력은 같은 대화로 비서에게 넘기고 판단 메시지를 보여 준다"`
    - 두 번 입력 → 두 번 모두 같은 실행 ID로 `say()`가 불린다
    - 빈 줄 → 아무것도 하지 않는다
 
 #### 질문 선택
 
-5. [ ] `[NEW]` `tests/test_chat.py` — `"대화에서 나온 질문은 나중에 없이 묻고, 고른 버튼으로 바로 실행한다"`
+5. [x] `[NEW]` `tests/test_chat.py` — `"대화에서 나온 질문은 나중에 없이 묻고, 고른 버튼으로 바로 실행한다"`
    - 후보 질문 → `ask(question, later=False)`, [추가]를 고르면 후보가 추가됨 상태다
    - 질문이 남은 채 문장을 입력하면 "먼저 [질문 1]에 답해 주세요."를 보여 주고 그 질문을 다시 묻는다
 
-6. [ ] `[NEW]` `tests/test_chat.py` — `"/run과 /questions의 질문은 나중에를 고를 수 있고, 나중에를 고르면 질문이 열린 채 남는다"`
+6. [x] `[NEW]` `tests/test_chat.py` — `"/run과 /questions의 질문은 나중에를 고를 수 있고, 나중에를 고르면 질문이 열린 채 남는다"`
    - `/run search` → `ask(question, later=True)`. 나중에(`None`)를 고르면 `open_questions()`에 그 질문이 남는다
    - `/questions` → 같은 질문을 다시 묻고, [이번엔 패스]를 고르면 열린 질문이 없다
    - 열린 질문이 없을 때 `/questions` → "답을 기다리는 질문이 없습니다."
 
 #### 시각과 알림
 
-7. [ ] `[NEW]` `tests/test_chat.py` — `"/now로 옮긴 시각으로 질문 만료와 출발 알림을 판단한다"`
+7. [x] `[NEW]` `tests/test_chat.py` — `"/now로 옮긴 시각으로 질문 만료와 출발 알림을 판단한다"`
    - 출발 10:20 알림. `/now 2026-12-19 10:19` 뒤 `/tick` → "보낼 출발 알림이 없습니다."
    - `/now 2026-12-19 10:20` 뒤 `/tick` → `[출발 알림]` 줄
    - `/now 2026-12-19 08:00` → "지금: 2026-12-19 08:00 (토)"
@@ -383,7 +386,7 @@ def _chat(app: Assistant | None, args, now: datetime) -> int:
 
 #### 명령
 
-8. [ ] `[NEW]` `tests/test_chat.py` — `"/quit은 대화를 끝내고, 모르는 명령은 도움말을 안내한다"`
+8. [x] `[NEW]` `tests/test_chat.py` — `"/quit은 대화를 끝내고, 모르는 명령은 도움말을 안내한다"`
    - `/quit` → `handle()`이 `False`
    - `/hello` → "모르는 명령입니다. /help를 입력해 보세요."
    - `/help` → 명령 목록
@@ -392,11 +395,11 @@ def _chat(app: Assistant | None, args, now: datetime) -> int:
 
 #### 화면 연결
 
-9. [ ] `[NEW]` `tests/test_cli.py` — `"chat 명령은 설정으로 대화 화면을 열고 다른 명령은 그대로 동작한다"`
+9. [x] `[NEW]` `tests/test_cli.py` — `"chat 명령은 설정으로 대화 화면을 열고 다른 명령은 그대로 동작한다"`
    - `main(["chat", "--now", "2026-12-19 08:00"])` → `run_chat`이 `2026-12-19 08:00`을 받는다. `run_chat`은 테스트에서 가짜로 바꾼다
    - `main(["questions"], app)` → 기존 출력 그대로
 
-- [ ] `[REGRESSION]` `tests/test_cli.py` 전체
+- [x] `[REGRESSION]` `tests/test_cli.py` 전체
 
 ### 수동 확인
 
@@ -446,3 +449,5 @@ def _chat(app: Assistant | None, args, now: datetime) -> int:
 - 7-4. 입력할 때마다 출발 알림 자동 확인 — 출처: Scope Out(Dec-4)
 - 7-5. `cli.main()`이 `KeyError`를 통째로 잡는 문제 — 출처: 기존 코드의 함정 2
 - 7-6. 대화가 길어질 때 앞 메시지 요약 — 출처: Dec-1 비용
+- 7-7. `/run`, `/questions`, 남은 질문 다시 묻기에서 나는 `DomainError`도 문장으로 보여 주기(지금은 문장 입력에서만 잡는다) — 출처: TDD 최종 리뷰 Minor
+- 7-8. `build_app(settings, callbacks)`, `run_chat`, `_choose` 자동 테스트 없음 — 수동 확인으로 대신 — 출처: TDD 최종 리뷰 Minor

@@ -99,3 +99,14 @@
 - 선택 — A
 - 근거 — 다른 실행 ID의 질문은 남겨 둬도 대화가 그 질문을 취소하지 않는다. 답한 곳만 실행하는 T6 Dec-2를 그대로 따른다.
 - 연관 설계 — Dec-2 · T6 Dec-2 · `ChatSession` · plan.md Phase 2
+
+### Dec-11. 저장된 대화 메시지는 모델 없는 읽기용 그래프로 읽음
+- 영향도: local · 출처: ai-selected
+- 문제 — langgraph 1.3은 `messages`를 나눠 저장해서, 체크포인트의 `channel_values`에 메시지가 없다. 계획 스니핏의 `_history()`로는 앞 대화가 빈 목록으로 읽힌다(TDD 태스크 1에서 직접 확인).
+- 옵션
+  - (A) `AgentState` 위에 아무것도 하지 않는 노드 하나를 둔 그래프를 같은 체크포인터로 `Assistant.__init__`에서 컴파일하고, `get_state()`로 읽는다
+  - (B) 체크포인터의 `get_delta_channel_history()`로 쓰기 기록을 모아 메시지를 다시 만든다
+  - (C) 비서 그래프를 만들어 `get_state()`로 읽는다
+- 선택 — A
+- 근거 — 공개 API인 `get_state()`만 쓴다. (B)는 베타 API라 반환 형식이 바뀔 수 있다. (C)는 그래프를 만들려면 `model_for`를 한 번 더 불러야 해서 단계 이름이 어긋난다.
+- 연관 설계 — Dec-7 · `Assistant._history()`, `Assistant._send()` · plan.md Phase 1 스니핏
