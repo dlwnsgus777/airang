@@ -12,6 +12,7 @@ from airang.chat import run_chat
 from airang.config import Settings, load_settings
 from airang.domain import KST, Answer, ApprovalKind, Child, DomainError, FamilyProfile, Schedule
 from airang.store import Store
+from airang.tools.blog import blog_lines
 from airang.tools.crowd import load_places
 from airang.tools.recorder import Recorder
 
@@ -102,6 +103,10 @@ def _chat(app: Assistant | None, args, now: datetime) -> int:
 
 
 def _print_step(result: StepResult) -> None:
+    for it in result.blog_results:
+        for line in blog_lines(it):
+            print(line)
+        print("")
     if result.judgement is not None:
         print(result.judgement.message)
     for it in result.questions:

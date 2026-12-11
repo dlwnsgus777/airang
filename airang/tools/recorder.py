@@ -26,9 +26,12 @@ class Recorder:
                 raise ReplayMissingError(f"저장된 응답이 없습니다: {record}")
             return json.loads(path.read_text(encoding="utf-8"))
 
-        response = self._http.get(url, params=params, headers=headers, timeout=TIMEOUT_SECONDS)
-        response.raise_for_status()
-        data = response.json()
+        data = self.fetch_json(url, params, headers)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         return data
+
+    def fetch_json(self, url: str, params: dict, headers: dict) -> dict:
+        response = self._http.get(url, params=params, headers=headers, timeout=TIMEOUT_SECONDS)
+        response.raise_for_status()
+        return response.json()

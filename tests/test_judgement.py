@@ -244,3 +244,7 @@ def test_추천이_다른_행동으로_바뀌면_혼잡도_근거는_검사하�
     assert reviewed.message == PROFILE_QUESTION
     assert reviewed.evidence[0].crowd_level == "여유"
     assert [it.rule for it in corrections] == ["프로필 없음"]
+
+
+def test_판단_근거에는_블로그_링크_칸이_없다():
+    assert "blog_link" not in Evidence.model_fields

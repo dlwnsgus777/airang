@@ -167,6 +167,20 @@ def test_블로그_도구는_최신순을_고르면_날짜순으로_검색하고
     assert len(log.blog) == 1
 
 
+@pytest.mark.parametrize("settings, notice", [
+    (Settings(seoul_api_key="test-key"), "블로그 검색 확인 불가: 네이버 키 없음"),
+    (Settings(seoul_api_key="test-key", naver_client_id="test-id", naver_client_secret="test-secret"),
+     "블로그 검색 결과가 없다고 부모에게 보여 줬습니다."),
+], ids=["확인 불가", "결과 없음"])
+def test_블로그_검색을_못_하면_비서에게_이유만_알린다(tmp_path, settings, notice):
+    tools, _, _ = _tools(tmp_path, mode="real", handler=lambda request: httpx.Response(200, json={"items": []}),
+                         settings=settings)
+
+    result = tools["search_blog_posts"].invoke({"query": "판교 키즈카페"})
+
+    assert result == notice
+
+
 def _candidate_question(store, approve):
     store.propose("서울숲", "https://blog.example/1")
     approval = ApprovalRequest.for_candidate("서울숲", NOW, Schedule())
