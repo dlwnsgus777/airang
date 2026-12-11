@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage
 from airang.assistant.tools import TIME_FORMAT_ERROR
 from airang.chat import ChatSession, ToolProgress
 from airang.domain import KST, Answer, CandidateStatus, Reminder, WrongAnswerError
-from tests.test_runner import NOW, PROFILE, _assistant, _proposal
+from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
 from tests.test_agent import FakeChatModel, _deps
 
 THREAD_ID = "20261209-2005-chat"
@@ -161,7 +161,7 @@ def test_도메인_규칙에_어긋나면_그_문장을_보여_주고_대화를_
 
 def _searching_model_for(thread_id, step):
     if step == "start":
-        return FakeChatModel(responses=[_proposal("서울숲")])
+        return FakeChatModel(responses=[_departure("서울숲")])
     if step.startswith("answer-"):
         return FakeChatModel(responses=[_reply("서울숲은 이번엔 넘길게요.")])
     raise AssertionError(f"부르면 안 되는 단계: {step}")
@@ -175,7 +175,7 @@ def _searched_later(tmp_path, *answers):
     _deps(tmp_path).store.save_profile(PROFILE)
     ask, asked = _asking(None, *answers)
     session, shown = _session(tmp_path, _searching_model_for, ask)
-    session.handle("/run search")
+    session.handle("/run recommend")
     return session, shown, asked
 
 
@@ -245,3 +245,31 @@ def test_now에_형식이_틀린_시각을_주면_형식_오류를_알리고_세
     assert kept is True
     assert session.now == NOW
     assert shown == [TIME_FORMAT_ERROR]
+
+
+def _blog_search(query):
+    return AIMessage(content="", tool_calls=[
+        {"name": "search_blog_posts", "args": {"query": query}, "id": "call_blog"}])
+
+
+def test_대화에서_블로그_검색결과는_판단_메시지보다_먼저_출처_표시와_함께_보인다(tmp_path):
+    def model_for(thread_id, step):
+        return FakeChatModel(responses=[_blog_search("서울숲"), _reply("서울숲 후기를 찾아봤어요.")])
+
+    session, shown = _session(tmp_path, model_for)
+
+    session.handle("서울숲 후기 찾아 줘")
+
+    blank = shown.index("")
+    assert shown[0] == "[예시 데이터(재생 모드)] 서울숲"
+    assert shown[1].startswith("1. ")
+    assert shown[blank + 1] == "서울숲 후기를 찾아봤어요."
+
+
+def test_블로그를_검색하지_않은_대화는_판단_메시지를_첫_줄로_보여_준다(tmp_path):
+    session, shown = _session(tmp_path, lambda thread_id, step: FakeChatModel(responses=[_reply("좋아요.")]))
+
+    session.handle("이번 주말 어디 갈까?")
+
+    assert shown[0] == "좋아요."
+    assert "" not in shown

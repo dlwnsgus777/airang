@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from airang.config import Settings
-from airang.tools.blog import BlogPost, BlogSort, BlogStatus, search_blog
+from airang.tools.blog import BlogPost, BlogSort, BlogStatus, blog_lines, search_blog
 from airang.tools.recorder import Recorder
 
 LINK = "https://blog.naver.com/x/1"
@@ -48,32 +48,43 @@ def keyless_settings(monkeypatch):
     return Settings(naver_client_id=None, naver_client_secret=None)
 
 
-def test_실제_모드는_검색어와_정렬과_개수_10을_네이버_키_헤더와_함께_보낸다(tmp_path):
+def saved_files(root):
+    return [it for it in root.rglob("*") if it.is_file()]
+
+
+def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_10을_API_HUB_키_헤더와_함께_보낸다(tmp_path):
     requests = []
     recorder = real_recorder(tmp_path, requests, naver_response([naver_item()]))
 
     search_blog("판교 키즈카페", BlogSort.LATEST, recorder, keyed_settings())
 
     assert len(requests) == 1
-    params = requests[0].url.params
+    url = requests[0].url
+    assert f"{url.scheme}://{url.host}{url.path}" == "https://naverapihub.apigw.ntruss.com/search/v1/blog"
+    params = url.params
     assert params["query"] == "판교 키즈카페"
     assert params["sort"] == "date"
     assert params["display"] == "10"
     assert params["start"] == "1"
-    assert requests[0].headers["X-Naver-Client-Id"] == "test-id"
-    assert requests[0].headers["X-Naver-Client-Secret"] == "test-secret"
+    assert requests[0].headers["X-NCP-APIGW-API-KEY-ID"] == "test-id"
+    assert requests[0].headers["X-NCP-APIGW-API-KEY"] == "test-secret"
 
 
-def test_재생_모드는_키_없이_저장한_응답으로_실제_모드와_같은_결과를_돌려준다(tmp_path, monkeypatch):
-    real = search_blog("판교 키즈카페", BlogSort.RELEVANCE,
-                       real_recorder(tmp_path, [], naver_response([naver_item()])), keyed_settings())
-    replay_requests = []
-    replay = Recorder("replay", make_http(replay_requests, {}), root=tmp_path)
+@pytest.mark.parametrize(
+    "data",
+    [
+        naver_response([naver_item()]),
+        naver_response([]),
+        {"total": 0, "start": 1, "display": 0},
+    ],
+    ids=["결과_있음", "결과_0건", "items_없는_응답"],
+)
+def test_실제_모드의_블로그_응답은_파일로_저장하지_않는다(tmp_path, data):
+    recorder = real_recorder(tmp_path, [], data)
 
-    replayed = search_blog("판교 키즈카페", BlogSort.RELEVANCE, replay, keyless_settings(monkeypatch))
+    search_blog("판교 키즈카페", BlogSort.RELEVANCE, recorder, keyed_settings())
 
-    assert replayed == real
-    assert replay_requests == []
+    assert saved_files(tmp_path) == []
 
 
 def test_검색_결과가_있으면_확인됨을_0건이면_검색_결과_없음을_돌려준다(tmp_path):
@@ -91,20 +102,20 @@ def test_검색_결과가_있으면_확인됨을_0건이면_검색_결과_없음
 
 
 @pytest.mark.parametrize(
-    ("query", "sort", "record"),
+    ("query", "sort"),
     [
-        ("판교 키즈카페", BlogSort.RELEVANCE, "blog/sim/판교_키즈카페.json"),
-        ("  판교   키즈카페 ", BlogSort.LATEST, "blog/date/판교_키즈카페.json"),
-        ('a/b\\c:d*e?f"g<h>i|', BlogSort.RELEVANCE, "blog/sim/abcdefghi.json"),
+        ("판교 키즈카페", BlogSort.RELEVANCE),
+        ("  판교   키즈카페 ", BlogSort.LATEST),
+        ('a/b\\c:d*e?f"g<h>i|', BlogSort.RELEVANCE),
     ],
-    ids=["공백은_밑줄", "앞뒤_공백_제거와_연속_공백은_밑줄_하나", "파일_이름에_못_쓰는_문자_제거"],
+    ids=["정확도순", "최신순과_공백이_섞인_검색어", "파일_이름에_못_쓰는_문자가_든_검색어"],
 )
-def test_기록_파일_이름은_정렬과_파일_이름에_쓸_수_있게_바꾼_검색어다(tmp_path, query, sort, record):
+def test_실제_모드는_검색어와_정렬이_무엇이든_블로그_응답을_파일로_저장하지_않는다(tmp_path, query, sort):
     recorder = real_recorder(tmp_path, [], naver_response([naver_item()]))
 
     search_blog(query, sort, recorder, keyed_settings())
 
-    assert (tmp_path / record).is_file()
+    assert saved_files(tmp_path) == []
 
 
 def test_결과의_검색어는_앞뒤_공백을_지운_검색어다(tmp_path):
@@ -169,8 +180,12 @@ def unreachable(root, requests, monkeypatch):
     return Recorder("real", recording_http(requests, refuse), root=root), keyed_settings()
 
 
-def replay_without_record(root, requests, monkeypatch):
-    return Recorder("replay", make_http(requests, {}), root=root), keyed_settings()
+def replay_recorder(root, requests):
+    return Recorder("replay", make_http(requests, naver_response([naver_item()])), root=root)
+
+
+def replay_mode(root, requests, monkeypatch):
+    return replay_recorder(root, requests), keyless_settings(monkeypatch)
 
 
 def real_without_key(root, requests, monkeypatch):
@@ -191,21 +206,21 @@ def blank_query(root, requests, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("query", "arrange", "reason", "request_count", "saved"),
+    ("query", "arrange", "reason", "request_count"),
     [
-        ("판교 키즈카페", unauthorized, "블로그 검색 API 호출 실패", 1, False),
-        ("판교 키즈카페", unreachable, "블로그 검색 API 호출 실패", 1, False),
-        ("판교 키즈카페", replay_without_record, "저장된 응답 없음", 0, False),
-        ("판교 키즈카페", real_without_key, "네이버 키 없음", 0, False),
-        ("판교 키즈카페", response_without_items, "응답 형식 오류", 1, True),
-        ("판교 키즈카페", non_json_response, "응답 형식 오류", 1, False),
-        ("   ", blank_query, "검색어 없음", 0, False),
+        ("판교 키즈카페", unauthorized, "블로그 검색 API 호출 실패", 1),
+        ("판교 키즈카페", unreachable, "블로그 검색 API 호출 실패", 1),
+        ("  ", replay_mode, "검색어 없음", 0),
+        ("판교 키즈카페", real_without_key, "네이버 키 없음", 0),
+        ("판교 키즈카페", response_without_items, "응답 형식 오류", 1),
+        ("판교 키즈카페", non_json_response, "응답 형식 오류", 1),
+        ("   ", blank_query, "검색어 없음", 0),
     ],
-    ids=["HTTP_401", "연결_오류", "재생_파일_없음", "실제_모드에_키_없음", "items_없는_응답", "JSON이_아닌_응답",
+    ids=["HTTP_401", "연결_오류", "재생_모드의_빈_검색어", "실제_모드에_키_없음", "items_없는_응답", "JSON이_아닌_응답",
          "빈_검색어"],
 )
 def test_검색하지_못하면_확인_불가와_키가_들어가지_않은_이유를_돌려준다(
-        tmp_path, monkeypatch, query, arrange, reason, request_count, saved):
+        tmp_path, monkeypatch, query, arrange, reason, request_count):
     requests = []
     recorder, settings = arrange(tmp_path, requests, monkeypatch)
 
@@ -217,4 +232,95 @@ def test_검색하지_못하면_확인_불가와_키가_들어가지_않은_이�
     assert "test-secret" not in result.reason
     assert result.posts == ()
     assert len(requests) == request_count
-    assert any(tmp_path.rglob("*.json")) == saved
+    assert saved_files(tmp_path) == []
+
+
+def test_재생_모드는_키와_네트워크_없이_검색어로_만든_예시_글_3개를_예시_데이터로_돌려준다(tmp_path, monkeypatch):
+    requests = []
+    recorder = replay_recorder(tmp_path, requests)
+
+    result = search_blog("수원 아이랑", BlogSort.RELEVANCE, recorder, keyless_settings(monkeypatch))
+
+    assert result.status == BlogStatus.FOUND
+    assert len(result.posts) == 3
+    assert result.is_example is True
+    assert requests == []
+
+
+def test_예시_글_제목은_검색어를_담고_링크는_예시_주소다(tmp_path, monkeypatch):
+    recorder = replay_recorder(tmp_path, [])
+
+    result = search_blog("수원 아이랑", BlogSort.RELEVANCE, recorder, keyless_settings(monkeypatch))
+
+    assert [it.title for it in result.posts] == ["[예시] 수원 아이랑 후기 1", "[예시] 수원 아이랑 후기 2",
+                                                 "[예시] 수원 아이랑 후기 3"]
+    assert [it.link for it in result.posts] == ["https://example.com/airang/1", "https://example.com/airang/2",
+                                                "https://example.com/airang/3"]
+
+
+def test_실제_모드의_네이버_결과는_예시_데이터가_아니다(tmp_path):
+    recorder = real_recorder(tmp_path, [], naver_response([naver_item()]))
+
+    result = search_blog("판교 키즈카페", BlogSort.RELEVANCE, recorder, keyed_settings())
+
+    assert result.is_example is False
+
+
+def test_보일_줄은_네이버_출처_표시_뒤에_응답_순서_그대로_제목과_작성일과_요약과_링크를_담는다(tmp_path):
+    first = {"title": "첫 글", "link": "https://blog.naver.com/x/1", "description": "첫 요약", "postdate": "20261130"}
+    second = {"title": "둘째 글", "link": "https://blog.naver.com/x/2", "description": "둘째 요약", "postdate": "20261201"}
+    recorder = real_recorder(tmp_path, [], naver_response([first, second]))
+    result = search_blog("판교 키즈카페", BlogSort.RELEVANCE, recorder, keyed_settings())
+
+    lines = blog_lines(result)
+
+    assert lines == [
+        "[네이버 블로그 검색결과] 판교 키즈카페",
+        "1. 첫 글 (2026-11-30)",
+        "   첫 요약",
+        "   https://blog.naver.com/x/1",
+        "2. 둘째 글 (2026-12-01)",
+        "   둘째 요약",
+        "   https://blog.naver.com/x/2",
+    ]
+
+
+def test_예시_데이터의_보일_줄은_예시_데이터_표시로_시작하고_네이버라는_말이_없다(tmp_path, monkeypatch):
+    recorder = replay_recorder(tmp_path, [])
+    result = search_blog("수원 아이랑", BlogSort.RELEVANCE, recorder, keyless_settings(monkeypatch))
+
+    lines = blog_lines(result)
+
+    assert lines[0] == "[예시 데이터(재생 모드)] 수원 아이랑"
+    assert all("네이버" not in it for it in lines)
+
+
+def empty_response(root, requests, monkeypatch):
+    return real_recorder(root, requests, naver_response([])), keyed_settings()
+
+
+@pytest.mark.parametrize(
+    ("arrange", "line"),
+    [
+        (real_without_key, "[네이버 블로그 검색결과] 판교 키즈카페 — 확인 불가: 네이버 키 없음"),
+        (empty_response, "[네이버 블로그 검색결과] 판교 키즈카페 — 검색 결과 없음"),
+    ],
+    ids=["확인_불가", "검색_결과_없음"],
+)
+def test_글이_없으면_보일_줄은_출처_표시_뒤에_상태와_이유를_붙인_한_줄이다(tmp_path, monkeypatch, arrange, line):
+    recorder, settings = arrange(tmp_path, [], monkeypatch)
+    result = search_blog("판교 키즈카페", BlogSort.RELEVANCE, recorder, settings)
+
+    lines = blog_lines(result)
+
+    assert lines == [line]
+
+
+def test_작성일_없는_글은_제목_줄에_괄호가_없다(tmp_path):
+    item = {k: v for k, v in naver_item().items() if k != "postdate"}
+    recorder = real_recorder(tmp_path, [], naver_response([item]))
+    result = search_blog("판교 키즈카페", BlogSort.RELEVANCE, recorder, keyed_settings())
+
+    lines = blog_lines(result)
+
+    assert lines[1] == "1. 판교 키즈카페"

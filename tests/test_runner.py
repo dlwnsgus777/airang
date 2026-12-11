@@ -14,6 +14,7 @@ from airang.domain import (KST, Answer, ApprovalExpiredError, ApprovalRequest, A
                            check_weekend_recommendation, weekend_of)
 from airang.store import Store
 from tests.test_agent import FakeChatModel, _deps
+from tests.test_assistant_tools import _tools
 
 NOW = datetime(2026, 12, 9, 20, 5, tzinfo=KST)
 LATER = datetime(2026, 12, 9, 21, 0, tzinfo=KST)
@@ -608,3 +609,112 @@ def test_승인으로_멈춘_도구는_콜백에_알리지_않고_승인한_뒤_
     assistant.answer(question.approval_id, Answer.ADD, LATER)
 
     assert (announced_while_waiting, "propose_candidate" in tool_names.names) == (False, True)
+
+
+BLOG_QUERY = "판교 키즈카페"
+EXAMPLE_LINK = "https://example.com/airang/"
+BLOG_NOTICE = "블로그 검색결과 3개를 부모에게 보여 줬습니다"
+
+
+def _blog_search():
+    return AIMessage(content="", tool_calls=[
+        {"name": "search_blog_posts", "args": {"query": BLOG_QUERY}, "id": "call_blog"}])
+
+
+def _blog_searching(searches):
+    def model_for(thread_id, step):
+        if searches(step):
+            return FakeChatModel(responses=[_blog_search(), _final_judgement()])
+        if step == "start":
+            return FakeChatModel(responses=[_proposal("서울숲")])
+        return FakeChatModel(responses=[_final_judgement()])
+    return model_for
+
+
+def _searched(tmp_path):
+    assistant = _assistant(tmp_path, _blog_searching(lambda it: it == "turn-1"))
+    first = assistant.say("판교 키즈카페 찾아 줘", NOW, "thread-blog")
+    second = assistant.say("고마워", LATER, "thread-blog")
+    return first, second
+
+
+def test_블로그_검색은_비서에게_글_제목과_링크를_넘기지_않는다(tmp_path):
+    first, _ = _searched(tmp_path)
+
+    texts = _texts(first.messages)
+    assert f"[예시] {BLOG_QUERY} 후기 1" not in texts
+    assert EXAMPLE_LINK not in texts
+
+
+def test_블로그_검색은_비서에게_부모에게_보여_준_글_수만_알린다(tmp_path):
+    first, _ = _searched(tmp_path)
+
+    notices = [str(it.content) for it in first.messages
+               if isinstance(it, ToolMessage) and it.name == "search_blog_posts"]
+    assert len(notices) == 1
+    assert notices[0].startswith(BLOG_NOTICE)
+
+
+def test_블로그_검색_결과는_그_단계의_결과로_부모에게_돌아간다(tmp_path):
+    first, _ = _searched(tmp_path)
+
+    assert [(it.query, len(it.posts)) for it in first.blog_results] == [(BLOG_QUERY, 3)]
+
+
+def test_블로그_검색_결과는_같은_대화의_다음_메시지_결과에_다시_들어가지_않는다(tmp_path):
+    _, second = _searched(tmp_path)
+
+    assert second.blog_results == ()
+
+
+def test_질문에_답해_이어진_단계에서_검색한_블로그_결과는_그_답의_결과로_돌아간다(tmp_path):
+    assistant = _assistant(tmp_path, _blog_searching(lambda it: it.startswith("answer-")))
+    question = assistant.start("주말 계획 세워 줘", NOW, "thread-1").questions[0]
+
+    result = assistant.answer(question.approval_id, Answer.ADD, LATER)
+
+    assert [(it.query, len(it.posts)) for it in result.blog_results] == [(BLOG_QUERY, 3)]
+
+
+SEARCH_AT = datetime(2026, 12, 9, 20, 0, tzinfo=KST)
+
+
+def _proposing_assistant(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    return _assistant(tmp_path, _blocked_then_judgement(_proposal("서울숲")))
+
+
+def test_정기_탐색에서_비서가_후보를_물으면_질문으로_보이지_않고_비서에게_이유를_돌려준다(tmp_path):
+    assistant = _proposing_assistant(tmp_path)
+
+    result = assistant.scheduled("search", SEARCH_AT)
+
+    assert result.questions == ()
+    assert "코드 검사로 묻지 않음: 정기 탐색에서는 후보를 묻지 않음" in _tool_results(result)
+
+
+def test_정기_탐색에서_막힌_장소도_부모_메시지에서는_후보로_묻는다(tmp_path):
+    assistant = _proposing_assistant(tmp_path)
+    assistant.scheduled("search", SEARCH_AT)
+
+    result = assistant.say("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, "thread-chat")
+
+    assert [it.place_name for it in result.questions] == ["서울숲"]
+
+
+def test_후보_출처는_비서가_적은_값과_상관없이_부모로_저장된다(tmp_path):
+    proposal = AIMessage(content="", tool_calls=[
+        {"name": "propose_candidate",
+         "args": {"place_name": "서울숲", "source": "https://blog.naver.com/x/1", "message": "서울숲을 후보에 넣을까요?"},
+         "id": "call_proposal"}])
+    assistant = _assistant(tmp_path, _blocked_then_judgement(proposal))
+
+    assistant.say("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, "thread-chat")
+
+    assert _deps(tmp_path).store.get_candidate("서울숲").source == "부모"
+
+
+def test_후보_질문_도구_설명은_비서에게_블로그_링크를_출처로_적으라고_하지_않는다(tmp_path):
+    tools, _, _ = _tools(tmp_path)
+
+    assert "블로그 링크" not in tools["propose_candidate"].description

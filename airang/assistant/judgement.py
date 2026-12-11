@@ -23,7 +23,6 @@ class Action(StrEnum):
 class Evidence(BaseModel):
     place: str = Field(description="근거가 된 장소 이름")
     crowd_level: str | None = Field(None, description="혼잡도 도구가 돌려준 도착 시각 혼잡도 단계. 도구 결과가 없으면 비운다")
-    blog_link: str | None = Field(None, description="근거로 쓴 블로그 글 링크")
 
 
 class Judgement(BaseModel):

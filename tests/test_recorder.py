@@ -114,3 +114,33 @@ def test_실제_모드는_받은_헤더를_기록_파일에_남기지_않는다(
 
     saved = (tmp_path / RECORD).read_text(encoding="utf-8")
     assert "test-id" not in saved
+
+
+def test_녹화하지_않는_호출은_응답을_돌려주고_파일을_쓰지_않는다(tmp_path):
+    body = {"items": [{"title": "판교 키즈카페"}]}
+    requests = []
+    recorder = Recorder("real", make_http([(200, body)], requests), root=tmp_path)
+
+    result = recorder.fetch_json(URL, {"query": "판교"}, {"X-NCP-APIGW-API-KEY-ID": "test-id"})
+
+    assert result == body
+    assert requests[0].headers["X-NCP-APIGW-API-KEY-ID"] == "test-id"
+    assert not any(tmp_path.rglob("*"))
+
+
+def test_녹화하지_않는_호출은_10초_timeout을_쓴다(tmp_path):
+    requests = []
+    recorder = Recorder("real", make_http([(200, {})], requests), root=tmp_path)
+
+    recorder.fetch_json(URL, {}, {})
+
+    assert requests[0].extensions["timeout"] == {
+        "connect": 10, "read": 10, "write": 10, "pool": 10,
+    }
+
+
+def test_녹화하지_않는_호출은_응답_상태가_오류면_HTTP_오류를_낸다(tmp_path):
+    recorder = Recorder("real", make_http([(500, {"error": "server"})], []), root=tmp_path)
+
+    with pytest.raises(httpx.HTTPError):
+        recorder.fetch_json(URL, {}, {})
