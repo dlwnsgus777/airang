@@ -1,6 +1,7 @@
 from datetime import datetime
 
 import pytest
+from langchain_core.exceptions import ModelError, ModelRateLimitError
 from langchain_core.messages import AIMessage
 
 from airang.assistant.tools import TIME_FORMAT_ERROR
@@ -385,3 +386,24 @@ def test_질문_카드는_긴_문장을_단어_단위로_나눠_한_줄의_화�
 
     assert all(get_cwidth(it) <= 44 for it in body)
     assert " ".join(it.removeprefix("│ ") for it in body) == long
+
+
+class FailingChatModel(FakeChatModel):
+    error: Exception
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        raise self.error
+
+
+@pytest.mark.parametrize("error, line", [
+    (ModelRateLimitError("429 RESOURCE_EXHAUSTED\nquota details"),
+     "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."),
+    (ModelError("500 INTERNAL\nserver details"), "비서를 부르지 못했습니다: 500 INTERNAL"),
+], ids=["사용 한도 초과", "그 밖의 모델 오류"])
+def test_모델_호출이_실패해도_대화는_끝나지_않고_한_줄로_알린다(tmp_path, error, line):
+    session, shown = _session(tmp_path, lambda thread_id, step: FailingChatModel(responses=[], error=error))
+
+    keep_going = session.handle("이번 주말 어디 갈까?")
+
+    assert keep_going is True
+    assert shown == [line]

@@ -3,6 +3,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.exceptions import ModelError, ModelRateLimitError
 from prompt_toolkit import PromptSession, print_formatted_text
 from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.shortcuts import choice, confirm
@@ -44,6 +45,7 @@ BIRTH_MONTH = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
 BIRTH_MONTH_ERROR = "생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요."
 REGION_ERROR = "사는 곳을 적어 주세요. 예: 성동구"
 CARD_WIDTH = 42
+RATE_LIMIT_MESSAGE = "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."
 WELCOME_STYLE = Style.from_dict({"bunny": "#ff87af", "name": "#5fd787 bold", "hint": "#8a8a8a"})
 
 
@@ -69,20 +71,25 @@ class ChatSession:
         line = line.strip()
         if line == "/quit":
             return False
-        if line == "/help":
-            self._show(HELP)
-        elif line == "/questions":
-            self._questions()
-        elif line.startswith("/now "):
-            self._move_now(line.removeprefix("/now "))
-        elif line == "/tick":
-            self._tick()
-        elif line in ("/run search", "/run recommend"):
-            self._step(self._app.scheduled(line.removeprefix("/run "), self.now), later=True)
-        elif line.startswith("/"):
-            self._show("모르는 명령입니다. /help를 입력해 보세요.")
-        elif line:
-            self._say(line)
+        try:
+            if line == "/help":
+                self._show(HELP)
+            elif line == "/questions":
+                self._questions()
+            elif line.startswith("/now "):
+                self._move_now(line.removeprefix("/now "))
+            elif line == "/tick":
+                self._tick()
+            elif line in ("/run search", "/run recommend"):
+                self._step(self._app.scheduled(line.removeprefix("/run "), self.now), later=True)
+            elif line.startswith("/"):
+                self._show("모르는 명령입니다. /help를 입력해 보세요.")
+            elif line:
+                self._say(line)
+        except ModelRateLimitError:
+            self._show(RATE_LIMIT_MESSAGE)
+        except ModelError as error:
+            self._show(f"비서를 부르지 못했습니다: {str(error).splitlines()[0]}")
         return True
 
     def _questions(self) -> None:

@@ -59,3 +59,10 @@
 - 파일: `airang/chat.py`, `airang/assistant/runner.py`, `airang/assistant/prompt.py`, `tests/test_chat.py`, `tests/test_runner.py`
 - 남은 것: 모델 호출 오류(예: 하루 한도 초과)가 나면 `chat`이 오류 내용을 쏟아내고 꺼진다.
 - 커밋: 15de25e
+
+## 5. 모델 호출 오류가 나도 chat이 꺼지지 않기 — 2026-12-11
+- 계기: Gemini 무료 등급의 하루 요청 한도(20회)를 넘자 `chat`이 오류 내용을 길게 쏟아내고 꺼졌다(QA).
+- 바꾼 것: `chat`에서 모델 호출이 실패하면 한 줄로 알리고 다음 입력을 받는다. 사용 한도 초과는 "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요.", 그 밖의 모델 오류는 "비서를 부르지 못했습니다: {오류 첫 줄}"로 보인다.
+- 정한 것: Gemini 전용 오류 대신 `langchain_core`의 `ModelRateLimitError`, `ModelError`로 잡는다. 모델을 바꿔도 그대로 동작한다. 문장 입력, `/run`, `/questions` 모두 같은 처리를 받는다.
+- 확인: `uv run pytest` 365개 통과. 한도가 찬 실제 Gemini로 pane에서 보내 봤더니 한 줄 알림 뒤 입력창이 다시 나왔다. 알림까지 30초쯤 걸렸다.
+- 파일: `airang/chat.py`, `tests/test_chat.py`
