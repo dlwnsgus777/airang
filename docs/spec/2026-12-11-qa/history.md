@@ -66,3 +66,4 @@
 - 정한 것: Gemini 전용 오류 대신 `langchain_core`의 `ModelRateLimitError`, `ModelError`로 잡는다. 모델을 바꿔도 그대로 동작한다. 문장 입력, `/run`, `/questions` 모두 같은 처리를 받는다.
 - 확인: `uv run pytest` 365개 통과. 한도가 찬 실제 Gemini로 pane에서 보내 봤더니 한 줄 알림 뒤 입력창이 다시 나왔다. 알림까지 30초쯤 걸렸다.
 - 파일: `airang/chat.py`, `tests/test_chat.py`
+- 커밋: 43b6e52
