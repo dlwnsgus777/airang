@@ -67,3 +67,10 @@
 - 확인: `uv run pytest` 365개 통과. 한도가 찬 실제 Gemini로 pane에서 보내 봤더니 한 줄 알림 뒤 입력창이 다시 나왔다. 알림까지 30초쯤 걸렸다.
 - 파일: `airang/chat.py`, `tests/test_chat.py`
 - 커밋: 43b6e52
+
+## 6. 체크포인트 역직렬화 경고 없애기 — 2026-12-11
+- 계기: `chat` 두 번째 대화부터 `Deserializing unregistered type airang.assistant.judgement.Action/Judgement …` 경고가 화면에 나왔다. 경고는 나중 버전에서 막힌다고 알린다(QA).
+- 바꾼 것: 체크포인트 저장기에 `Action`, `Judgement`, `Evidence`를 허용 타입으로 알려 준다. 경고가 사라지고 판단이 그대로 되살아난다.
+- 정한 것: 모든 타입을 허용하는 대신 우리 판단 타입 세 개만 적었다. 목록에 없는 타입은 LangGraph 기본 안전 타입만 되살린다.
+- 확인: `uv run pytest` 366개 통과. 지금까지 쌓인 실제 체크포인트 87개를 새 저장기로 읽어 경고 없이 판단 20개를 되살렸다.
+- 파일: `airang/cli.py`, `tests/test_cli.py`
