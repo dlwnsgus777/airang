@@ -12,6 +12,7 @@ from airang.config import (
 
 KST = ZoneInfo("Asia/Seoul")
 SATURDAY = 5
+VISIT_BLOCK = timedelta(days=30)
 
 
 class DomainError(Exception):
@@ -23,6 +24,7 @@ class NeverAgainError(DomainError): ...
 class NotApprovedError(DomainError): ...
 class ApprovalExpiredError(DomainError): ...
 class ApprovalClosedError(DomainError): ...
+class WrongAnswerError(DomainError): ...
 
 
 def require_kst(moment: datetime) -> datetime:
@@ -115,6 +117,24 @@ class ApprovalStatus(StrEnum):
     REJECTED = "거절"
 
 
+class Answer(StrEnum):
+    ADD = "추가"
+    REGISTER = "등록"
+    PASS = "이번엔 패스"
+    NEVER = "다시 보지 않기"
+
+    def fits(self, kind: ApprovalKind) -> bool:
+        if self == Answer.ADD:
+            return kind == ApprovalKind.CANDIDATE_ADD
+        if self == Answer.REGISTER:
+            return kind == ApprovalKind.DEPARTURE
+        return True
+
+    @property
+    def approves(self) -> bool:
+        return self in (Answer.ADD, Answer.REGISTER)
+
+
 @dataclass
 class ApprovalRequest:
     kind: ApprovalKind
@@ -179,6 +199,11 @@ class Candidate:
 
     def never_again(self) -> None:
         self.status = CandidateStatus.NEVER
+
+    def mark_visited(self, at: datetime) -> None:
+        until = require_kst(at) + VISIT_BLOCK
+        if self.passed_until is None or self.passed_until < until:
+            self.passed_until = until
 
     def exclude(self, reason: str) -> None:
         self.status = CandidateStatus.EXCLUDED

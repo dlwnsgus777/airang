@@ -1,4 +1,5 @@
 import sqlite3
+from dataclasses import dataclass
 from datetime import date, datetime, time
 from pathlib import Path
 
@@ -44,7 +45,20 @@ CREATE TABLE IF NOT EXISTS reminders (
 CREATE TABLE IF NOT EXISTS memories (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS busy_weekends (weekend TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS sent_recommendations (weekend TEXT NOT NULL, place_key TEXT NOT NULL, arrival TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS paused_calls (
+    approval_id INTEGER PRIMARY KEY, thread_id TEXT NOT NULL, interrupt_id TEXT NOT NULL,
+    place_name TEXT NOT NULL, message TEXT NOT NULL
+);
 """
+
+
+@dataclass(frozen=True)
+class PausedCall:
+    approval_id: int
+    thread_id: str
+    interrupt_id: str
+    place_name: str
+    message: str
 
 
 class Store:
@@ -109,6 +123,29 @@ class Store:
             )
         self._conn.commit()
 
+    def save_paused_call(self, call: PausedCall) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO paused_calls (approval_id, thread_id, interrupt_id, place_name, message) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (call.approval_id, call.thread_id, call.interrupt_id, call.place_name, call.message),
+        )
+        self._conn.commit()
+
+    def get_paused_call(self, approval_id: int) -> PausedCall | None:
+        row = self._conn.execute("SELECT * FROM paused_calls WHERE approval_id = ?", (approval_id,)).fetchone()
+        return self._to_paused_call(row) if row else None
+
+    def get_paused_call_by_interrupt(self, interrupt_id: str) -> PausedCall | None:
+        row = self._conn.execute("SELECT * FROM paused_calls WHERE interrupt_id = ?", (interrupt_id,)).fetchone()
+        return self._to_paused_call(row) if row else None
+
+    def list_open_questions(self, now: datetime) -> list[tuple[ApprovalRequest, PausedCall]]:
+        rows = self._conn.execute(
+            "SELECT a.*, p.* FROM approvals a JOIN paused_calls p ON p.approval_id = a.id ORDER BY a.id"
+        ).fetchall()
+        pairs = [(self._to_approval(it), self._to_paused_call(it)) for it in rows]
+        return [(approval, call) for approval, call in pairs if approval.is_pending(now)]
+
     def has_pending_question(self, name: str, now: datetime) -> bool:
         rows = self._conn.execute(
             "SELECT * FROM approvals WHERE kind = ? AND target = ? AND status = ?",
@@ -116,6 +153,13 @@ class Store:
         ).fetchall()
         approvals = [self._to_approval(it) for it in rows]
         return any(it.is_pending(now) for it in approvals)
+
+    def find_approved(self, kind: ApprovalKind, target: str) -> ApprovalRequest | None:
+        row = self._conn.execute(
+            "SELECT * FROM approvals WHERE kind = ? AND target = ? AND status = ? ORDER BY id DESC LIMIT 1",
+            (kind.value, target, ApprovalStatus.APPROVED.value),
+        ).fetchone()
+        return self._to_approval(row) if row else None
 
     def save_profile(self, profile: FamilyProfile) -> None:
         self._conn.execute(
@@ -256,4 +300,13 @@ class Store:
             expires_at=datetime.fromisoformat(row["expires_at"]),
             status=ApprovalStatus(row["status"]),
             id=row["id"],
+        )
+
+    def _to_paused_call(self, row: sqlite3.Row) -> PausedCall:
+        return PausedCall(
+            approval_id=row["approval_id"],
+            thread_id=row["thread_id"],
+            interrupt_id=row["interrupt_id"],
+            place_name=row["place_name"],
+            message=row["message"],
         )

@@ -1,0 +1,231 @@
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from datetime import datetime
+from pathlib import Path
+
+from langchain_core.language_models.chat_models import BaseChatModel
+from langgraph.types import Command
+
+from airang.assistant.agent import _context, build_agent, stopped_reason, user_text
+from airang.assistant.judgement import Action, Correction, Judgement, review_judgement
+from airang.assistant.runlog import write_run
+from airang.assistant.tools import AssistantDeps, ToolLog, parse_arrival
+from airang.domain import (Answer, ApprovalExpiredError, ApprovalKind, ApprovalRequest, CandidateStatus, FamilyProfile, Reminder,
+                           Schedule,
+                           check_scheduled_run,
+                           SentRecommendation, WrongAnswerError, normalize_place_name, require_kst, weekend_of)
+from airang.store import PausedCall
+
+SEARCH_MESSAGE = "주중 탐색 시각입니다. 사는 곳 주변에서 아이와 갈 만한 곳을 찾아 후보로 넣을지 물어봐 주세요."
+RECOMMEND_MESSAGE = "토요일 추천 시각입니다. 후보의 도착 시각 혼잡도와 날씨를 보고 추천하거나 보류하거나 침묵해 주세요."
+EXPIRED_DEPARTURE = "이미 지난 시각입니다."
+REMINDER_MISSING = "추천을 승인했는데 출발 알림이 등록되지 않았습니다."
+
+
+@dataclass(frozen=True)
+class Question:
+    approval_id: int
+    kind: ApprovalKind
+    place_name: str
+    message: str
+
+
+@dataclass(frozen=True)
+class StepResult:
+    thread_id: str
+    step: str
+    judgement: Judgement | None
+    corrections: tuple[Correction, ...]
+    questions: tuple[Question, ...]
+    stopped_reason: str | None
+    completed: bool
+    incomplete_reason: str | None
+    messages: list
+    run_file: Path | None
+
+
+class Assistant:
+    def __init__(self, deps: AssistantDeps, checkpointer, model_for: Callable[[str, str], BaseChatModel]):
+        self._deps = deps
+        self._checkpointer = checkpointer
+        self._model_for = model_for
+
+    def start(self, message: str, now: datetime, thread_id: str) -> StepResult:
+        now = require_kst(now)
+        agent = self._agent(thread_id, "start", now)
+        config = _config(thread_id)
+        state = agent.invoke({"messages": [{"role": "user", "content": user_text(message, now)}]}, config)
+        result = self._settle(agent, config, state, now, before=0, thread_id=thread_id, step="start")
+        return self._recorded(result, now, message)
+
+    def answer(self, approval_id: int, answer: Answer, now: datetime) -> StepResult:
+        now = require_kst(now)
+        store = self._deps.store
+        approval = store.get_approval(approval_id)
+        paused = store.get_paused_call(approval_id)
+        if approval is None or paused is None:
+            raise KeyError(f"없는 질문입니다: {approval_id}")
+        if not answer.fits(approval.kind):
+            raise WrongAnswerError(f"{approval.kind} 질문에는 [{answer}]를 누를 수 없습니다.")
+        try:
+            approval.approve(now) if answer.approves else approval.reject(now)
+        except ApprovalExpiredError:
+            if approval.kind == ApprovalKind.DEPARTURE:
+                raise ApprovalExpiredError(EXPIRED_DEPARTURE)
+            raise
+        store.save_approval(approval)
+        if not answer.approves:
+            self._apply_rejection(paused.place_name, answer, now)
+        step = f"answer-{approval_id}"
+        agent = self._agent(paused.thread_id, step, now)
+        config = _config(paused.thread_id)
+        before = len(agent.get_state(config).values["messages"])
+        decision = {"type": "approve"} if answer.approves else {"type": "reject", "message": f"부모 답: {answer}"}
+        state = agent.invoke(Command(resume={paused.interrupt_id: decision}), config)
+        result = self._settle(agent, config, state, now, before=before, thread_id=paused.thread_id, step=step)
+        if answer == Answer.REGISTER and not self._reminder_saved(approval):
+            result = replace(result, completed=False, incomplete_reason=REMINDER_MISSING)
+        return self._recorded(result, now, f"[{answer}] {paused.place_name}")
+
+    def scheduled(self, kind: str, now: datetime) -> StepResult:
+        now = require_kst(now)
+        store = self._deps.store
+        thread_id = self.new_thread_id(now, kind)
+        verdict = check_scheduled_run(store.get_profile(), store.get_schedule())
+        if not verdict.allowed:
+            result = StepResult(thread_id, "start", None, (), (), verdict.reason, True, None, [], None)
+            return self._recorded(result, now, kind)
+        message = SEARCH_MESSAGE if kind == "search" else RECOMMEND_MESSAGE
+        return self.start(message, now, thread_id)
+
+    def new_thread_id(self, now: datetime, kind: str) -> str:
+        base = f"{now:%Y%m%d-%H%M}-{kind}"
+        thread_id, n = base, 1
+        while self._checkpointer.get_tuple(_config(thread_id)) is not None:
+            n += 1
+            thread_id = f"{base}-{n}"
+        return thread_id
+
+    def open_questions(self, now: datetime) -> list[Question]:
+        return [Question(approval.id, approval.kind, call.place_name, call.message)
+                for approval, call in self._deps.store.list_open_questions(now)]
+
+    def due_reminders(self, now: datetime) -> list[Reminder]:
+        now = require_kst(now)
+        store = self._deps.store
+        due = [it for it in store.list_scheduled_reminders() if it.departure_at <= now]
+        for it in due:
+            it.mark_sent()
+            store.save_reminder(it)
+            candidate = store.get_candidate(it.place_key) or store.propose(self._place_name(it.place_key), "부모")
+            candidate.mark_visited(it.departure_at)
+            store.save_candidate(candidate)
+        return due
+
+    def save_profile(self, profile: FamilyProfile) -> None:
+        self._deps.store.save_profile(profile)
+
+    def save_schedule(self, schedule: Schedule) -> None:
+        self._deps.store.save_schedule(schedule)
+
+    def _recorded(self, result: StepResult, now: datetime, input_text: str) -> StepResult:
+        return replace(result, run_file=write_run(self._deps.settings.runs_dir, result, now, input_text))
+
+    def _apply_rejection(self, place_name: str, answer: Answer, now: datetime) -> None:
+        store = self._deps.store
+        candidate = store.get_candidate(place_name) or store.propose(place_name, "부모")
+        if answer == Answer.PASS:
+            candidate.pass_until(store.get_schedule().next_search_at(now))
+        else:
+            candidate.never_again()
+        store.save_candidate(candidate)
+        store.add_memory(f"{candidate.name}은 {answer}", now)
+
+    def _place_name(self, place_key: str) -> str:
+        store = self._deps.store
+        approval = store.find_approved(ApprovalKind.DEPARTURE, place_key)
+        paused = store.get_paused_call(approval.id) if approval is not None else None
+        return paused.place_name if paused is not None else place_key
+
+    def _reminder_saved(self, approval: ApprovalRequest) -> bool:
+        return any(it.place_key == approval.target and it.departure_at == approval.expires_at
+                   for it in self._deps.store.list_scheduled_reminders())
+
+    def _agent(self, thread_id: str, step: str, now: datetime):
+        return build_agent(self._model_for(thread_id, step), self._deps, now, ToolLog(),
+                           checkpointer=self._checkpointer, approval=True)
+
+    def _settle(self, agent, config, state, now: datetime, before: int, thread_id: str, step: str) -> StepResult:
+        store = self._deps.store
+        questions = []
+        while True:
+            interrupts = [it for it in state.get("__interrupt__", [])
+                          if store.get_paused_call_by_interrupt(it.id) is None]
+            blocked = {}
+            for it in interrupts:
+                reason, question = self._check_question(it, state, now, thread_id)
+                if reason is not None:
+                    blocked[it.id] = {"type": "reject", "message": f"코드 검사로 묻지 않음: {reason}"}
+                else:
+                    questions.append(question)
+            if not blocked:
+                break
+            state = agent.invoke(Command(resume=blocked), config)
+        questions = tuple(questions)
+        interrupts = state.get("__interrupt__", [])
+        messages = state["messages"][before:]
+        judgement = state.get("structured_response")
+        if interrupts or judgement is None:
+            stopped = None if interrupts else stopped_reason(state["messages"])
+            return StepResult(thread_id, step, None, (), questions, stopped, True, None, messages, None)
+        log = ToolLog.from_messages(state["messages"])
+        reviewed, corrections = review_judgement(judgement, _context(judgement, now, self._deps, log))
+        return StepResult(thread_id, step, reviewed, corrections, questions, None, True, None, messages, None)
+
+    def _check_question(self, interrupt, state, now: datetime, thread_id: str) -> tuple[str | None, Question | None]:
+        args = interrupt.value["args"]
+        place_name = args["place_name"]
+        if interrupt.value["name"] == "schedule_departure":
+            reason, approval, message = self._departure_approval(args, state, now)
+        else:
+            reason, approval, message = self._candidate_approval(args, now)
+        if reason is not None:
+            return reason, None
+        store = self._deps.store
+        store.save_approval(approval)
+        store.save_paused_call(PausedCall(approval.id, thread_id, interrupt.id, place_name, message))
+        return None, Question(approval.id, approval.kind, place_name, message)
+
+    def _departure_approval(self, args, state, now: datetime) -> tuple[str | None, ApprovalRequest | None, str]:
+        place_name = args["place_name"]
+        judgement = Judgement(action=Action.RECOMMEND, reason="", message=args["message"], place=place_name,
+                              arrival_at=args["arrival"], evidence=args.get("evidence") or [])
+        log = ToolLog.from_messages(state["messages"])
+        reviewed, corrections = review_judgement(judgement, _context(judgement, now, self._deps, log))
+        if reviewed.action != Action.RECOMMEND:
+            return corrections[0].detail, None, ""
+        departure_at = parse_arrival(args["departure_at"])
+        if departure_at < now:
+            return "출발 시각이 이미 지났습니다", None, ""
+        arrival = parse_arrival(args["arrival"])
+        self._deps.store.record_recommendation(
+            SentRecommendation(weekend_of(arrival.date()), normalize_place_name(place_name), arrival.time()))
+        return None, ApprovalRequest.for_departure(place_name, departure_at, now), reviewed.message
+
+    def _candidate_approval(self, args, now: datetime) -> tuple[str | None, ApprovalRequest | None, str]:
+        store = self._deps.store
+        place_name = args["place_name"]
+        candidate = store.get_candidate(place_name)
+        if candidate is not None and candidate.status == CandidateStatus.NEVER:
+            return "다시 보지 않기로 한 장소", None, ""
+        if store.has_pending_question(place_name, now):
+            return "이미 답을 기다리는 장소", None, ""
+        if candidate is not None and candidate.status == CandidateStatus.ADDED:
+            return "이미 후보인 장소", None, ""
+        if candidate is not None and not candidate.is_askable(now):
+            return "지금은 묻지 않는 장소", None, ""
+        store.propose(place_name, args.get("source", "부모"))
+        return None, ApprovalRequest.for_candidate(place_name, now, store.get_schedule()), args["message"]
+
+def _config(thread_id: str) -> dict:
+    return {"configurable": {"thread_id": thread_id}}

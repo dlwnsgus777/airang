@@ -115,12 +115,12 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|-----|---------|-----|
-| 1 | Tidy First: 비서 생성 떼어 내기 | 동작 변경 없음. 기존 `tests/test_agent.py` 통과 | todo |
-| 2 | 도메인과 저장소 | 4-1~4-4 통과 | todo |
-| 3 | 쓰기 도구와 기록 복원 | 4-5~4-7 통과 | todo |
-| 4 | 승인 멈춤·재개 | 4-8~4-16 통과 | todo |
-| 5 | 실행 기록 파일 | 4-17 통과 | todo |
-| 6 | 터미널 입력기 | 4-18~4-20 통과 | todo |
+| 1 | Tidy First: 비서 생성 떼어 내기 | 동작 변경 없음. 기존 `tests/test_agent.py` 통과 | done |
+| 2 | 도메인과 저장소 | 4-1~4-4 통과 | done |
+| 3 | 쓰기 도구와 기록 복원 | 4-5~4-7 통과 | done |
+| 4 | 승인 멈춤·재개 | 4-8~4-16 통과 | done |
+| 5 | 실행 기록 파일 | 4-17 통과 | done |
+| 6 | 터미널 입력기 | 4-18~4-20 통과 | done |
 
 ### Phase 1. Tidy First: 비서 생성 떼어 내기
 
@@ -618,20 +618,20 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
 
 ### 4-1. Phase 1
 
-- [ ] `[REGRESSION]` `tests/test_agent.py` 전체 — `build_agent()`를 떼어 낸 뒤에도 그대로 통과한다
+- [x] `[REGRESSION]` `tests/test_agent.py` 전체 — `build_agent()`를 떼어 낸 뒤에도 그대로 통과한다
 
 ### 4-2. Phase 2
 
 #### 버튼
 
-1. [ ] `[NEW]` `tests/test_domain.py` — `"[추가]는 후보 질문에만, [등록]은 출발 알림 질문에만 맞고, 거절 버튼 두 개는 둘 다에 맞는다"`
+1. [x] `[NEW]` `tests/test_domain.py` — `"[추가]는 후보 질문에만, [등록]은 출발 알림 질문에만 맞고, 거절 버튼 두 개는 둘 다에 맞는다"`
    - [추가] → 후보 질문 참, 출발 알림 질문 거짓
    - [등록] → 출발 알림 질문 참, 후보 질문 거짓
    - [이번엔 패스], [다시 보지 않기] → 둘 다 참
 
 #### 다녀온 곳
 
-2. [ ] `[NEW]` `tests/test_domain.py` — `"다녀온 장소는 다녀온 시각부터 30일 동안 추천·질문하지 않고, 그 뒤에는 다시 후보가 된다"`
+2. [x] `[NEW]` `tests/test_domain.py` — `"다녀온 장소는 다녀온 시각부터 30일 동안 추천·질문하지 않고, 그 뒤에는 다시 후보가 된다"`
    - 추가됨 후보, 2026-12-12 10:00 다녀옴 → 2027-01-11 09:59 추천 불가
    - 같은 후보 → 2027-01-11 10:00 추천 가능
    - 제안됨 후보, 같은 조건 → 2027-01-11 09:59 질문 불가, 10:00 질문 가능
@@ -640,12 +640,12 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
 
 #### 멈춘 호출 저장
 
-3. [ ] `[NEW]` `tests/test_store.py` — `"멈춘 도구 호출을 승인 요청 번호로 저장해 다시 읽고, 열린 질문은 만료 전 대기 요청만 보인다"`
+3. [x] `[NEW]` `tests/test_store.py` — `"멈춘 도구 호출을 승인 요청 번호로 저장해 다시 읽고, 열린 질문은 만료 전 대기 요청만 보인다"`
    - 만료 시각 2026-12-16 20:00 후보 질문 → 19:59 목록에 있음, 20:00 목록에 없음
    - 승인이나 거절로 답한 질문 → 목록에 없음
    - 같은 파일로 `Store`를 새로 열어도 같은 멈춘 호출을 읽는다
 
-4. [ ] `[NEW]` `tests/test_store.py` — `"승인된 요청은 같은 종류·같은 장소 키로만 찾고, 대기·거절 요청은 찾지 않는다"`
+4. [x] `[NEW]` `tests/test_store.py` — `"승인된 요청은 같은 종류·같은 장소 키로만 찾고, 대기·거절 요청은 찾지 않는다"`
    - 승인된 "서울숲" 후보 요청 → `find_approved(후보 추가, "서울숲")`이 찾음
    - 같은 장소의 출발 알림 종류로 찾기 → `None`
    - 대기·거절 요청만 있음 → `None`
@@ -655,12 +655,12 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
 
 #### 쓰기 도구
 
-5. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"승인 도구는 승인된 요청이 있을 때만 후보를 추가하고 출발 알림을 등록한다"`
+5. [x] `[NEW]` `tests/test_assistant_tools.py` — `"승인 도구는 승인된 요청이 있을 때만 후보를 추가하고 출발 알림을 등록한다"`
    - 승인된 후보 요청 있음 → 후보 상태 추가됨
    - 승인된 출발 알림 요청 있음 → 예약된 출발 알림 1개, 출발 시각은 요청의 만료 시각
    - 대기 요청만 있음 → `NOT_APPROVED`, 후보 상태와 출발 알림 그대로
 
-6. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"기억, 바쁜 주말, 다녀온 곳을 저장한다"`
+6. [x] `[NEW]` `tests/test_assistant_tools.py` — `"기억, 바쁜 주말, 다녀온 곳을 저장한다"`
    - `save_memory("키즈카페는 싫어")` → 기억 목록에 그 문장
    - `mark_weekend_busy("2026-12-13")` → 바쁜 주말에 2026-12-12
    - `mark_visited("서울숲", "2026-12-12")`, 후보 없음 → 출처 "부모" 후보가 생기고 2027-01-10 23:59 질문 불가
@@ -668,24 +668,24 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
 
 #### 기록 복원
 
-7. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"혼잡도 기록은 대화 기록의 check_crowd 결과에서 다시 만들고, 형식 오류 문장은 건너뛴다"`
+7. [x] `[NEW]` `tests/test_assistant_tools.py` — `"혼잡도 기록은 대화 기록의 check_crowd 결과에서 다시 만들고, 형식 오류 문장은 건너뛴다"`
    - `check_crowd` 도구 결과 JSON 하나와 `TIME_FORMAT_ERROR` 하나 → `CrowdResult` 1개, 상태와 단계가 원래 값과 같음
 
 ### 4-4. Phase 4
 
 #### 멈춤과 재개
 
-8. [ ] `[NEW]` `tests/test_runner.py` — `"비서가 세 곳을 후보로 묻으면 질문 세 개로 멈추고, 답한 곳만 바로 추가되며 나머지는 계속 기다린다"`
+8. [x] `[NEW]` `tests/test_runner.py` — `"비서가 세 곳을 후보로 묻으면 질문 세 개로 멈추고, 답한 곳만 바로 추가되며 나머지는 계속 기다린다"`
    - 가짜 모델이 `propose_candidate` 세 번을 한 턴에 부름 → 질문 3개, 후보 3곳 모두 제안됨
    - 첫 질문에 [추가] → 그 장소만 추가됨, 열린 질문 2개
    - 나머지 두 질문에 답 → 열린 질문 0개, 판단이 나옴
 
-9. [ ] `[NEW]` `tests/test_runner.py` — `"프로그램을 다시 만들어도 같은 체크포인트 파일로 멈춘 지점부터 이어진다"`
+9. [x] `[NEW]` `tests/test_runner.py` — `"프로그램을 다시 만들어도 같은 체크포인트 파일로 멈춘 지점부터 이어진다"`
    - 첫 `Assistant`로 멈춤 → 체크포인트 파일과 DB만 남기고 새 `Assistant` 생성 → [추가]가 그 장소를 추가함
 
 #### 질문 전 검사
 
-10. [ ] `[NEW]` `tests/test_runner.py` — `"묻지 말아야 할 질문은 보이지 않고, 비서에게 이유를 돌려준다"`
+10. [x] `[NEW]` `tests/test_runner.py` — `"묻지 말아야 할 질문은 보이지 않고, 비서에게 이유를 돌려준다"`
     - "다시 보지 않기" 장소 후보 질문 → 질문 0개, 도구 결과에 "다시 보지 않기로 한 장소"
     - 답을 기다리는 장소를 다시 물음 → 질문 0개, "이미 답을 기다리는 장소"
     - 바쁜 주말의 추천 → 질문 0개, 수정 내용이 도구 결과에 있음
@@ -694,35 +694,35 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
 
 #### 거절과 만료
 
-11. [ ] `[NEW]` `tests/test_runner.py` — `"거절하면 이번엔 패스는 다음 탐색까지, 다시 보지 않기는 영원히 빼고 기억에 문장을 남긴다"`
+11. [x] `[NEW]` `tests/test_runner.py` — `"거절하면 이번엔 패스는 다음 탐색까지, 다시 보지 않기는 영원히 빼고 기억에 문장을 남긴다"`
     - 2026-12-09 21:00 [이번엔 패스] → 2026-12-16 19:59 질문 불가, 20:00 질문 가능, 기억 "서울숲은 이번엔 패스"
     - [다시 보지 않기] → 2027년에도 질문 불가, 기억 "서울숲은 다시 보지 않기"
     - 거절 뒤 그 장소 후보 상태가 추가됨이 아님
 
-12. [ ] `[NEW]` `tests/test_runner.py` — `"만료된 질문에 답하면 실행하지 않는다"`
+12. [x] `[NEW]` `tests/test_runner.py` — `"만료된 질문에 답하면 실행하지 않는다"`
     - 후보 질문 만료 2026-12-16 20:00, 19:59 [추가] → 추가됨
     - 같은 조건, 20:00 [추가] → `ApprovalExpiredError`, 후보 그대로
     - 출발 시각 10:20 추천, 10:20 [등록] → `ApprovalExpiredError("이미 지난 시각입니다.")`, 출발 알림 없음
 
-13. [ ] `[NEW]` `tests/test_runner.py` — `"질문 종류에 맞지 않는 버튼은 받지 않는다"`
+13. [x] `[NEW]` `tests/test_runner.py` — `"질문 종류에 맞지 않는 버튼은 받지 않는다"`
     - 후보 질문에 [등록] → `WrongAnswerError`, 승인 요청 대기 그대로
 
 #### 미완료
 
-14. [ ] `[NEW]` `tests/test_runner.py` — `"추천을 승인했는데 출발 알림이 저장되지 않으면 그 단계는 미완료다"`
+14. [x] `[NEW]` `tests/test_runner.py` — `"추천을 승인했는데 출발 알림이 저장되지 않으면 그 단계는 미완료다"`
     - [등록] 뒤 출발 알림 저장됨 → 완료
     - `Store.save_reminder`가 아무것도 저장하지 않게 바꾸고 [등록] → 미완료, 이유 "추천을 승인했는데 출발 알림이 등록되지 않았습니다."
 
 #### 출발 알림
 
-15. [ ] `[NEW]` `tests/test_runner.py` — `"출발 시각이 된 출발 알림을 돌려주고 보냄으로 바꾸며, 그 장소를 30일 동안 뺀다"`
+15. [x] `[NEW]` `tests/test_runner.py` — `"출발 시각이 된 출발 알림을 돌려주고 보냄으로 바꾸며, 그 장소를 30일 동안 뺀다"`
     - 출발 10:20, 10:19 → 0개
     - 10:20 → 1개, 다시 부르면 0개
     - 그 장소 후보 → 2027-01-11 10:19 추천 불가, 10:20 추천 가능
 
 #### 예약 실행
 
-16. [ ] `[NEW]` `tests/test_runner.py` — `"예약 실행은 프로필이 없거나 알림이 꺼져 있으면 비서를 부르지 않고 이유를 남긴다"`
+16. [x] `[NEW]` `tests/test_runner.py` — `"예약 실행은 프로필이 없거나 알림이 꺼져 있으면 비서를 부르지 않고 이유를 남긴다"`
     - 프로필 없음 → 모델 호출 0회, 멈춘 이유 "가족 프로필이 없습니다."
     - 알림 끔 → 모델 호출 0회, "알림이 꺼져 있습니다."
     - 둘 다 아님 → 첫 메시지에 `RECOMMEND_MESSAGE`, 실행 ID `20261212-0800-recommend`
@@ -731,7 +731,7 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
 
 #### 실행 기록
 
-17. [ ] `[NEW]` `tests/test_runlog.py` — `"실행 단계마다 입력, 도구 호출과 결과, 판단, 코드 검사, 질문, 최종 행동, 완료 여부, 토큰 수가 담긴 파일을 남긴다"`
+17. [x] `[NEW]` `tests/test_runlog.py` — `"실행 단계마다 입력, 도구 호출과 결과, 판단, 코드 검사, 질문, 최종 행동, 완료 여부, 토큰 수가 담긴 파일을 남긴다"`
     - 도구 호출 1개와 판단이 있는 단계 → 파일 `{runs_dir}/{실행 ID}-start.md`에 각 제목과 도구 이름, 판단 행동, "토큰 수: 30"(10과 20의 합)
     - 질문만 있는 단계 → 최종 행동 "승인 대기"
     - 미완료 단계 → "완료: 아니오 — {이유}"
@@ -741,19 +741,19 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
 
 #### 터미널 입력
 
-18. [ ] `[NEW]` `tests/test_cli.py` — `"profile과 schedule 명령은 프로필과 예약 시각 세 가지 선택을 저장한다"`
+18. [x] `[NEW]` `tests/test_cli.py` — `"profile과 schedule 명령은 프로필과 예약 시각 세 가지 선택을 저장한다"`
     - `profile --child 2021-05 --region 성남시 --car` → 아이 1명 2021년 5월, 차 있음
     - `schedule ok` → 기본 예약, 알림 켬
     - `schedule change --search "목 21:00" --recommend "일 07:30"` → 목요일 21:00, 일요일 07:30
     - `schedule off` → 알림 끔
 
-19. [ ] `[NEW]` `tests/test_cli.py` — `"message·answer·questions·tick 명령은 질문 번호와 결과를 출력한다"`
+19. [x] `[NEW]` `tests/test_cli.py` — `"message·answer·questions·tick 명령은 질문 번호와 결과를 출력한다"`
     - 질문으로 멈춘 `message` → 출력에 `[질문 1]`
     - `answer 1=추가` → 출력에 추가 결과, 종료 코드 0
     - `answer 1=등록`(후보 질문) → 오류 문장, 종료 코드 1
     - `tick --now` 출발 시각 → `[출발 알림] 서울숲`
 
-20. [ ] `[NEW]` `tests/test_cli.py` — `"모델은 실행 단계마다 다른 기록 폴더를 쓴다"`
+20. [x] `[NEW]` `tests/test_cli.py` — `"모델은 실행 단계마다 다른 기록 폴더를 쓴다"`
     - `message` 뒤 `answer 1=추가` → `model_for`가 받은 단계 `start`, `answer-1`
 
 ### 수동 확인
@@ -816,3 +816,6 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
 - 7-4. 시나리오 파일로 `cli.py` 명령 순서 재생 — 출처: Scope Out(T10)
 - 7-5. 쓰기 도구 병렬 호출 때 저장소 잠금 — 출처: Scope Out, T5 7-7
 - 7-6. 만료된 질문의 멈춘 호출은 체크포인트에 계속 남는다. 쌓이면 정리 명령을 만든다 — 출처: 자체 검토
+- 7-7. 대기 중에 다녀옴이 기록된 장소에 [이번엔 패스]를 누르면 `pass_until`이 30일 기한을 더 이른 다음 탐색 시각으로 덮어쓴다. `mark_visited`처럼 더 늦은 기한을 남기게 고친다 — 출처: T6 최종 리뷰
+- 7-8. 출발 알림 질문을 코드 검사로 막을 때 `corrections[0].detail`을 이유로 돌려준다. 행동을 바꾼 규칙의 보정을 골라 돌려준다 — 출처: T6 사이클 리뷰
+- 7-9. `tick` 출력이 장소 표시 이름 대신 공백을 뺀 `place_key`를 보인다 — 출처: T6 사이클 리뷰

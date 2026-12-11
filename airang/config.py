@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     model: str = Field("gemini-3.5-flash", validation_alias="AIRANG_MODEL")
     max_model_calls: int = Field(20, ge=1, validation_alias="AIRANG_MAX_MODEL_CALLS")
     db_path: Path = Field(Path("airang.db"), validation_alias="AIRANG_DB_PATH")
+    checkpoint_path: Path = Field(Path("airang-checkpoints.db"), validation_alias="AIRANG_CHECKPOINT_PATH")
+    llm_dir: Path = Field(Path("fixtures/llm"), validation_alias="AIRANG_LLM_DIR")
+    runs_dir: Path = Field(Path("runs"), validation_alias="AIRANG_RUNS_DIR")
 
     def require(self, field: str) -> str:
         value: SecretStr | None = getattr(self, field)

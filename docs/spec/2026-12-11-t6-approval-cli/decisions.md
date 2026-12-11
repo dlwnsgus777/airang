@@ -170,3 +170,63 @@
 - 선택 — A
 - 근거 — 시나리오의 시각과 입력 순서가 같으면 같은 ID가 나온다.
 - 연관 설계 — `Assistant.new_thread_id()` · plan.md Phase 4
+
+### Dec-18. 이미 물은 interrupt는 만료 여부와 상관없이 다시 묻지 않음
+- 영향도: local · 출처: ai-selected
+- 문제 — 다른 질문에 답해 재개한 뒤 남은 interrupt 가운데 무엇을 새 질문으로 보일지 정해야 한다.
+- 옵션
+  - (A) `Store.get_paused_call_by_interrupt(interrupt_id)`로 `PausedCall`이 이미 있는 interrupt는 건너뛴다
+  - (B) `list_open_questions(now)`로 만료 전 대기 질문만 걸러 낸다
+- 선택 — A
+- 근거 — B는 만료된 질문의 interrupt를 새 질문으로 다시 보여, 같은 장소를 한 단계 안에서 두 번 묻는다.
+- 연관 설계 — Dec-2(만료 뒤 재질문은 다음 탐색에서) · Dec-9 · `Assistant._settle`, `Store` · plan.md Phase 4 `_settle`
+
+### Dec-19. 출발 알림 질문의 만료 문장은 "이미 지난 시각입니다."
+- 영향도: local · 출처: ai-selected
+- 문제 — 출발 시각이 지난 뒤 [등록]을 누르면 부모에게 보일 문장을 정해야 한다.
+- 옵션
+  - (A) `runner`가 `ApprovalExpiredError`를 잡아 `EXPIRED_DEPARTURE` 문장으로 바꿔 올린다
+  - (B) 도메인의 "지난 요청입니다."를 그대로 쓴다
+- 선택 — A
+- 근거 — 출발 알림은 시각이 지났다는 이유가 부모에게 더 분명하다. 후보 질문 만료는 도메인 문장을 그대로 쓴다.
+- 연관 설계 — `Assistant.answer` · plan.md 4-12
+
+### Dec-20. 후보가 없는 장소로 출발 알림을 보내면 후보를 만들어 다녀옴을 남김
+- 영향도: local · 출처: ai-selected
+- 문제 — 출발 알림 질문은 후보 행 없이도 만들어지므로, 알림을 보낼 때 다녀옴 30일을 어디에 남길지 정해야 한다.
+- 옵션
+  - (A) 승인된 출발 알림 요청의 `PausedCall.place_name`으로 후보를 만들고 `mark_visited`한다. 기록이 없으면 `place_key`를 이름으로 쓴다
+  - (B) 후보가 없으면 다녀옴을 남기지 않는다
+- 선택 — A
+- 근거 — B는 30일 안에 같은 장소를 다시 묻게 되어 다녀옴 규칙을 어긴다.
+- 연관 설계 — Dec-6(따름) · `Assistant.due_reminders` · plan.md 4-15
+
+### Dec-21. 실행 기록 파일은 공개 메서드 끝에서 씀
+- 영향도: local · 출처: ai-selected
+- 문제 — `write_run`을 부를 위치를 정해야 한다.
+- 옵션
+  - (A) `start`, `answer`, `scheduled`의 끝에서 부른다
+  - (B) `_settle` 안에서 부른다
+- 선택 — A
+- 근거 — `answer`가 `_settle` 뒤에 미완료 여부를 바꾸므로, 그 뒤에 써야 파일의 완료 줄이 맞다.
+- 연관 설계 — Dec-12 · Dec-16 · `Assistant`, `runlog.write_run` · plan.md Phase 5
+
+### Dec-22. `cli`는 `Assistant`의 공개 메서드만 부름
+- 영향도: local · 출처: ai-selected
+- 문제 — `profile`·`schedule` 명령이 저장소에 직접 쓸지 정해야 한다.
+- 옵션
+  - (A) `Assistant.save_profile`, `Assistant.save_schedule`을 더해 그것만 부른다
+  - (B) `cli`가 `Store`에 직접 쓴다
+- 선택 — A
+- 근거 — Dec-13대로 입력기에는 규칙과 저장을 두지 않는다. 텔레그램 봇도 같은 메서드를 쓴다.
+- 연관 설계 — Dec-13(따름) · `airang/cli.py`, `Assistant` · plan.md Phase 6
+
+### Dec-23. 모든 cli 명령은 `--now "YYYY-MM-DD HH:MM"`을 받음
+- 영향도: local · 출처: ai-selected
+- 문제 — 재생과 수동 확인에서 시각을 고정할 방법을 정해야 한다.
+- 옵션
+  - (A) `message`, `answer`, `questions`, `tick`, `run`이 모두 `--now`를 받고, 없으면 현재 KST 시각을 쓴다
+  - (B) 환경 변수 하나로 시각을 고정한다
+- 선택 — A
+- 근거 — 명령마다 시각이 달라야 만료·출발 시각 시나리오를 한 줄씩 재현할 수 있다.
+- 연관 설계 — Dec-17(실행 ID에 쓰임) · `airang/cli.py` · plan.md 수동 확인

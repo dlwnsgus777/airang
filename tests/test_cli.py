@@ -1,0 +1,180 @@
+import sqlite3
+from datetime import datetime, time
+
+import pytest
+from langchain_core.messages import AIMessage
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+from airang import cli
+from airang.assistant.runner import Assistant
+from airang.config import Settings
+from airang.domain import KST, ApprovalRequest, CandidateStatus, Child, Reminder, Schedule
+from airang.store import Store
+from tests.test_agent import FakeChatModel, _deps
+
+
+@pytest.fixture(autouse=True)
+def no_tracing(monkeypatch):
+    monkeypatch.setenv("LANGSMITH_TRACING", "false")
+
+
+@pytest.fixture(autouse=True)
+def no_settings_file(monkeypatch):
+    def fail():
+        raise AssertionError("테스트는 설정 파일을 읽지 않는다")
+
+    monkeypatch.setattr(cli, "load_settings", fail)
+
+
+def _checkpointer(tmp_path):
+    return SqliteSaver(sqlite3.connect(tmp_path / "checkpoints.db", check_same_thread=False))
+
+
+def _test_deps(tmp_path):
+    return _deps(tmp_path, Settings(seoul_api_key="test-key", AIRANG_RUNS_DIR=tmp_path / "runs"))
+
+
+def _app(tmp_path):
+    return Assistant(_test_deps(tmp_path), _checkpointer(tmp_path), lambda thread_id, step: FakeChatModel(responses=[]))
+
+
+def _store(tmp_path):
+    return Store(tmp_path / "test.db")
+
+
+def test_profile_명령은_아이_사는_곳_차_여부를_프로필로_저장한다(tmp_path):
+    code = cli.main(["profile", "--child", "2021-05", "--region", "성남시", "--car"], _app(tmp_path))
+
+    profile = _store(tmp_path).get_profile()
+    assert code == 0
+    assert profile.children == (Child(birth_year=2021, birth_month=5),)
+    assert profile.region == "성남시"
+    assert profile.has_car is True
+
+
+@pytest.mark.parametrize("argv, expected", [
+    (["schedule", "ok"], Schedule()),
+    (["schedule", "change", "--search", "목 21:00", "--recommend", "일 07:30"],
+     Schedule(search_weekday=3, search_time=time(21, 0), recommend_weekday=6, recommend_time=time(7, 30))),
+    (["schedule", "off"], Schedule(notifications_on=False)),
+], ids=["기본 예약에 알림 켬", "바꾼 예약 시각", "알림 끔"])
+def test_schedule_명령은_기본_바꾼_시각_알림_끔_세_가지_선택을_저장한다(tmp_path, argv, expected):
+    _store(tmp_path).save_schedule(Schedule(search_weekday=4, search_time=time(22, 0), notifications_on=False))
+
+    code = cli.main(argv, _app(tmp_path))
+
+    assert code == 0
+    assert _store(tmp_path).get_schedule() == expected
+
+
+ASKED_AT = "2026-12-09 20:05"
+ANSWERED_AT = "2026-12-09 21:00"
+
+
+def _proposal():
+    return AIMessage(content="", tool_calls=[
+        {"name": "propose_candidate",
+         "args": {"place_name": "서울숲", "source": "부모", "message": "서울숲을 후보에 넣을까요?"},
+         "id": "call_proposal"}])
+
+
+def _judgement():
+    return AIMessage(content="", tool_calls=[
+        {"name": "Judgement",
+         "args": {"action": "답변", "reason": "부모가 서울숲을 추가했다", "message": "서울숲을 후보에 넣었어요."},
+         "id": "call_judgement"}])
+
+
+def _asking_app(tmp_path, steps=None):
+    def model_for(thread_id, step):
+        if steps is not None:
+            steps.append(step)
+        return FakeChatModel(responses=[_proposal()] if step == "start" else [_judgement()])
+
+    return Assistant(_test_deps(tmp_path), _checkpointer(tmp_path), model_for)
+
+
+def _asked(app):
+    cli.main(["message", "주변에 갈 만한 곳 물어봐 줘", "--now", ASKED_AT], app)
+
+
+def test_질문으로_멈춘_message_명령은_질문_번호와_장소를_출력한다(tmp_path, capsys):
+    code = cli.main(["message", "주변에 갈 만한 곳 물어봐 줘", "--now", ASKED_AT], _asking_app(tmp_path))
+
+    assert code == 0
+    assert "[질문 1] 서울숲" in capsys.readouterr().out
+
+
+def test_questions_명령은_답을_기다리는_질문을_번호와_함께_출력한다(tmp_path, capsys):
+    app = _asking_app(tmp_path)
+    _asked(app)
+    capsys.readouterr()
+
+    code = cli.main(["questions", "--now", ANSWERED_AT], app)
+
+    assert code == 0
+    assert "[질문 1] 서울숲" in capsys.readouterr().out
+
+
+def test_answer_명령으로_후보_질문에_추가를_누르면_후보가_추가되고_결과를_출력한다(tmp_path, capsys):
+    app = _asking_app(tmp_path)
+    _asked(app)
+    capsys.readouterr()
+
+    code = cli.main(["answer", "1=추가", "--now", ANSWERED_AT], app)
+
+    assert code == 0
+    assert "서울숲을 후보에 넣었어요." in capsys.readouterr().out
+    assert _store(tmp_path).get_candidate("서울숲").status == CandidateStatus.ADDED
+
+
+def test_answer_명령으로_후보_질문에_등록을_누르면_오류_문장을_출력하고_종료_코드_1로_끝난다(tmp_path, capsys):
+    app = _asking_app(tmp_path)
+    _asked(app)
+    capsys.readouterr()
+
+    code = cli.main(["answer", "1=등록", "--now", ANSWERED_AT], app)
+
+    assert code == 1
+    assert "누를 수 없습니다" in capsys.readouterr().out
+    assert _store(tmp_path).get_candidate("서울숲").status == CandidateStatus.PROPOSED
+
+
+def test_tick_명령은_출발_시각이_된_출발_알림을_출력한다(tmp_path, capsys):
+    asked_at = datetime(2026, 12, 9, 20, 5, tzinfo=KST)
+    approval = ApprovalRequest.for_departure("서울숲", datetime(2026, 12, 12, 10, 20, tzinfo=KST), asked_at)
+    approval.approve(asked_at)
+    _store(tmp_path).save_reminder(Reminder.schedule(approval))
+
+    code = cli.main(["tick", "--now", "2026-12-12 10:20"], _app(tmp_path))
+
+    assert code == 0
+    assert "[출발 알림] 서울숲 — 12-12 10:20 출발" in capsys.readouterr().out
+
+
+def test_모델은_실행_단계마다_다른_기록_폴더를_쓴다(tmp_path):
+    steps = []
+    app = _asking_app(tmp_path, steps)
+
+    _asked(app)
+    cli.main(["answer", "1=추가", "--now", ANSWERED_AT], app)
+
+    assert steps == ["start", "answer-1"]
+
+
+def test_run_명령은_예약_실행을_하고_막히면_멈춘_이유를_출력한다(tmp_path, capsys):
+    code = cli.main(["run", "recommend", "--now", "2026-12-12 08:00"], _app(tmp_path))
+
+    assert code == 0
+    assert "멈춘 이유: 가족 프로필이 없습니다." in capsys.readouterr().out
+
+
+def test_설정으로_만든_비서는_설정의_DB_파일에_저장한다(tmp_path):
+    settings = Settings(AIRANG_MODE="replay", AIRANG_DB_PATH=tmp_path / "airang.db",
+                        AIRANG_CHECKPOINT_PATH=tmp_path / "checkpoints.db", AIRANG_LLM_DIR=tmp_path / "llm",
+                        AIRANG_RUNS_DIR=tmp_path / "runs")
+
+    code = cli.main(["profile", "--child", "2021-05", "--region", "성남시"], cli.build_app(settings))
+
+    assert code == 0
+    assert Store(tmp_path / "airang.db").get_profile().region == "성남시"
