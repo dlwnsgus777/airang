@@ -110,3 +110,12 @@
 - 확인: `uv run pytest` 374개 통과. 질문 카드를 직접 그려 제목 줄을 봤다. 실제 모델 확인은 Gemini 한도가 풀린 뒤 한다.
 - 파일: `airang/assistant/runner.py`, `airang/assistant/tools.py`, `airang/chat.py`, `airang/domain.py`, `tests/test_runner.py`, `tests/test_chat.py`, `docs/spec/2026-12-11-blog-terms/decisions.md`, `docs/spec/spec-airang.md`
 - 커밋: 0a5ac9e
+
+## 11. 한도 초과 안내를 바로 — 2026-12-12
+- 계기: 하루 한도를 넘긴 뒤 말을 걸면 한도 초과 안내가 30초쯤 뒤에 나왔다(QA).
+- 원인: `ChatGoogleGenerativeAI`의 기본 `max_retries`가 6이다. google-genai가 429를 받으면 1·2·4·8·16초 간격으로 다시 시도한다. 하루 한도 초과는 다시 시도해도 풀리지 않는다.
+- 바꾼 것: 실제 모델의 `max_retries`를 2로 둔다. 첫 호출이 실패하면 한 번만 다시 시도한다.
+- 정한 것: 다시 시도를 아예 끄지 않았다. 잠깐 나는 서버 오류는 한 번 다시 시도하면 넘어갈 수 있어서다.
+- 확인: `uv run pytest` 375개 통과. 429만 돌려주는 로컬 가짜 서버로 재 보니 기본값은 요청 6번·33.0초, `max_retries=2`는 요청 2번·1.5초 뒤에 `GoogleRateLimitError`가 났다.
+- 파일: `airang/assistant/agent.py`, `tests/test_agent.py`
+- 커밋: adf5b98
