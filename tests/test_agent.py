@@ -236,3 +236,11 @@ def test_비서는_저장소에_추천을_막을_사정이_없으면_추천을_�
     assert result.judgement.action == Action.RECOMMEND
     assert result.judgement.place == "서울숲"
     assert result.corrections == ()
+
+
+def test_실제_모델은_실패한_호출을_한_번만_다시_시도해_한도_초과를_바로_알린다(tmp_path):
+    settings = Settings(google_api_key="test-key")
+
+    model = build_model(settings, "real", tmp_path / "llm")
+
+    assert model.inner.max_retries == 2
