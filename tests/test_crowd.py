@@ -68,8 +68,19 @@ def test_공백만_다른_이름은_공식_장소로_조회한다(name):
     assert place == Place("POI101", "서울숲공원")
 
 
+@pytest.mark.parametrize(("name", "expected"), [
+    ("서울숲", Place("POI101", "서울숲공원")),
+    ("남산", Place("POI091", "남산공원")),
+    ("광화문", None),
+])
+def test_이름이_겹치는_공식_장소가_하나뿐이면_그_장소로_조회하고_여럿이면_조회하지_않는다(name, expected):
+    place = match_place(name, load_places())
+
+    assert place == expected
+
+
 @pytest.mark.parametrize(("name", "similar"), [
-    ("서울숲", ("서울숲공원",)),
+    ("광화문", ("광화문·덕수궁", "광화문광장")),
     ("판교 아쿠아리움", ()),
 ])
 def test_공식_이름과_다른_이름은_혼잡도_정보_없음과_비슷한_공식_이름_후보를_돌려준다(tmp_path, name, similar):
@@ -94,7 +105,7 @@ def test_혼잡도_정보가_없는_장소는_서울_API를_부르지_않는다(
     requests = []
     recorder = Recorder("real", make_http(requests), root=tmp_path)
 
-    result = get_crowd("서울숲", ARRIVAL, load_places(), recorder, Settings(seoul_api_key="test-key"))
+    result = get_crowd("판교 아쿠아리움", ARRIVAL, load_places(), recorder, Settings(seoul_api_key="test-key"))
 
     assert result.status == CrowdStatus.NOT_COVERED
     assert requests == []
