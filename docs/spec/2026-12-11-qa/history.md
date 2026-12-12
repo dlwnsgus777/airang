@@ -90,3 +90,4 @@
 - 정한 것: 대화 화면은 어떤 오류에도 꺼지지 않게 `Exception`까지 잡는다. 대신 숨겨지는 오류가 없도록 전체 내용을 로그 파일에 남긴다. 로그 파일 경로는 화면에 보이지 않는다(2번과 같은 이유).
 - 확인: `uv run pytest` 368개 통과. 없는 모델 이름으로 실제 Gemini를 불러 화면에 `비서를 부르지 못했습니다: Error calling model 'gemini-no-such-model' (NOT_FOUND): 404 NOT_FOUND.` 한 줄만 나오고, 오류 내용 233줄은 로그 파일에 남는 것을 봤다.
 - 파일: `airang/chat.py`, `tests/test_chat.py`
+- 커밋: 322d084
