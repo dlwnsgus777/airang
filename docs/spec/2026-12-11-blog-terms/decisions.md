@@ -51,7 +51,7 @@
 - 근거 — API HUB도 두 값을 Client ID와 Client Secret이라고 부른다. 이름을 바꾸면 설정과 문서만 바뀐다.
 - 연관 설계 — `airang/tools/blog.py`, `.env.example` · plan.md Phase 1
 
-### Dec-6. 비서가 블로그 링크를 쓰는 칸을 없앰
+### Dec-6. 비서가 블로그 링크를 쓰는 칸을 없앰 [SUPERSEDED by Dec-12]
 - 영향도: local · 출처: ai-selected
 - 문제 — `Evidence.blog_link`와 `propose_candidate`의 `source`는 비서가 블로그 링크를 적는 칸이다. Dec-1 뒤로 비서는 링크를 볼 수 없다.
 - 옵션
@@ -110,3 +110,14 @@
 - 선택 — A
 - 근거 — 블로그 검색이 없는 대화의 출력이 지금과 같게 유지된다.
 - 연관 설계 — Dec-8 · `ChatSession._step()` · `cli._print_step()` · plan.md Phase 3 · TDD 태스크 7
+
+### Dec-12. 후보 출처는 코드가 부모 메시지로 "부모"와 "비서"로 나눔
+- 영향도: local · 출처: user-suggested
+- 문제 — Dec-6은 "후보는 부모가 후기를 보고 말한 장소"라고 보고 출처를 항상 "부모"로 저장했다. QA에서 비서가 "수원에 갈만한 곳 찾아줘"에 수원화성처럼 자기 지식으로 고른 장소를 후보로 물었고, 이것도 "부모"로 저장됐다. 실행 기록이 출처를 틀리게 남긴다.
+- 옵션
+  - (A) 비서가 고른 장소는 후보로 묻지 못하게 막는다
+  - (B) 비서가 먼저 제안하는 것은 두고, 장소 이름이 이 대화의 부모 메시지에 있으면 "부모", 없으면 "비서"로 저장한다. 질문 카드 제목에 "부모 요청"·"비서 제안"을 보인다
+- 선택 — B
+- 근거 — 부모가 묻기 전에 먼저 제안하는 것이 아이랑의 목적이고, Dec-1 뒤로 비서가 먼저 장소를 떠올리는 길은 자기 지식뿐이다. 출처는 모델이 적은 값 대신 코드가 부모 메시지로 정해 지어낼 수 없다. `Evidence.blog_link`를 지운 것과 source 인자를 무시하는 것(Dec-10)은 그대로다.
+- 연관 설계 — Dec-6(대체), Dec-10(유지) · `Assistant._candidate_approval()`, `_proposer()`, `Question.source`, `question_card()`
+- 변경 히스토리 — Dec-6 대체, 사용자 승인
