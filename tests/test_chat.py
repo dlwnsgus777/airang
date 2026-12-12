@@ -378,6 +378,18 @@ def test_질문_카드는_번호와_종류_제목_아래에_장소와_문장_줄
     ]
 
 
+@pytest.mark.parametrize(("source", "title"), [
+    ("비서", "╭─ 질문 1 · 후보 추가 · 비서 제안"),
+    ("부모", "╭─ 질문 1 · 후보 추가 · 부모 요청"),
+])
+def test_후보_추가_질문_카드_제목은_비서가_고른_곳인지_부모가_말한_곳인지_보인다(source, title):
+    question = Question(1, ApprovalKind.CANDIDATE_ADD, "서울숲", "서울숲을 후보에 넣을까요?", source)
+
+    card = question_card(question)
+
+    assert card.split("\n")[0] == title
+
+
 def test_질문_카드는_긴_문장을_단어_단위로_나눠_한_줄의_화면_너비를_넘기지_않는다():
     long = "성동구에서 가까운 서울숲을 추천합니다! 아이들이 뛰어놀기 좋은 넓은 잔디밭과 곤충식물원이 있어요."
     question = Question(1, ApprovalKind.CANDIDATE_ADD, "서울숲", long)

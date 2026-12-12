@@ -47,6 +47,7 @@ BIRTH_MONTH_ERROR = "생년월은 2022-03처럼 적어 주세요. 아이가 여�
 REGION_ERROR = "사는 곳을 적어 주세요. 예: 성동구"
 LOG = logging.getLogger(__name__)
 CARD_WIDTH = 42
+SOURCE_LABELS = {"부모": "부모 요청", "비서": "비서 제안"}
 RATE_LIMIT_MESSAGE = "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."
 WELCOME_STYLE = Style.from_dict({"bunny": "#ff87af", "name": "#5fd787 bold", "hint": "#8a8a8a"})
 
@@ -172,7 +173,10 @@ def ask_profile(text: Callable[[str], str], yes_no: Callable[[str], bool],
 
 def question_card(question: Question) -> str:
     body = [question.place_name] + [wrapped for it in question.message.split("\n") for wrapped in _wrap(it)]
-    return "\n".join([f"╭─ 질문 {question.approval_id} · {question.kind}", *(f"│ {it}" for it in body), "╰─"])
+    title = f"╭─ 질문 {question.approval_id} · {question.kind}"
+    if question.source is not None:
+        title += f" · {SOURCE_LABELS.get(question.source, question.source)}"
+    return "\n".join([title, *(f"│ {it}" for it in body), "╰─"])
 
 
 def run_chat(settings: Settings, now: datetime | None) -> int:

@@ -130,7 +130,8 @@ def build_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseTo
     @tool
     def propose_candidate(place_name: str, source: str, message: str) -> str:
         """장소를 후보에 넣자고 부모에게 묻는다. 부모가 [추가]를 눌러야 추가된다.
-        source는 '부모', message는 부모에게 보일 질문 문장이다."""
+        source는 '부모'(부모가 말한 곳) 또는 '비서'(비서가 고른 곳), message는 부모에게 보일 질문 문장이다.
+        출처는 코드가 부모 메시지를 보고 다시 정한다."""
         approval = deps.store.find_approved(ApprovalKind.CANDIDATE_ADD, normalize_place_name(place_name))
         if approval is None:
             return NOT_APPROVED

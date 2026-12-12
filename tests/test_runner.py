@@ -705,16 +705,22 @@ def test_정기_탐색에서_막힌_장소도_부모_메시지에서는_후보�
     assert [it.place_name for it in result.questions] == ["서울숲"]
 
 
-def test_후보_출처는_비서가_적은_값과_상관없이_부모로_저장된다(tmp_path):
+@pytest.mark.parametrize(("message", "source"), [
+    ("서울숲 가 보고 싶어", "부모"),
+    ("주변에 갈 만한 곳을 후보로 물어봐 줘", "비서"),
+])
+def test_후보_출처는_비서가_적은_값과_상관없이_부모_메시지에_장소_이름이_있으면_부모_없으면_비서다(tmp_path, message, source):
     proposal = AIMessage(content="", tool_calls=[
         {"name": "propose_candidate",
          "args": {"place_name": "서울숲", "source": "https://blog.naver.com/x/1", "message": "서울숲을 후보에 넣을까요?"},
          "id": "call_proposal"}])
     assistant = _assistant(tmp_path, _blocked_then_judgement(proposal))
 
-    assistant.say("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, "thread-chat")
+    result = assistant.say(message, NOW, "thread-chat")
 
-    assert _deps(tmp_path).store.get_candidate("서울숲").source == "부모"
+    assert _deps(tmp_path).store.get_candidate("서울숲").source == source
+    assert [it.source for it in result.questions] == [source]
+    assert [it.source for it in assistant.open_questions(NOW)] == [source]
 
 
 def test_후보_질문_도구_설명은_비서에게_블로그_링크를_출처로_적으라고_하지_않는다(tmp_path):
