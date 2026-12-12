@@ -399,7 +399,9 @@ class FailingChatModel(FakeChatModel):
     (ModelRateLimitError("429 RESOURCE_EXHAUSTED\nquota details"),
      "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."),
     (ModelError("500 INTERNAL\nserver details"), "비서를 부르지 못했습니다: 500 INTERNAL"),
-], ids=["사용 한도 초과", "그 밖의 모델 오류"])
+    (ModelError("Error calling model 'x' (NOT_FOUND): 404 NOT_FOUND. {'error': {'code': 404}}"),
+     "비서를 부르지 못했습니다: Error calling model 'x' (NOT_FOUND): 404 NOT_FOUND."),
+], ids=["사용 한도 초과", "그 밖의 모델 오류", "오류 본문이 붙은 모델 오류"])
 def test_모델_호출이_실패해도_대화는_끝나지_않고_한_줄로_알린다(tmp_path, error, line):
     session, shown = _session(tmp_path, lambda thread_id, step: FailingChatModel(responses=[], error=error))
 
@@ -407,3 +409,14 @@ def test_모델_호출이_실패해도_대화는_끝나지_않고_한_줄로_알
 
     assert keep_going is True
     assert shown == [line]
+
+
+def test_모델_밖의_오류도_대화를_끝내지_않고_한_줄로_알리며_자세한_내용은_로그로_남긴다(tmp_path, caplog):
+    error = RuntimeError("Gemini 응답을 읽지 못함\n긴 오류 내용")
+    session, shown = _session(tmp_path, lambda thread_id, step: FailingChatModel(responses=[], error=error))
+
+    keep_going = session.handle("이번 주말 어디 갈까?")
+
+    assert keep_going is True
+    assert shown == ["처리하지 못했습니다: Gemini 응답을 읽지 못함"]
+    assert "긴 오류 내용" in caplog.text

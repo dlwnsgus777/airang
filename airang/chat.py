@@ -1,3 +1,4 @@
+import logging
 import re
 from collections.abc import Callable
 from datetime import datetime
@@ -44,6 +45,7 @@ COMMANDS_HINT = "/run search 수요일 탐색 · /questions 열린 질문 · /he
 BIRTH_MONTH = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
 BIRTH_MONTH_ERROR = "생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요."
 REGION_ERROR = "사는 곳을 적어 주세요. 예: 성동구"
+LOG = logging.getLogger(__name__)
 CARD_WIDTH = 42
 RATE_LIMIT_MESSAGE = "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."
 WELCOME_STYLE = Style.from_dict({"bunny": "#ff87af", "name": "#5fd787 bold", "hint": "#8a8a8a"})
@@ -89,7 +91,11 @@ class ChatSession:
         except ModelRateLimitError:
             self._show(RATE_LIMIT_MESSAGE)
         except ModelError as error:
-            self._show(f"비서를 부르지 못했습니다: {str(error).splitlines()[0]}")
+            LOG.exception("모델 호출 실패: %s", line)
+            self._show(f"비서를 부르지 못했습니다: {_summary(error)}")
+        except Exception as error:
+            LOG.exception("대화 처리 실패: %s", line)
+            self._show(f"처리하지 못했습니다: {_summary(error)}")
         return True
 
     def _questions(self) -> None:
@@ -172,6 +178,9 @@ def question_card(question: Question) -> str:
 def run_chat(settings: Settings, now: datetime | None) -> int:
     from airang.cli import build_app
 
+    settings.runs_dir.mkdir(parents=True, exist_ok=True)
+    LOG.addHandler(logging.FileHandler(settings.runs_dir / "chat-errors.log", encoding="utf-8"))
+    LOG.propagate = False
     app = build_app(settings, callbacks=[ToolProgress(_show_hint)])
     start = now or datetime.now(KST)
     session = ChatSession(app, app.new_thread_id(start, "chat"), start, print, _choose)
@@ -202,6 +211,11 @@ def _choose(question: Question, later: bool) -> Answer | None:
         except KeyboardInterrupt:
             if later:
                 return None
+
+
+def _summary(error: Exception) -> str:
+    first = (str(error).splitlines() or [type(error).__name__])[0]
+    return first.split(" {", 1)[0].strip()
 
 
 def _show_hint(text: str) -> None:
