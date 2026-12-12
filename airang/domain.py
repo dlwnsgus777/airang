@@ -180,7 +180,7 @@ class ApprovalRequest:
 @dataclass
 class Candidate:
     name: str
-    source: str  # 블로그 링크 또는 "부모"
+    source: str  # "부모"(부모가 말한 곳) 또는 "비서"(비서가 고른 곳)
     status: CandidateStatus = CandidateStatus.PROPOSED
     passed_until: datetime | None = None
     exclude_reason: str | None = None

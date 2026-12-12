@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime, time
 
 import httpx
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang.assistant.agent import WEEKDAYS, build_model
@@ -30,11 +31,16 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
         print(error)
         return 1
 
+CHECKPOINT_SERDE = JsonPlusSerializer(allowed_msgpack_modules=[
+    ("airang.assistant.judgement", "Action"), ("airang.assistant.judgement", "Judgement"),
+    ("airang.assistant.judgement", "Evidence")])
+
 
 def build_app(settings: Settings, callbacks=()) -> Assistant:
     deps = AssistantDeps(store=Store(settings.db_path), recorder=Recorder(settings.mode, httpx.Client()),
                          settings=settings, places=tuple(load_places()))
-    checkpointer = SqliteSaver(sqlite3.connect(settings.checkpoint_path, check_same_thread=False))
+    checkpointer = SqliteSaver(sqlite3.connect(settings.checkpoint_path, check_same_thread=False),
+                               serde=CHECKPOINT_SERDE)
     return Assistant(deps, checkpointer,
                      lambda thread_id, step: build_model(settings, settings.mode, settings.llm_dir / thread_id / step),
                      callbacks)

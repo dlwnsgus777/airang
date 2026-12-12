@@ -1,11 +1,16 @@
 from datetime import datetime
 
 import pytest
+from langchain_core.exceptions import ModelError, ModelRateLimitError
 from langchain_core.messages import AIMessage
 
 from airang.assistant.tools import TIME_FORMAT_ERROR
-from airang.chat import ChatSession, ToolProgress
-from airang.domain import KST, Answer, CandidateStatus, Reminder, WrongAnswerError
+from airang.chat import ChatSession, ToolProgress, ask_profile, question_card, welcome_lines
+from airang.assistant.runner import Question
+from airang.domain import ApprovalKind
+from airang.config import Settings
+from airang.domain import KST, Answer, CandidateStatus, Child, Reminder, WrongAnswerError
+from prompt_toolkit.utils import get_cwidth
 from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
 from tests.test_agent import FakeChatModel, _deps
 
@@ -273,3 +278,157 @@ def test_블로그를_검색하지_않은_대화는_판단_메시지를_첫_줄�
 
     assert shown[0] == "좋아요."
     assert "" not in shown
+
+
+def _welcome_text(profile, settings, open_count=0):
+    return [text for _, text in welcome_lines(profile, settings, NOW, open_count)]
+
+
+def test_시작_화면은_랑이_그림과_이름과_가족_프로필과_실행_상태를_보여_준다():
+    settings = Settings(AIRANG_MODE="real", naver_client_id="id", naver_client_secret="secret")
+
+    lines = _welcome_text(PROFILE, settings, open_count=2)
+
+    screen = "\n".join(lines)
+    assert "(^.^)" in screen
+    assert "아이랑" in screen
+    assert "아이 5세 6개월 · 성남시 분당구 · 차 있음" in screen
+    assert "모드 실제(gemini-3.5-flash) · 네이버 키 있음" in screen
+    assert "지금 2026-12-09(수) 20:05 · 열린 질문 2개" in screen
+    assert any("/help" in it for it in lines)
+
+
+def test_시작_화면은_재생_모드와_네이버_키가_없음을_알린다():
+    lines = _welcome_text(PROFILE, Settings(AIRANG_MODE="replay"))
+
+    screen = "\n".join(lines)
+    assert "모드 재생(녹화된 응답) · 네이버 키 없음" in screen
+
+
+def test_프로필이_없으면_시작_화면이_프로필_저장_명령을_안내한다():
+    lines = _welcome_text(None, Settings(AIRANG_MODE="replay"))
+
+    screen = "\n".join(lines)
+    assert "프로필 없음" in screen
+    assert "airang.cli profile" in screen
+
+
+def test_시작_화면의_상태_상자는_한글이_섞여도_모든_줄의_화면_너비가_같다():
+    lines = _welcome_text(PROFILE, Settings(AIRANG_MODE="real"))
+
+    box = [it for it in lines if it and it[0] in "╭│╰"]
+    assert len(box) >= 4
+    assert len({get_cwidth(it) for it in box}) == 1
+
+
+def _scripted(texts, car):
+    queue = list(texts)
+    asked = []
+
+    def text(prompt):
+        asked.append(prompt)
+        return queue.pop(0)
+
+    return text, lambda prompt: car, asked
+
+
+def test_프로필_입력은_아이_생년월과_사는_곳과_차_여부를_물어_가족_프로필을_만든다():
+    text, yes_no, _ = _scripted(["2022-03, 2024-07", "  성동구 "], car=True)
+    shown = []
+
+    profile = ask_profile(text, yes_no, shown.append)
+
+    assert profile.children == (Child(2022, 3), Child(2024, 7))
+    assert profile.region == "성동구"
+    assert profile.has_car is True
+
+
+def test_프로필_입력은_형식이_틀린_생년월과_빈_사는_곳을_다시_묻는다():
+    text, yes_no, asked = _scripted(["2022-13", "2022-03, 2024/07", "", "2022-12", "", "성동구"], car=False)
+    shown = []
+
+    profile = ask_profile(text, yes_no, shown.append)
+
+    assert profile.children == (Child(2022, 12),)
+    assert profile.has_car is False
+    assert len(asked) == 6
+    assert shown.count("생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요.") == 3
+    assert shown.count("사는 곳을 적어 주세요. 예: 성동구") == 1
+
+
+def test_대화_화면에는_실행_기록_파일_경로를_보이지_않는다(tmp_path):
+    session, shown = _session(tmp_path, lambda thread_id, step: FakeChatModel(responses=[_reply("답이에요.")]))
+
+    session.handle("이번 주말 어디 갈까?")
+
+    assert shown == ["답이에요."]
+
+
+def test_질문_카드는_번호와_종류_제목_아래에_장소와_문장_줄을_테두리로_묶는다():
+    question = Question(4, ApprovalKind.DEPARTURE, "서울숲", "서울숲 어때요?\n출발 12/12(토) 09:20 → 도착 10:00")
+
+    card = question_card(question)
+
+    assert card.split("\n") == [
+        "╭─ 질문 4 · 출발 알림",
+        "│ 서울숲",
+        "│ 서울숲 어때요?",
+        "│ 출발 12/12(토) 09:20 → 도착 10:00",
+        "╰─",
+    ]
+
+
+@pytest.mark.parametrize(("source", "title"), [
+    ("비서", "╭─ 질문 1 · 후보 추가 · 비서 제안"),
+    ("부모", "╭─ 질문 1 · 후보 추가 · 부모 요청"),
+])
+def test_후보_추가_질문_카드_제목은_비서가_고른_곳인지_부모가_말한_곳인지_보인다(source, title):
+    question = Question(1, ApprovalKind.CANDIDATE_ADD, "서울숲", "서울숲을 후보에 넣을까요?", source)
+
+    card = question_card(question)
+
+    assert card.split("\n")[0] == title
+
+
+def test_질문_카드는_긴_문장을_단어_단위로_나눠_한_줄의_화면_너비를_넘기지_않는다():
+    long = "성동구에서 가까운 서울숲을 추천합니다! 아이들이 뛰어놀기 좋은 넓은 잔디밭과 곤충식물원이 있어요."
+    question = Question(1, ApprovalKind.CANDIDATE_ADD, "서울숲", long)
+
+    body = question_card(question).split("\n")[2:-1]
+
+    assert all(get_cwidth(it) <= 44 for it in body)
+    assert " ".join(it.removeprefix("│ ") for it in body) == long
+
+
+class FailingChatModel(FakeChatModel):
+    error: Exception
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        raise self.error
+
+
+@pytest.mark.parametrize("error, line", [
+    (ModelRateLimitError("429 RESOURCE_EXHAUSTED\nquota details"),
+     "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."),
+    (ModelError("500 INTERNAL\nserver details"), "비서를 부르지 못했습니다: 500 INTERNAL"),
+    (ModelError("Error calling model 'x' (NOT_FOUND): 404 NOT_FOUND. {'error': {'code': 404}}"),
+     "비서를 부르지 못했습니다: Error calling model 'x' (NOT_FOUND): 404 NOT_FOUND."),
+], ids=["사용 한도 초과", "그 밖의 모델 오류", "오류 본문이 붙은 모델 오류"])
+def test_모델_호출이_실패해도_대화는_끝나지_않고_한_줄로_알린다(tmp_path, error, line):
+    session, shown = _session(tmp_path, lambda thread_id, step: FailingChatModel(responses=[], error=error))
+
+    keep_going = session.handle("이번 주말 어디 갈까?")
+
+    assert keep_going is True
+    assert shown == [line]
+
+
+def test_모델_밖의_오류도_대화를_끝내지_않고_한_줄로_알리며_자세한_내용은_로그로_남긴다(tmp_path, caplog):
+    error = RuntimeError("Gemini 응답을 읽지 못함\n긴 오류 내용")
+    session, shown = _session(tmp_path, lambda thread_id, step: FailingChatModel(responses=[], error=error))
+
+    keep_going = session.handle("이번 주말 어디 갈까?")
+
+    assert keep_going is True
+    assert shown == ["처리하지 못했습니다: Gemini 응답을 읽지 못함"]
+    assert "긴 오류 내용" in caplog.text

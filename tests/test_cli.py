@@ -208,3 +208,15 @@ def test_message_명령도_블로그_검색결과를_판단_메시지보다_먼�
     assert code == 0
     assert "[예시 데이터(재생 모드)] 서울숲" in out
     assert out.index("[예시 데이터(재생 모드)] 서울숲") < out.index("서울숲을 후보에 넣었어요.")
+
+
+def test_체크포인트는_비서_판단을_경고_없이_그대로_되살린다(caplog):
+    from airang.assistant.judgement import Action, Evidence, Judgement
+
+    judgement = Judgement(action=Action.RECOMMEND, reason="한산하다", message="서울숲 어때요?", place="서울숲",
+                          arrival_at="2026-12-12 10:00", evidence=[Evidence(place="서울숲", crowd_level="여유")])
+
+    restored = cli.CHECKPOINT_SERDE.loads_typed(cli.CHECKPOINT_SERDE.dumps_typed({"judgement": judgement}))
+
+    assert restored == {"judgement": judgement}
+    assert "Deserializing unregistered type" not in caplog.text

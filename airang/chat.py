@@ -1,15 +1,21 @@
+import logging
+import re
 from collections.abc import Callable
 from datetime import datetime
 
 from langchain_core.callbacks import BaseCallbackHandler
-from prompt_toolkit import PromptSession
-from prompt_toolkit.shortcuts import choice
+from langchain_core.exceptions import ModelError, ModelRateLimitError
+from prompt_toolkit import PromptSession, print_formatted_text
+from prompt_toolkit.formatted_text import FormattedText
+from prompt_toolkit.shortcuts import choice, confirm
+from prompt_toolkit.styles import Style
+from prompt_toolkit.utils import get_cwidth
 
 from airang.assistant.agent import WEEKDAYS
 from airang.assistant.runner import Assistant, Question, StepResult
 from airang.assistant.tools import TIME_FORMAT_ERROR, parse_arrival
 from airang.config import Settings
-from airang.domain import KST, Answer, DomainError, QuestionsPendingError
+from airang.domain import KST, Answer, Child, DomainError, FamilyProfile, QuestionsPendingError
 from airang.tools.blog import blog_lines
 
 TOOL_LABELS = {
@@ -26,6 +32,24 @@ HELP = "\n".join([
     "/help                  명령 목록을 본다",
     "/quit                  대화를 끝낸다",
 ])
+
+BUNNY = (
+    "        ( )      _   ___ ___    _   _  _  ___",
+    "  (\\_/)  |      /_\\ |_ _| _ \\  /_\\ | \\| |/ __|",
+    "  (^.^) /      / _ \\ | ||   / / _ \\| .` | (_ |",
+    "  c(\")(\")     /_/ \\_\\___|_|_\\/_/ \\_\\_|\\_|\\___|",
+)
+TAGLINE = "아이랑 — 묻기 전에 먼저 알려 주는 육아 비서"
+EXAMPLES = ("수원에 아이랑 갈만한 곳 찾아줘", "서울숲 가 보고 싶어", "이번 주말 어디 가면 좋을까?")
+COMMANDS_HINT = "/run search 수요일 탐색 · /questions 열린 질문 · /help 명령 · /quit 종료"
+BIRTH_MONTH = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
+BIRTH_MONTH_ERROR = "생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요."
+REGION_ERROR = "사는 곳을 적어 주세요. 예: 성동구"
+LOG = logging.getLogger(__name__)
+CARD_WIDTH = 42
+SOURCE_LABELS = {"부모": "부모 요청", "비서": "비서 제안"}
+RATE_LIMIT_MESSAGE = "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."
+WELCOME_STYLE = Style.from_dict({"bunny": "#ff87af", "name": "#5fd787 bold", "hint": "#8a8a8a"})
 
 
 class ToolProgress(BaseCallbackHandler):
@@ -50,20 +74,29 @@ class ChatSession:
         line = line.strip()
         if line == "/quit":
             return False
-        if line == "/help":
-            self._show(HELP)
-        elif line == "/questions":
-            self._questions()
-        elif line.startswith("/now "):
-            self._move_now(line.removeprefix("/now "))
-        elif line == "/tick":
-            self._tick()
-        elif line in ("/run search", "/run recommend"):
-            self._step(self._app.scheduled(line.removeprefix("/run "), self.now), later=True)
-        elif line.startswith("/"):
-            self._show("모르는 명령입니다. /help를 입력해 보세요.")
-        elif line:
-            self._say(line)
+        try:
+            if line == "/help":
+                self._show(HELP)
+            elif line == "/questions":
+                self._questions()
+            elif line.startswith("/now "):
+                self._move_now(line.removeprefix("/now "))
+            elif line == "/tick":
+                self._tick()
+            elif line in ("/run search", "/run recommend"):
+                self._step(self._app.scheduled(line.removeprefix("/run "), self.now), later=True)
+            elif line.startswith("/"):
+                self._show("모르는 명령입니다. /help를 입력해 보세요.")
+            elif line:
+                self._say(line)
+        except ModelRateLimitError:
+            self._show(RATE_LIMIT_MESSAGE)
+        except ModelError as error:
+            LOG.exception("모델 호출 실패: %s", line)
+            self._show(f"비서를 부르지 못했습니다: {_summary(error)}")
+        except Exception as error:
+            LOG.exception("대화 처리 실패: %s", line)
+            self._show(f"처리하지 못했습니다: {_summary(error)}")
         return True
 
     def _questions(self) -> None:
@@ -109,8 +142,6 @@ class ChatSession:
             self._show(f"멈춘 이유: {result.stopped_reason}")
         if not result.completed:
             self._show(f"미완료: {result.incomplete_reason}")
-        if result.run_file is not None:
-            self._show(f"실행 기록: {result.run_file}")
         for it in result.questions:
             self._answer(it, later)
 
@@ -120,14 +151,49 @@ class ChatSession:
             self._step(self._app.answer(question.approval_id, answer, self.now), later)
 
 
+def welcome_lines(profile: FamilyProfile | None, settings: Settings, now: datetime,
+                  open_count: int) -> list[tuple[str, str]]:
+    status = [TAGLINE, "", _profile_line(profile, now), _mode_line(settings),
+              f"지금 {now:%Y-%m-%d}({WEEKDAYS[now.weekday()]}) {now:%H:%M} · 열린 질문 {open_count}개"]
+    lines = [("class:bunny", it) for it in BUNNY] + [("", "")]
+    lines += [("", it) for it in _box(status)] + [("", "")]
+    lines += [("", " 이렇게 말해 보세요")] + [("class:hint", f"  · {it}") for it in EXAMPLES]
+    return lines + [("", ""), ("class:hint", f" {COMMANDS_HINT}")]
+
+
+def ask_profile(text: Callable[[str], str], yes_no: Callable[[str], bool],
+                show: Callable[[str], None]) -> FamilyProfile:
+    while not (children := _children(text("아이가 태어난 해와 달 (여럿이면 쉼표로, 예: 2022-03, 2024-07): "))):
+        show(BIRTH_MONTH_ERROR)
+    while not (region := text("사는 곳 (예: 성동구): ").strip()):
+        show(REGION_ERROR)
+    has_car = yes_no("차가 있나요?")
+    return FamilyProfile(chat_id=0, children=children, region=region, has_car=has_car)
+
+
+def question_card(question: Question) -> str:
+    body = [question.place_name] + [wrapped for it in question.message.split("\n") for wrapped in _wrap(it)]
+    title = f"╭─ 질문 {question.approval_id} · {question.kind}"
+    if question.source is not None:
+        title += f" · {SOURCE_LABELS.get(question.source, question.source)}"
+    return "\n".join([title, *(f"│ {it}" for it in body), "╰─"])
+
+
 def run_chat(settings: Settings, now: datetime | None) -> int:
     from airang.cli import build_app
 
-    app = build_app(settings, callbacks=[ToolProgress(print)])
+    settings.runs_dir.mkdir(parents=True, exist_ok=True)
+    LOG.addHandler(logging.FileHandler(settings.runs_dir / "chat-errors.log", encoding="utf-8"))
+    LOG.propagate = False
+    app = build_app(settings, callbacks=[ToolProgress(_show_hint)])
     start = now or datetime.now(KST)
     session = ChatSession(app, app.new_thread_id(start, "chat"), start, print, _choose)
-    print("아이랑과 대화를 시작합니다. /help로 명령을 볼 수 있습니다.")
     prompt = PromptSession()
+    if app.profile() is None:
+        print("처음 오셨네요. 맞춤 추천을 위해 가족 정보를 먼저 알려 주세요.")
+        app.save_profile(ask_profile(prompt.prompt, confirm, print))
+    for style, text in welcome_lines(app.profile(), settings, start, len(app.open_questions(start))):
+        print_formatted_text(FormattedText([(style, text)]), style=WELCOME_STYLE)
     while True:
         try:
             line = prompt.prompt("> ")
@@ -145,8 +211,54 @@ def _choose(question: Question, later: bool) -> Answer | None:
         options.append((None, "[나중에]"))
     while True:
         try:
-            return choice(f"[질문 {question.approval_id}] {question.place_name} — {question.message}",
-                          options=options)
+            return choice(question_card(question), options=options)
         except KeyboardInterrupt:
             if later:
                 return None
+
+
+def _summary(error: Exception) -> str:
+    first = (str(error).splitlines() or [type(error).__name__])[0]
+    return first.split(" {", 1)[0].strip()
+
+
+def _show_hint(text: str) -> None:
+    print_formatted_text(FormattedText([("class:hint", text)]), style=WELCOME_STYLE)
+
+
+def _wrap(text: str) -> list[str]:
+    lines = [""]
+    for word in text.split(" "):
+        joined = f"{lines[-1]} {word}" if lines[-1] else word
+        if lines[-1] and get_cwidth(joined) > CARD_WIDTH:
+            lines.append(word)
+        else:
+            lines[-1] = joined
+    return lines
+
+
+def _children(text: str) -> tuple[Child, ...]:
+    births = [BIRTH_MONTH.fullmatch(it.strip()) for it in text.split(",")]
+    if not all(births):
+        return ()
+    return tuple(Child(int(it[1]), int(it[2])) for it in births)
+
+
+def _profile_line(profile: FamilyProfile | None, now: datetime) -> str:
+    if profile is None:
+        return "프로필 없음 — uv run python -m airang.cli profile로 먼저 저장해 주세요"
+    ages = ", ".join(f"{it.age(now.date()).years}세 {it.age(now.date()).months}개월" for it in profile.children)
+    car = "차 있음" if profile.has_car else "차 없음"
+    return f"아이 {ages} · {profile.region} · {car}"
+
+
+def _mode_line(settings: Settings) -> str:
+    mode = f"실제({settings.model})" if settings.mode == "real" else "재생(녹화된 응답)"
+    has_naver = settings.naver_client_id is not None and settings.naver_client_secret is not None
+    return f"모드 {mode} · 네이버 키 {'있음' if has_naver else '없음'}"
+
+
+def _box(lines: list[str]) -> list[str]:
+    width = max(get_cwidth(it) for it in lines) + 2
+    body = [f"│ {it}{' ' * (width - 1 - get_cwidth(it))}│" for it in lines]
+    return [f"╭{'─' * width}╮", *body, f"╰{'─' * width}╯"]

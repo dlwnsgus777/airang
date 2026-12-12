@@ -46,14 +46,16 @@ def load_places(path: Path = Path("fixtures/seoul_places.csv")) -> tuple[Place, 
 
 def match_place(name: str, places: tuple[Place, ...]) -> Place | None:
     key = normalize_place_name(name)
-    return next((it for it in places if normalize_place_name(it.name) == key), None)
+    exact = next((it for it in places if normalize_place_name(it.name) == key), None)
+    if exact is not None:
+        return exact
+    overlapping = _overlapping(key, places)
+    return overlapping[0] if len(overlapping) == 1 else None
 
 
 def similar_names(name: str, places: tuple[Place, ...]) -> tuple[str, ...]:
-    key = normalize_place_name(name)
-    names = [it.name for it in places
-             if key in normalize_place_name(it.name) or normalize_place_name(it.name) in key]
-    return tuple(names[:MAX_SIMILAR])
+    overlapping = _overlapping(normalize_place_name(name), places)
+    return tuple(it.name for it in overlapping[:MAX_SIMILAR])
 
 
 def get_crowd(place_name: str, arrival: datetime, places: tuple[Place, ...],
@@ -108,3 +110,8 @@ def _unavailable(place_name: str, place: Place, reason: str) -> CrowdResult:
 
 def _parse(text: str) -> datetime:
     return datetime.strptime(text, "%Y-%m-%d %H:%M").replace(tzinfo=KST)
+
+
+def _overlapping(key: str, places: tuple[Place, ...]) -> list[Place]:
+    return [it for it in places
+            if key in normalize_place_name(it.name) or normalize_place_name(it.name) in key]

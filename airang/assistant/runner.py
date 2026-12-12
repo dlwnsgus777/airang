@@ -9,11 +9,13 @@ from langchain_core.messages import HumanMessage
 from langgraph.graph import StateGraph
 from langgraph.types import Command
 
-from airang.assistant.agent import _context, build_agent, stopped_reason, user_text
+from airang.assistant.agent import WEEKDAYS, _context, build_agent, stopped_reason, user_text
 from airang.assistant.judgement import Action, Correction, Judgement, review_judgement
 from airang.assistant.runlog import write_run
 from airang.assistant.tools import AssistantDeps, ToolLog, parse_arrival
 from airang.tools.blog import BlogResult
+from airang.tools.crowd import CrowdResult
+from airang.tools.weather import WeatherResult, WeatherStatus
 from airang.domain import (Answer, ApprovalExpiredError, ApprovalKind, ApprovalRequest, CandidateStatus, FamilyProfile, Reminder,
                            Schedule,
                            check_scheduled_run,
@@ -34,6 +36,7 @@ class Question:
     kind: ApprovalKind
     place_name: str
     message: str
+    source: str | None = None
 
 
 @dataclass(frozen=True)
@@ -128,7 +131,7 @@ class Assistant:
         return thread_id
 
     def open_questions(self, now: datetime, thread_id: str | None = None) -> list[Question]:
-        return [Question(approval.id, approval.kind, call.place_name, call.message)
+        return [Question(approval.id, approval.kind, call.place_name, call.message, self._source(approval))
                 for approval, call in self._deps.store.list_open_questions(now)
                 if thread_id is None or call.thread_id == thread_id]
 
@@ -143,6 +146,9 @@ class Assistant:
             candidate.mark_visited(it.departure_at)
             store.save_candidate(candidate)
         return due
+
+    def profile(self) -> FamilyProfile | None:
+        return self._deps.store.get_profile()
 
     def save_profile(self, profile: FamilyProfile) -> None:
         self._deps.store.save_profile(profile)
@@ -162,6 +168,12 @@ class Assistant:
             candidate.never_again()
         store.save_candidate(candidate)
         store.add_memory(f"{candidate.name}은 {answer}", now)
+
+    def _source(self, approval: ApprovalRequest) -> str | None:
+        if approval.kind != ApprovalKind.CANDIDATE_ADD:
+            return None
+        candidate = self._deps.store.get_candidate(approval.target)
+        return candidate.source if candidate is not None else None
 
     def _place_name(self, place_key: str) -> str:
         store = self._deps.store
@@ -230,13 +242,13 @@ class Assistant:
         elif not ask_candidates:
             return SEARCH_NO_CANDIDATE, None
         else:
-            reason, approval, message = self._candidate_approval(args, now)
+            reason, approval, message = self._candidate_approval(args, now, state["messages"])
         if reason is not None:
             return reason, None
         store = self._deps.store
         store.save_approval(approval)
         store.save_paused_call(PausedCall(approval.id, thread_id, interrupt.id, place_name, message))
-        return None, Question(approval.id, approval.kind, place_name, message)
+        return None, Question(approval.id, approval.kind, place_name, message, self._source(approval))
 
     def _departure_approval(self, args, state, now: datetime) -> tuple[str | None, ApprovalRequest | None, str]:
         place_name = args["place_name"]
@@ -252,9 +264,11 @@ class Assistant:
         arrival = parse_arrival(args["arrival"])
         self._deps.store.record_recommendation(
             SentRecommendation(weekend_of(arrival.date()), normalize_place_name(place_name), arrival.time()))
-        return None, ApprovalRequest.for_departure(place_name, departure_at, now), reviewed.message
+        message = "\n".join([reviewed.message, *departure_lines(place_name, departure_at, arrival, log)])
+        return None, ApprovalRequest.for_departure(place_name, departure_at, now), message
 
-    def _candidate_approval(self, args, now: datetime) -> tuple[str | None, ApprovalRequest | None, str]:
+    def _candidate_approval(self, args, now: datetime,
+                            messages: list) -> tuple[str | None, ApprovalRequest | None, str]:
         store = self._deps.store
         place_name = args["place_name"]
         candidate = store.get_candidate(place_name)
@@ -266,8 +280,42 @@ class Assistant:
             return "이미 후보인 장소", None, ""
         if candidate is not None and not candidate.is_askable(now):
             return "지금은 묻지 않는 장소", None, ""
-        store.propose(place_name, "부모")
+        store.propose(place_name, _proposer(place_name, messages))
         return None, ApprovalRequest.for_candidate(place_name, now, store.get_schedule()), args["message"]
+
+
+def _proposer(place_name: str, messages: list) -> str:
+    key = normalize_place_name(place_name)
+    said = any(key in normalize_place_name(str(it.content)) for it in messages if isinstance(it, HumanMessage))
+    return "부모" if said else "비서"
+
+
+def departure_lines(place_name: str, departure_at: datetime, arrival: datetime, log: ToolLog) -> list[str]:
+    lines = [f"출발 {departure_at:%m/%d}({WEEKDAYS[departure_at.weekday()]}) {departure_at:%H:%M} "
+             f"→ 도착 {arrival:%H:%M}"]
+    weather = _arrival_weather(log.weather, arrival)
+    if weather is not None:
+        lines.append(f"날씨 {weather.temperature}℃ · 강수 {weather.precipitation_probability}%"
+                     if weather.status == WeatherStatus.FOUND else f"날씨 {weather.status}: {weather.reason}")
+    crowd = _place_crowd(log.crowd, place_name)
+    if crowd is not None:
+        lines.append(f"혼잡도 {crowd.level}" if crowd.level else
+                     f"혼잡도 {crowd.status}" + (f": {crowd.reason}" if crowd.reason else ""))
+    return lines
+
+
+def _arrival_weather(results: list[WeatherResult], arrival: datetime) -> WeatherResult | None:
+    hour = arrival.replace(minute=0, second=0, microsecond=0)
+    matched = [it for it in results if it.hour == hour]
+    return (matched or results or [None])[-1]
+
+
+def _place_crowd(results: list[CrowdResult], place_name: str) -> CrowdResult | None:
+    key = normalize_place_name(place_name)
+    names = lambda it: {normalize_place_name(it.place_name), normalize_place_name(it.official_name or "")} - {""}
+    matched = [it for it in results if any(key in name or name in key for name in names(it))]
+    return matched[-1] if matched else None
+
 
 def _config(thread_id: str) -> dict:
     return {"configurable": {"thread_id": thread_id}}
