@@ -23,6 +23,9 @@ class Recorder:
         path = self._root / record
         if self.mode == "replay":
             if not path.exists():
+                # 비서가 고르는 좌표처럼 미리 알 수 없는 파일은 폴더의 기본 응답을 쓴다
+                path = path.parent / "default.json"
+            if not path.exists():
                 raise ReplayMissingError(f"저장된 응답이 없습니다: {record}")
             return json.loads(path.read_text(encoding="utf-8"))
 
