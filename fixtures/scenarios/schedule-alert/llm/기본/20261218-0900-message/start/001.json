@@ -1,0 +1,58 @@
+{
+  "input_digest": "2a125acb14aafeb2b1fc3ed7df244033b4f7e04e35773db521bce35c9acbb2c2",
+  "message": {
+    "type": "ai",
+    "data": {
+      "content": [
+        {
+          "arguments": "{\"text\":\"낮잠 이불\"}",
+          "call_id": "call_22584bab7a484f1cba42ffacab3daf8d",
+          "name": "stop_alert",
+          "type": "function_call",
+          "id": "fc_07dac9ac4897374c006b1f8a47c2ec87d0a2fc59c150b93e7b",
+          "status": "completed"
+        }
+      ],
+      "additional_kwargs": {},
+      "response_metadata": {
+        "id": "resp_07dac9ac4897374c006b1f8a47945087d0a20467fadd5d55e6",
+        "created_at": 1797229127.0,
+        "metadata": {},
+        "model": "gpt-6-luna",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_provider": "openai",
+        "model_name": "gpt-6-luna",
+        "finish_reason": "completed",
+        "normalized_finish_reason": "tool_call"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "resp_07dac9ac4897374c006b1f8a47945087d0a20467fadd5d55e6",
+      "tool_calls": [
+        {
+          "name": "stop_alert",
+          "args": {
+            "text": "낮잠 이불"
+          },
+          "id": "call_22584bab7a484f1cba42ffacab3daf8d",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 3981,
+        "output_tokens": 22,
+        "total_tokens": 4003,
+        "input_token_details": {
+          "cache_creation": 0,
+          "cache_read": 3855
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      }
+    }
+  }
+}

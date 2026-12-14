@@ -1,0 +1,89 @@
+{
+  "SeoulRtd.citydata_ppltn": [
+    {
+      "AREA_NM": "어린이대공원",
+      "AREA_CD": "POI104",
+      "AREA_CONGEST_LVL": "붐빔",
+      "PPLTN_TIME": "2026-12-19 08:00",
+      "FCST_YN": "Y",
+      "FCST_PPLTN": [
+        {
+          "FCST_TIME": "2026-12-19 09:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 10:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 11:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 12:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 13:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 14:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 15:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 16:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 17:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 18:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 19:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        },
+        {
+          "FCST_TIME": "2026-12-19 20:00",
+          "FCST_CONGEST_LVL": "붐빔",
+          "FCST_PPLTN_MIN": "0",
+          "FCST_PPLTN_MAX": "0"
+        }
+      ]
+    }
+  ],
+  "RESULT": {
+    "RESULT.CODE": "INFO-000",
+    "RESULT.MESSAGE": "정상 처리되었습니다."
+  }
+}

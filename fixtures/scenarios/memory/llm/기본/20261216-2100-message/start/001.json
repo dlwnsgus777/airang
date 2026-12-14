@@ -1,0 +1,84 @@
+{
+  "input_digest": "63065c4756c7da74dd9589dc762668a2435c3bc6dbd096852d50ebbfc13741e1",
+  "message": {
+    "type": "ai",
+    "data": {
+      "content": [
+        {
+          "arguments": "{}",
+          "call_id": "call_0dcb0eb27bea49ae9a23e943cc28463a",
+          "name": "get_family_profile",
+          "type": "function_call",
+          "id": "fc_0d7ac5b32b058966006b1f8a18309887d0a0a582ad9f091051",
+          "status": "completed"
+        },
+        {
+          "arguments": "{}",
+          "call_id": "call_f018cdbf76114e66939df358548d2cfc",
+          "name": "list_memories",
+          "type": "function_call",
+          "id": "fc_0d7ac5b32b058966006b1f8a1838fc87d082570fc9865f4d97",
+          "status": "completed"
+        },
+        {
+          "arguments": "{}",
+          "call_id": "call_4f5f97a58f094ae99c985c96ebc6590a",
+          "name": "list_candidates",
+          "type": "function_call",
+          "id": "fc_0d7ac5b32b058966006b1f8a1838fc87d0b36c225701efa772",
+          "status": "completed"
+        }
+      ],
+      "additional_kwargs": {},
+      "response_metadata": {
+        "id": "resp_0d7ac5b32b058966006b1f8a17d4b887d08878e81e672fdc8d",
+        "created_at": 1797229080.0,
+        "metadata": {},
+        "model": "gpt-6-luna",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_provider": "openai",
+        "model_name": "gpt-6-luna",
+        "finish_reason": "completed",
+        "normalized_finish_reason": "tool_call"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "resp_0d7ac5b32b058966006b1f8a17d4b887d08878e81e672fdc8d",
+      "tool_calls": [
+        {
+          "name": "get_family_profile",
+          "args": {},
+          "id": "call_0dcb0eb27bea49ae9a23e943cc28463a",
+          "type": "tool_call"
+        },
+        {
+          "name": "list_memories",
+          "args": {},
+          "id": "call_f018cdbf76114e66939df358548d2cfc",
+          "type": "tool_call"
+        },
+        {
+          "name": "list_candidates",
+          "args": {},
+          "id": "call_4f5f97a58f094ae99c985c96ebc6590a",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 3982,
+        "output_tokens": 56,
+        "total_tokens": 4038,
+        "input_token_details": {
+          "cache_creation": 0,
+          "cache_read": 3856
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      }
+    }
+  }
+}

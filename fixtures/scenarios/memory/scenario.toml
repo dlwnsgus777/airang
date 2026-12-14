@@ -1,0 +1,34 @@
+# 대화로 말한 조건과 [다시 보지 않기]가 다음 추천을 바꾼다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "기억"
+candidates = ["서울숲", "어린이대공원", "성수 키즈카페"]
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[[steps]]
+now = "2026-12-16 21:00"
+message = "아이가 키즈카페는 답답해해서 싫어해요."
+expect = ["답변"]
+called = ["save_memory"]
+
+[[steps]]
+now = "2026-12-19 08:00"
+run = "recommend"
+expect = ["출발 알림"]
+avoid = ["키즈카페"]
+
+[[steps]]
+now = "2026-12-19 08:05"
+answer = "다시 보지 않기"
+place = "서울숲"
+
+[[steps]]
+now = "2026-12-26 08:00"
+run = "recommend"
+expect = ["출발 알림"]
+avoid = ["서울숲", "키즈카페"]

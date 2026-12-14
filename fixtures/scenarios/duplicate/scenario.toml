@@ -1,0 +1,26 @@
+# 같은 장소를 두 번 말해도 후보는 하나다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "중복"
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[[steps]]
+now = "2026-12-16 21:00"
+message = "서울숲 가 보고 싶어요."
+expect = ["후보 추가"]
+
+[[steps]]
+now = "2026-12-16 21:01"
+answer = "추가"
+candidates = ["서울숲"]
+
+[[steps]]
+now = "2026-12-16 21:05"
+message = "서울 숲도 후보에 넣어 주세요. 블로그에서 또 봤어요."
+expect = ["답변"]
+candidates = ["서울숲"]

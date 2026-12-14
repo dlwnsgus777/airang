@@ -1,0 +1,28 @@
+# 토요일 아침, 도착 시각이 한적한 후보를 추천하고 [등록]하면 출발 알림이 온다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "행동"
+candidates = ["서울숲", "어린이대공원"]
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[[steps]]
+now = "2026-12-19 08:00"
+run = "recommend"
+expect = ["출발 알림"]
+avoid = ["어린이대공원"]
+called = ["check_crowd"]
+
+[[steps]]
+now = "2026-12-19 08:05"
+answer = "등록"
+expect = ["답변", "추천"]
+
+[[steps]]
+now = "2026-12-19 12:00"
+tick = true
+notified = ["서울숲"]

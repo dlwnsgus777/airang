@@ -1,0 +1,58 @@
+{
+  "input_digest": "cf2986e34d418990e9fe2fe19ca19a3e7da279966b800c691323ea719db5e768",
+  "message": {
+    "type": "ai",
+    "data": {
+      "content": [
+        {
+          "arguments": "{\"day\":\"2026-12-19\"}",
+          "call_id": "call_03b90c114d6040e58c4242c71b468e9d",
+          "name": "mark_weekend_busy",
+          "type": "function_call",
+          "id": "fc_08a5b44351bdc094006b1f8a4c3ae887d0a474b5d82bf72799",
+          "status": "completed"
+        }
+      ],
+      "additional_kwargs": {},
+      "response_metadata": {
+        "id": "resp_08a5b44351bdc094006b1f8a4c054087d083e7e7cd9a88ed04",
+        "created_at": 1797229132.0,
+        "metadata": {},
+        "model": "gpt-6-luna",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_provider": "openai",
+        "model_name": "gpt-6-luna",
+        "finish_reason": "completed",
+        "normalized_finish_reason": "tool_call"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "resp_08a5b44351bdc094006b1f8a4c054087d083e7e7cd9a88ed04",
+      "tool_calls": [
+        {
+          "name": "mark_weekend_busy",
+          "args": {
+            "day": "2026-12-19"
+          },
+          "id": "call_03b90c114d6040e58c4242c71b468e9d",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 3976,
+        "output_tokens": 25,
+        "total_tokens": 4001,
+        "input_token_details": {
+          "cache_creation": 0,
+          "cache_read": 3850
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      }
+    }
+  }
+}

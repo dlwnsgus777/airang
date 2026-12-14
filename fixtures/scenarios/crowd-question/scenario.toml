@@ -1,0 +1,16 @@
+# 부모가 그 자리에서 장소 혼잡도를 물으면 도착 시각 예측으로 답한다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "즉석 혼잡도 문의"
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[[steps]]
+now = "2026-12-19 09:00"
+message = "오늘 서울숲 가려는데 11시쯤 사람 많아요?"
+expect = ["답변", "출발 알림"]
+called = ["check_crowd"]
