@@ -167,14 +167,22 @@ class ChatSession:
             if chosen is None:
                 continue
             for question, answer in group.answers(chosen):
-                self._step(self._app.answer(question.approval_id, answer, self.now), later)
+                self._send_answer(question, answer, later)
         for it in rest:
             self._answer(it, later)
 
     def _answer(self, question: Question, later: bool) -> None:
         answer = self._ask(question, later)
         if answer is not None:
-            self._step(self._app.answer(question.approval_id, answer, self.now), later)
+            self._send_answer(question, answer, later)
+
+    def _send_answer(self, question: Question, answer: Answer, later: bool) -> None:
+        try:
+            result = self._app.answer(question.approval_id, answer, self.now)
+        except DomainError as error:
+            self._show(str(error))
+            return
+        self._step(result, later)
 
 
 def alert_line(alert: Alert) -> str:

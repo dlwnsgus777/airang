@@ -290,7 +290,7 @@ deps.store.save_reminder(Reminder.schedule(approval))
 
 #### 답이 도메인 규칙에 걸릴 때
 
-4. [ ] `[NEW]` `tests/test_chat.py` — `"questions에서 기한이 지난 질문에 답하면 그 이유를 보이고 남은 질문을 이어서 묻는다"`
+4. [x] `[NEW]` `tests/test_chat.py` — `"questions에서 기한이 지난 질문에 답하면 그 이유를 보이고 남은 질문을 이어서 묻는다"`
    - 출발 알림 질문의 출발 시각이 지났고 후보 질문 하나도 열려 있다 → `이미 지난 시각입니다.`가 보이고 후보 질문을 이어서 묻는다
 
 #### 출발 시각 형식
