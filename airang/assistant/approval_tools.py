@@ -29,6 +29,10 @@ def approval_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[Bas
         approval = deps.store.find_approved(ApprovalKind.DEPARTURE, normalize_place_name(place_name))
         if approval is None:
             return NOT_APPROVED
+        # 같은 승인으로 두 번 등록하지 않는다
+        if any(it.place_key == approval.target and it.departure_at == approval.expires_at
+               for it in deps.store.list_scheduled_reminders()):
+            return f"{place_name} 출발 알림은 이미 등록했습니다."
         deps.store.save_reminder(Reminder.schedule(approval))
         return f"{place_name} 출발 알림을 {approval.expires_at:%m-%d %H:%M}에 등록했습니다."
 
