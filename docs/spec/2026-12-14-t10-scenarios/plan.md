@@ -58,11 +58,11 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|-----|---------|-----|
-| 0 | `build_app()`에 `recorder` 인자 (Tidy First) | 4-0 통과, 동작 변경 없음 | todo |
-| 1 | 진행 줄 이름 | 4-1 통과, 4-0 통과 | todo |
-| 2 | 시나리오 읽기와 재생 | 4-2 통과, 4-0 통과 | todo |
-| 3 | 반복 실행과 결과 표 | 4-3 통과, 4-0 통과 | todo |
-| 4 | 장면 9개와 판단 다듬기 | 4-4 통과, 4-0 통과 | todo |
+| 0 | `build_app()`에 `recorder` 인자 (Tidy First) | 4-0 통과, 동작 변경 없음 | done |
+| 1 | 진행 줄 이름 | 4-1 통과, 4-0 통과 | done |
+| 2 | 시나리오 읽기와 재생 | 4-2 통과, 4-0 통과 | done |
+| 3 | 반복 실행과 결과 표 | 4-3 통과, 4-0 통과 | done |
+| 4 | 장면 9개와 판단 다듬기 | 4-4 통과, 4-0 통과 | done |
 
 ### Phase 0. `build_app()`에 `recorder` 인자 (Dec-14)
 
@@ -458,15 +458,15 @@ def _scenario(app, args, now: datetime) -> int:
 
 ### 4-0. 회귀
 
-1. [ ] `[REGRESSION]` `uv run pytest` 전체 — 기존 테스트 450개가 그대로 통과한다
-2. [ ] `[REGRESSION]` `tests/test_cli.py` — `"설정으로 만든 비서는 설정의 DB 파일에 저장한다"`
-3. [ ] `[REGRESSION]` `tests/test_recorder.py` — 재생 모드에서 저장 파일이 없으면 `ReplayMissingError`가 난다
+1. [x] `[REGRESSION]` `uv run pytest` 전체 — 기존 테스트 450개가 그대로 통과한다 (전체 509개 통과)
+2. [x] `[REGRESSION]` `tests/test_cli.py` — `"설정으로 만든 비서는 설정의 DB 파일에 저장한다"`
+3. [x] `[REGRESSION]` `tests/test_recorder.py` — 재생 모드에서 저장 파일이 없으면 `ReplayMissingError`가 난다
 
 ### 4-1. Phase 1 진행 줄 이름
 
 #### 진행 줄
 
-4. [ ] `[NEW]` `tests/test_chat.py` — `"일정 알림 도구를 부르면 진행 줄에 한국어 이름이 보인다"`
+4. [x] `[NEW]` `tests/test_chat.py` — `"일정 알림 도구를 부르면 진행 줄에 한국어 이름이 보인다"`
    - `schedule_alert` → `· 일정 알림 등록 중…`
    - `stop_alert` → `· 일정 알림 멈춤 중…`
 
@@ -474,30 +474,30 @@ def _scenario(app, args, now: datetime) -> int:
 
 #### 저장 응답 대체
 
-5. [ ] `[NEW]` `tests/test_recorder.py` — `"재생 모드에서 저장 파일이 없으면 같은 폴더의 기본 응답을 쓰고 기본 응답도 없으면 저장된 응답이 없다고 알린다"`
+5. [x] `[NEW]` `tests/test_recorder.py` — `"재생 모드에서 저장 파일이 없으면 같은 폴더의 기본 응답을 쓰고 기본 응답도 없으면 저장된 응답이 없다고 알린다"`
 
 #### 시나리오 파일 읽기
 
-6. [ ] `[NEW]` `tests/test_scenario.py` — `"시나리오 파일은 프로필, 시작 후보, 단계의 입력과 시각과 확인 항목으로 읽힌다"`
-7. [ ] `[NEW]` `tests/test_scenario.py` — `"단계 입력이 없거나 둘 이상이거나 없는 답이나 없는 예약 실행이면 시나리오 오류가 난다"`
+6. [x] `[NEW]` `tests/test_scenario.py` — `"시나리오 파일은 프로필, 시작 후보, 단계의 입력과 시각과 확인 항목으로 읽힌다"`
+7. [x] `[NEW]` `tests/test_scenario.py` — `"단계 입력이 없거나 둘 이상이거나 없는 답이나 없는 예약 실행이면 시나리오 오류가 난다"`
    - 입력 없음, `message`와 `run` 둘, `answer = "좋아요"`, `run = "weekly"` → 모두 `ScenarioError`
 
 #### 행동 종류
 
-8. [ ] `[NEW]` `tests/test_scenario.py` — `"행동 종류는 질문이 있으면 질문 종류, 없으면 판단 행동, 둘 다 없으면 멈춘 이유다"`
+8. [x] `[NEW]` `tests/test_scenario.py` — `"행동 종류는 질문이 있으면 질문 종류, 없으면 판단 행동, 둘 다 없으면 멈춘 이유다"`
 
 #### 재생
 
-9. [ ] `[NEW]` `tests/test_scenario.py` — `"재생하면 프로필과 시작 후보를 넣고 메시지, 답, 예약 실행, 알림 확인을 차례로 낸다"`
+9. [x] `[NEW]` `tests/test_scenario.py` — `"재생하면 프로필과 시작 후보를 넣고 메시지, 답, 예약 실행, 알림 확인을 차례로 낸다"`
    - 가짜 모델: 예약 추천에서 `schedule_departure`를 부르고, [등록] 뒤 답변 판단을 낸다
    - 시작 후보가 추천할 수 있는 후보로 들어 있다
    - `tick` 단계의 알림 이름에 추천 장소가 있다
    - 단계마다 모델 호출 수와 입력·출력 토큰이 모델 메시지의 사용량 합이다
-10. [ ] `[NEW]` `tests/test_scenario.py` — `"답 단계는 place에 맞는 질문에만 답하고 맞는 질문이 없으면 그 단계가 오류로 실패하고 회차가 멈춘다"`
+10. [x] `[NEW]` `tests/test_scenario.py` — `"답 단계는 place에 맞는 질문에만 답하고 맞는 질문이 없으면 그 단계가 오류로 실패하고 회차가 멈춘다"`
 
 #### 확인 항목
 
-11. [ ] `[NEW]` `tests/test_scenario.py` — `"단계에 적힌 확인 항목이 어긋나면 항목마다 실패 이유를 남기고 맞으면 실패가 없다"`
+11. [x] `[NEW]` `tests/test_scenario.py` — `"단계에 적힌 확인 항목이 어긋나면 항목마다 실패 이유를 남기고 맞으면 실패가 없다"`
     - `expect`: 나온 행동 종류가 목록 안이면 통과. 목록 밖이 하나라도 있거나 비어 있으면 실패
     - `avoid`: 질문 장소 `서울 숲`과 `avoid = ["서울숲"]` → 실패. `어린이대공원`만 나오면 통과
     - `called`, `not_called`: 부른 도구 이름으로 판단
@@ -508,27 +508,27 @@ def _scenario(app, args, now: datetime) -> int:
 
 #### 반복 실행
 
-12. [ ] `[NEW]` `tests/test_scenario.py` — `"반복 실행은 프로필마다 회차마다 새 폴더에서 처음 상태로 돈다"`
+12. [x] `[NEW]` `tests/test_scenario.py` — `"반복 실행은 프로필마다 회차마다 새 폴더에서 처음 상태로 돈다"`
     - 프로필 2개 × 2회 → 결과 4개. 회차 폴더 4개가 서로 다르다
     - 앞 회차에서 저장한 기억이 다음 회차의 비서에 보이지 않는다
-13. [ ] `[NEW]` `tests/test_scenario.py` — `"모델 기록 폴더는 재생이면 시나리오 폴더, 실제면 회차 폴더, 기록하는 1회차면 비운 시나리오 폴더다"`
+13. [x] `[NEW]` `tests/test_scenario.py` — `"모델 기록 폴더는 재생이면 시나리오 폴더, 실제면 회차 폴더, 기록하는 1회차면 비운 시나리오 폴더다"`
 
 #### 결과 표
 
-14. [ ] `[NEW]` `tests/test_scenario.py` — `"결과 표는 시나리오와 프로필마다 통과율, 모델 호출, 토큰, 비용, 추천 장소를 보이고 실패 이유를 회차와 단계로 적는다"`
+14. [x] `[NEW]` `tests/test_scenario.py` — `"결과 표는 시나리오와 프로필마다 통과율, 모델 호출, 토큰, 비용, 추천 장소를 보이고 실패 이유를 회차와 단계로 적는다"`
     - 5회 중 4회 통과 → `4/5 (80%)`
     - `gpt-6-luna` 입력 1,000,000토큰, 출력 100,000토큰 → `$0.150`
     - 가격 표에 없는 모델 → 비용 `-`
 
 #### cli `scenario`
 
-15. [ ] `[NEW]` `tests/test_cli.py` — `"scenario 명령은 시나리오를 돌려 결과 표를 출력하고 모두 통과하면 0, 실패가 있으면 1로 끝난다"`
-16. [ ] `[NEW]` `tests/test_cli.py` — `"record를 real 없이 주면 시나리오를 돌리지 않고 이유를 출력하고 1로 끝난다"`
+15. [x] `[NEW]` `tests/test_cli.py` — `"scenario 명령은 시나리오를 돌려 결과 표를 출력하고 모두 통과하면 0, 실패가 있으면 1로 끝난다"`
+16. [x] `[NEW]` `tests/test_cli.py` — `"record를 real 없이 주면 시나리오를 돌리지 않고 이유를 출력하고 1로 끝난다"`
 
 ### 4-4. Phase 4 장면 9개와 판단 다듬기
 
-17. [ ] `[NEW]` `tests/test_scenarios.py` — `"저장한 시나리오는 키 없이 재생하면 모두 정답 라벨대로 나온다"` — `fixtures/scenarios/*/scenario.toml`마다 한 경우
-18. [ ] `docs/scenario-report.md`에 장면 9개의 실제 모드 통과율·비용 표와 개인화 비교가 있다
+17. [x] `[NEW]` `tests/test_scenarios.py` — `"저장한 시나리오는 키 없이 재생하면 모두 정답 라벨대로 나온다"` — `fixtures/scenarios/*/scenario.toml`마다 한 경우
+18. [x] `docs/scenario-report.md`에 장면 9개의 실제 모드 통과율·비용 표와 개인화 비교가 있다
 
 ### 수동 확인
 
@@ -536,13 +536,13 @@ def _scenario(app, args, now: datetime) -> int:
 
 #### 재생
 
-- [ ] `.env` 없이 `uv run python -m airang.cli scenario fixtures/scenarios/*/scenario.toml`을 실행하면 장면 9개가 모두 통과한 표가 나오고 종료 코드가 0이다.
-- [ ] 실행 뒤 `runs/scenarios/<시각>/`에 장면별 실행 기록이 있다.
+- [x] `.env` 없이 `uv run python -m airang.cli scenario fixtures/scenarios/*/scenario.toml`을 실행하면 장면 9개가 모두 통과한 표가 나오고 종료 코드가 0이다.
+- [x] 실행 뒤 `runs/scenarios/<시각>/`에 장면별 실행 기록이 있다.
 
 #### 실제 모드
 
-- [ ] `--real 1`로 실행하면 표에 모델 호출, 토큰, 비용이 0이 아닌 값으로 나온다.
-- [ ] `schedule-alert` 장면의 [등록] 실행 기록에서 비서 답이 질문 문장을 되풀이하지 않고 등록 결과를 알린다.
+- [x] `--real 1`로 실행하면 표에 모델 호출, 토큰, 비용이 0이 아닌 값으로 나온다.
+- [x] `schedule-alert` 장면의 [등록] 실행 기록에서 비서 답이 질문 문장을 되풀이하지 않고 등록 결과를 알린다.
 
 #### chat 진행 줄
 
