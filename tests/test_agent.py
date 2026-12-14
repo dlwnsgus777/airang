@@ -11,6 +11,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from airang.assistant.agent import build_model, run_agent
 from airang.assistant.judgement import Action
 from airang.assistant.model import RecordedChatModel
+from airang.assistant.prompt import SYSTEM_PROMPT
 from airang.assistant.tools import AssistantDeps
 from airang.config import Settings
 from airang.domain import (KST, ApprovalRequest, Child, FamilyProfile, Schedule, SentRecommendation,
@@ -244,3 +245,14 @@ def test_실제_모델은_실패한_호출을_한_번만_다시_시도해_한도
     model = build_model(settings, "real", tmp_path / "llm")
 
     assert model.inner.max_retries == 2
+
+
+def test_시스템_프롬프트는_일정_알림을_묻는_도구와_멈추는_도구를_안내한다():
+    # arrange
+    expected = ("schedule_alert", "stop_alert", "due_date", "alert_at", "weekly")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []

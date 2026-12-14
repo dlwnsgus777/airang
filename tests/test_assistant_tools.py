@@ -17,7 +17,7 @@ from airang.assistant.tools import (
     build_tools,
 )
 from airang.config import Settings
-from airang.domain import KST, ApprovalRequest, CandidateStatus, Child, FamilyProfile, Schedule
+from airang.domain import KST, Alert, ApprovalRequest, CandidateStatus, Child, FamilyProfile, Schedule
 from airang.store import Store
 from airang.tools.crowd import load_places
 from airang.tools.recorder import Recorder
@@ -265,10 +265,140 @@ def test_다녀온_곳_도구는_후보가_없으면_출처_부모로_후보를_
     assert [it.name for it in store.list_askable(datetime(2027, 1, 11, 0, 0, tzinfo=KST))] == ["서울숲"]
 
 
+def _alert_args(due_date):
+    return {"text": "체육복", "due_date": due_date, "weekly": False, "message": "체육복 챙기라고 알려 드릴까요?"}
+
+
+def _alert_question(store, due_date, notify_at, approve):
+    approval = ApprovalRequest.for_alert("체육복", due_date, notify_at, NOW)
+    if approve:
+        approval.approve(NOW)
+    store.save_approval(approval)
+
+
+def test_일정_알림_도구는_승인_질문_대상이다(tmp_path):
+    # arrange
+    tools, _, _ = _tools(tmp_path)
+
+    # act
+    names = set(tools)
+
+    # assert
+    assert "schedule_alert" in APPROVAL_TOOLS
+    assert "schedule_alert" in names
+
+
+def test_일정_알림_도구는_승인이_없으면_승인되지_않음을_돌려주고_등록하지_않는다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _alert_question(store, date(2026, 12, 22), datetime(2026, 12, 21, 20, 0, tzinfo=KST), approve=False)
+
+    # act
+    result = tools["schedule_alert"].invoke(_alert_args("2026-12-22"))
+
+    # assert
+    assert result == NOT_APPROVED
+    assert store.list_scheduled_alerts() == []
+
+
+def test_일정_알림_도구는_같은_승인으로_두_번_부르면_한_번만_등록하고_이미_등록했다고_알린다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _alert_question(store, date(2026, 12, 22), datetime(2026, 12, 21, 20, 0, tzinfo=KST), approve=True)
+    tools["schedule_alert"].invoke(_alert_args("2026-12-22"))
+
+    # act
+    result = tools["schedule_alert"].invoke(_alert_args("2026-12-22"))
+
+    # assert
+    assert "이미 등록했습니다" in result
+    assert len(store.list_scheduled_alerts()) == 1
+
+
+def test_같은_내용이라도_보내는_날짜가_다른_일정_알림은_각자의_승인_시각으로_등록된다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _alert_question(store, date(2026, 12, 22), datetime(2026, 12, 21, 20, 0, tzinfo=KST), approve=True)
+    _alert_question(store, date(2026, 12, 29), datetime(2026, 12, 28, 20, 0, tzinfo=KST), approve=True)
+
+    # act
+    tools["schedule_alert"].invoke(_alert_args("2026-12-22"))
+    tools["schedule_alert"].invoke(_alert_args("2026-12-29"))
+
+    # assert
+    alerts = store.list_scheduled_alerts()
+    assert [(it.due_date, it.notify_at) for it in alerts] == [
+        (date(2026, 12, 22), datetime(2026, 12, 21, 20, 0, tzinfo=KST)),
+        (date(2026, 12, 29), datetime(2026, 12, 28, 20, 0, tzinfo=KST)),
+    ]
+
+
+def _scheduled_alert(store, text):
+    due_date = date(2026, 12, 22)
+    approval = ApprovalRequest.for_alert(text, due_date, datetime(2026, 12, 21, 20, 0, tzinfo=KST), NOW)
+    approval.approve(NOW)
+    store.save_approval(approval)
+    store.save_alert(Alert.schedule(approval, text, due_date, weekly=False))
+
+
+def test_알림_멈추기는_띄어쓰기가_달라도_이름이_겹치는_예약_알림이_하나면_승인_없이_멈춘다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _scheduled_alert(store, "낮잠 이불")
+
+    # act
+    result = tools["stop_alert"].invoke({"text": "낮잠이불"})
+
+    # assert
+    assert result == "낮잠 이불 알림을 멈췄습니다."
+    assert store.list_scheduled_alerts() == []
+
+
+def test_알림_멈추기는_이름이_겹치는_예약_알림이_없으면_맞는_알림이_없다고_알리고_아무것도_멈추지_않는다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _scheduled_alert(store, "낮잠 이불")
+
+    # act
+    result = tools["stop_alert"].invoke({"text": "체육복"})
+
+    # assert
+    assert result == "등록된 알림 중 맞는 것이 없습니다."
+    assert [it.text for it in store.list_scheduled_alerts()] == ["낮잠 이불"]
+
+
+def test_알림_멈추기는_이름이_겹치는_예약_알림이_둘_이상이면_멈추지_않고_겹치는_이름을_모두_돌려준다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _scheduled_alert(store, "체육복")
+    _scheduled_alert(store, "체육복 가방")
+
+    # act
+    result = tools["stop_alert"].invoke({"text": "체육복"})
+
+    # assert
+    assert "체육복 가방" in result
+    assert "체육복" in result.replace("체육복 가방", "")
+    assert sorted(it.text for it in store.list_scheduled_alerts()) == ["체육복", "체육복 가방"]
+
+
+def test_알림_멈추기_도구는_승인_질문_대상이_아니다(tmp_path):
+    # arrange
+    tools, _, _ = _tools(tmp_path)
+
+    # act
+    names = set(tools)
+
+    # assert
+    assert "stop_alert" in names
+    assert "stop_alert" not in APPROVAL_TOOLS
+
+
 @pytest.mark.parametrize("tool_name, args", [
     ("mark_weekend_busy", {"day": "12월 12일"}),
     ("mark_visited", {"place_name": "서울숲", "day": "12월 12일"}),
-], ids=["바쁜 주말", "다녀온 곳"])
+    ("schedule_alert", {"text": "체육복", "due_date": "12월 22일", "weekly": False, "message": "체육복 챙길까요?"}),
+], ids=["바쁜 주말", "다녀온 곳", "일정 알림"])
 def test_날짜_형식이_틀리면_날짜_도구는_형식_오류를_돌려주고_아무것도_저장하지_않는다(tmp_path, tool_name, args):
     tools, store, _ = _tools(tmp_path)
 
@@ -277,6 +407,7 @@ def test_날짜_형식이_틀리면_날짜_도구는_형식_오류를_돌려주�
     assert result == DATE_FORMAT_ERROR
     assert store.busy_weekends() == set()
     assert store.get_candidate("서울숲") is None
+    assert store.list_scheduled_alerts() == []
 
 
 def test_혼잡도_기록은_대화_기록의_check_crowd_결과에서_다시_만들고_형식_오류_문장은_건너뛴다(tmp_path):

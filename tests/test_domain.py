@@ -5,6 +5,8 @@ import pytest
 from airang.domain import (
     KST,
     Age,
+    Alert,
+    AlertStatus,
     Answer,
     ApprovalClosedError,
     ApprovalExpiredError,
@@ -21,6 +23,8 @@ from airang.domain import (
     Reminder,
     Schedule,
     SentRecommendation,
+    alert_key,
+    alert_time,
     check_scheduled_run,
     check_weekend_recommendation,
     normalize_place_name,
@@ -478,24 +482,26 @@ def test_같은_주말에_같은_장소와_시각의_추천을_이미_보냈으�
 
 
 @pytest.mark.parametrize(
-    ("answer", "candidate_fits", "departure_fits"),
+    ("answer", "candidate_fits", "departure_fits", "alert_fits"),
     [
-        (Answer.ADD, True, False),
-        (Answer.REGISTER, False, True),
-        (Answer.PASS, True, True),
-        (Answer.NEVER, True, True),
+        (Answer.ADD, True, False, False),
+        (Answer.REGISTER, False, True, True),
+        (Answer.PASS, True, True, True),
+        (Answer.NEVER, True, True, False),
     ],
 )
-def test_추가는_후보_질문에만_등록은_출발_알림_질문에만_맞고_거절_버튼_두_개는_둘_다에_맞는다(
-    answer, candidate_fits, departure_fits
+def test_추가는_후보_질문에만_등록은_출발_알림과_일정_알림_질문에_맞고_이번엔_패스는_모든_질문에_다시_보지_않기는_일정_알림을_뺀_질문에_맞는다(
+    answer, candidate_fits, departure_fits, alert_fits
 ):
     # act
     fits_candidate = answer.fits(ApprovalKind.CANDIDATE_ADD)
     fits_departure = answer.fits(ApprovalKind.DEPARTURE)
+    fits_alert = answer.fits(ApprovalKind.SCHEDULE_ALERT)
 
     # assert
     assert fits_candidate is candidate_fits
     assert fits_departure is departure_fits
+    assert fits_alert is alert_fits
 
 
 @pytest.mark.parametrize(
@@ -587,3 +593,193 @@ def test_다시_보지_않기_장소는_다녀온_뒤_30일이_지나도_추천�
 
     # assert
     assert result is False
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (datetime(2026, 12, 21, 19, 59, tzinfo=KST), datetime(2026, 12, 21, 20, 0, tzinfo=KST)),
+        (datetime(2026, 12, 21, 20, 0, tzinfo=KST), datetime(2026, 12, 22, 7, 30, tzinfo=KST)),
+        (datetime(2026, 12, 22, 7, 29, tzinfo=KST), datetime(2026, 12, 22, 7, 30, tzinfo=KST)),
+        (datetime(2026, 12, 22, 7, 30, tzinfo=KST), None),
+    ],
+    ids=[
+        "전날 19시 59분이면 전날 20시",
+        "전날 20시면 당일 7시 30분",
+        "당일 7시 29분이면 당일 7시 30분",
+        "당일 7시 30분이면 등록하지 않음",
+    ],
+)
+def test_부모가_시각을_말하지_않은_한_번_알림은_전날_20시_지났으면_당일_7시_30분에_오고_둘_다_지났으면_등록하지_않는다(now, expected):
+    # arrange
+    due_date = date(2026, 12, 22)
+
+    # act
+    notify_at = alert_time(due_date, weekly=False, alert_at=None, now=now)
+
+    # assert
+    assert notify_at == expected
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (datetime(2026, 12, 17, 19, 59, tzinfo=KST), datetime(2026, 12, 17, 20, 0, tzinfo=KST)),
+        (datetime(2026, 12, 17, 20, 0, tzinfo=KST), datetime(2026, 12, 24, 20, 0, tzinfo=KST)),
+    ],
+    ids=["전날 19시 59분이면 이번 주 전날 20시", "전날 20시면 다음 주 전날 20시"],
+)
+def test_매주_알림은_전날_20시에_오고_이번_주_전날_20시가_지났으면_다음_주_전날_20시부터_시작한다(now, expected):
+    # arrange
+    due_date = date(2026, 12, 18)
+
+    # act
+    notify_at = alert_time(due_date, weekly=True, alert_at=None, now=now)
+
+    # assert
+    assert notify_at == expected
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (datetime(2026, 12, 22, 6, 59, tzinfo=KST), datetime(2026, 12, 22, 7, 0, tzinfo=KST)),
+        (datetime(2026, 12, 22, 7, 0, tzinfo=KST), None),
+    ],
+    ids=["말한 시각 1분 전이면 그 시각", "말한 시각이 되면 등록하지 않음"],
+)
+def test_부모가_말한_알림_시각이_지나지_않았으면_그_시각을_쓰고_지났으면_등록하지_않는다(now, expected):
+    # arrange
+    due_date = date(2026, 12, 22)
+    alert_at = datetime(2026, 12, 22, 7, 0, tzinfo=KST)
+
+    # act
+    notify_at = alert_time(due_date, weekly=False, alert_at=alert_at, now=now)
+
+    # assert
+    assert notify_at == expected
+
+
+ALERT_NOTIFY_AT = datetime(2026, 12, 21, 20, 0, tzinfo=KST)
+
+
+def make_alert_approval(text="낮잠 이불", due_date=date(2026, 12, 22)):
+    return ApprovalRequest.for_alert(
+        text, due_date, notify_at=ALERT_NOTIFY_AT, now=datetime(2026, 12, 14, 10, 0, tzinfo=KST)
+    )
+
+
+@pytest.mark.parametrize(
+    ("approved", "due_date"),
+    [
+        (False, date(2026, 12, 22)),
+        (True, date(2026, 12, 23)),
+    ],
+    ids=["대기 중인 요청으로는 등록할 수 없다", "보내는 날짜가 다른 승인으로는 등록할 수 없다"],
+)
+def test_일정_알림은_같은_내용과_같은_보내는_날짜로_승인된_요청이_없으면_등록되지_않는다(approved, due_date):
+    # arrange
+    approval = make_alert_approval()
+    if approved:
+        approval.approve(datetime(2026, 12, 14, 10, 5, tzinfo=KST))
+
+    # act / assert
+    with pytest.raises(NotApprovedError):
+        Alert.schedule(approval, "낮잠 이불", due_date, weekly=False)
+
+
+def test_일정_알림은_같은_내용과_같은_보내는_날짜로_승인된_요청이_있으면_등록되고_알림_시각은_승인_만료_시각이다():
+    # arrange
+    approval = make_alert_approval()
+    approval.approve(datetime(2026, 12, 14, 10, 5, tzinfo=KST))
+    approval.id = 7
+
+    # act
+    alert = Alert.schedule(approval, "낮잠 이불", date(2026, 12, 22), weekly=False)
+
+    # assert
+    assert alert.notify_at == approval.expires_at
+    assert alert.approval_id == approval.id
+
+
+def test_일정_알림_질문은_알림_시각_전에는_답할_수_있다():
+    # arrange
+    approval = make_alert_approval()
+
+    # act
+    approval.approve(datetime(2026, 12, 21, 19, 59, tzinfo=KST))
+
+    # assert
+    assert approval.status == ApprovalStatus.APPROVED
+
+
+def test_일정_알림_질문은_알림_시각부터는_지난_요청이다():
+    # arrange
+    approval = make_alert_approval()
+
+    # act / assert
+    with pytest.raises(ApprovalExpiredError):
+        approval.approve(datetime(2026, 12, 21, 20, 0, tzinfo=KST))
+
+
+@pytest.mark.parametrize(
+    ("date_a", "date_b", "same"),
+    [
+        (date(2026, 12, 22), date(2026, 12, 22), True),
+        (date(2026, 12, 22), date(2026, 12, 23), False),
+    ],
+    ids=["공백만 다르고 같은 날짜면 같은 키", "보내는 날짜가 다르면 다른 키"],
+)
+def test_공백만_다른_내용은_같은_알림_키이고_보내는_날짜가_다르면_다른_키다(date_a, date_b, same):
+    # act
+    key_a = alert_key("낮잠 이불", date_a)
+    key_b = alert_key("낮잠이불", date_b)
+
+    # assert
+    assert (key_a == key_b) is same
+
+
+def make_alert(weekly, notify_at=datetime(2026, 12, 17, 20, 0, tzinfo=KST)):
+    return Alert(text="낮잠 이불", due_date=notify_at.date(), notify_at=notify_at, weekly=weekly, approval_id=1)
+
+
+def test_한_번_알림은_보내면_끝난다():
+    # arrange
+    alert = make_alert(weekly=False, notify_at=datetime(2026, 12, 21, 20, 0, tzinfo=KST))
+
+    # act
+    alert.fire(datetime(2026, 12, 21, 20, 0, tzinfo=KST))
+
+    # assert
+    assert alert.status == AlertStatus.SENT
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (datetime(2026, 12, 17, 20, 0, tzinfo=KST), datetime(2026, 12, 24, 20, 0, tzinfo=KST)),
+        (datetime(2026, 12, 31, 21, 0, tzinfo=KST), datetime(2027, 1, 7, 20, 0, tzinfo=KST)),
+    ],
+    ids=["제때 보내면 다음 주 같은 시각", "여러 주를 놓쳤으면 지금 뒤의 가장 가까운 주"],
+)
+def test_매주_알림은_보내면_지금_뒤의_가장_가까운_같은_요일_같은_시각으로_넘어간다(now, expected):
+    # arrange
+    alert = make_alert(weekly=True)
+
+    # act
+    alert.fire(now)
+
+    # assert
+    assert alert.notify_at == expected
+    assert alert.status == AlertStatus.SCHEDULED
+
+
+def test_멈춘_알림은_멈춤이_된다():
+    # arrange
+    alert = make_alert(weekly=True)
+
+    # act
+    alert.stop()
+
+    # assert
+    assert alert.status == AlertStatus.STOPPED

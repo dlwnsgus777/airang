@@ -15,7 +15,7 @@ from airang.assistant.agent import WEEKDAYS
 from airang.assistant.runner import Assistant, Question, StepResult
 from airang.assistant.tools import TIME_FORMAT_ERROR, parse_arrival
 from airang.config import Settings
-from airang.domain import KST, Answer, Child, DomainError, FamilyProfile, QuestionsPendingError
+from airang.domain import KST, Alert, Answer, Child, DomainError, FamilyProfile, QuestionsPendingError
 from airang.tools.blog import blog_lines
 
 TOOL_LABELS = {
@@ -116,10 +116,13 @@ class ChatSession:
 
     def _tick(self) -> None:
         reminders = self._app.due_reminders(self.now)
-        if not reminders:
-            self._show("보낼 출발 알림이 없습니다.")
+        alerts = self._app.due_alerts(self.now)
+        if not reminders and not alerts:
+            self._show("보낼 알림이 없습니다.")
         for it in reminders:
             self._show(f"[출발 알림] {it.place_key} — {it.departure_at:%m-%d %H:%M} 출발")
+        for it in alerts:
+            self._show(alert_line(it))
 
     def _say(self, line: str) -> None:
         try:
@@ -169,6 +172,10 @@ def ask_profile(text: Callable[[str], str], yes_no: Callable[[str], bool],
         show(REGION_ERROR)
     has_car = yes_no("차가 있나요?")
     return FamilyProfile(chat_id=0, children=children, region=region, has_car=has_car)
+
+
+def alert_line(alert: Alert) -> str:
+    return f"[일정 알림] {alert.text} — {alert.notify_at:%m-%d %H:%M}" + (" (매주)" if alert.weekly else "")
 
 
 def question_card(question: Question) -> str:
