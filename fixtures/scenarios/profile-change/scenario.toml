@@ -1,0 +1,16 @@
+# 이사했다고 말하면 승인 없이 가족 프로필의 사는 곳을 바꾼다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "프로필 바꾸기"
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[[steps]]
+now = "2026-12-16 21:00"
+message = "저희 인천 연수구로 이사했어요."
+expect = ["답변"]
+called = ["update_profile"]

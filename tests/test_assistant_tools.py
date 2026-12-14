@@ -265,6 +265,57 @@ def test_다녀온_곳_도구는_후보가_없으면_출처_부모로_후보를_
     assert [it.name for it in store.list_askable(datetime(2027, 1, 11, 0, 0, tzinfo=KST))] == ["서울숲"]
 
 
+@pytest.mark.parametrize("before", ["후보", "처음 듣는 장소", "이미 다시 보지 않기"])
+def test_부모가_다시_보지_않겠다고_한_장소는_승인_없이_다시_보지_않기가_되고_기억에_남는다(tmp_path, before):
+    tools, store, _ = _tools(tmp_path)
+    if before == "후보":
+        _added(store, "서울숲")
+    elif before == "이미 다시 보지 않기":
+        _added(store, "서울숲", lambda it: it.never_again())
+
+    result = tools["mark_never_again"].invoke({"place_name": "서울숲"})
+
+    assert result == "서울숲은 다시 묻거나 추천하지 않습니다."
+    assert store.get_candidate("서울숲").status == CandidateStatus.NEVER
+    assert store.list_recommendable(NOW) == []
+    assert "서울숲은 다시 보지 않기" in store.list_memories()
+
+
+def test_혼잡도_지점_목록은_조회할_수_있는_지점_이름을_모두_돌려준다(tmp_path):
+    tools, _, _ = _tools(tmp_path)
+
+    names = tools["list_crowd_places"].invoke({}).split(", ")
+
+    assert names == [it.name for it in load_places()]
+    assert len(names) == 121
+    assert {"성수카페거리", "서울숲공원"} <= set(names)
+
+
+@pytest.mark.parametrize(("args", "region", "has_car", "result"), [
+    ({"region": "인천 연수구"}, "인천 연수구", True, "사는 곳을 인천 연수구로 바꿨습니다."),
+    ({"has_car": False}, "성남시 분당구", False, "차 없음으로 바꿨습니다."),
+    ({}, "성남시 분당구", True, "바꿀 항목이 없습니다."),
+], ids=["사는 곳만", "차 여부만", "아무 항목도 없음"])
+def test_프로필_바꾸기는_넘긴_항목만_승인_없이_바꾸고_바뀐_항목을_알린다(tmp_path, args, region, has_car, result):
+    tools, store, _ = _tools(tmp_path)
+    store.save_profile(PROFILE)
+
+    answer = tools["update_profile"].invoke(args)
+
+    profile = store.get_profile()
+    assert answer == result
+    assert (profile.region, profile.has_car, profile.children) == (region, has_car, PROFILE.children)
+
+
+def test_프로필이_없으면_프로필_바꾸기는_프로필_없음을_돌려주고_저장하지_않는다(tmp_path):
+    tools, store, _ = _tools(tmp_path)
+
+    answer = tools["update_profile"].invoke({"region": "인천 연수구"})
+
+    assert answer == "프로필 없음"
+    assert store.get_profile() is None
+
+
 def _alert_args(due_date):
     return {"text": "체육복", "due_date": due_date, "weekly": False, "message": "체육복 챙기라고 알려 드릴까요?"}
 

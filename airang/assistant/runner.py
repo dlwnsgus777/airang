@@ -14,7 +14,7 @@ from airang.assistant.judgement import Action, Correction, Judgement, review_jud
 from airang.assistant.runlog import write_run
 from airang.assistant.tools import AssistantDeps, ToolLog, parse_arrival
 from airang.tools.blog import BlogResult
-from airang.tools.crowd import CrowdResult
+from airang.tools.crowd import CrowdResult, Place
 from airang.tools.weather import WeatherResult, WeatherStatus
 from airang.domain import (Answer, ApprovalExpiredError, ApprovalKind, ApprovalRequest, CandidateStatus, FamilyProfile, Reminder,
                            Alert, alert_key, alert_time,
@@ -167,6 +167,9 @@ class Assistant:
 
     def save_profile(self, profile: FamilyProfile) -> None:
         self._deps.store.save_profile(profile)
+
+    def crowd_places(self) -> tuple[Place, ...]:
+        return self._deps.places
 
     def save_schedule(self, schedule: Schedule) -> None:
         self._deps.store.save_schedule(schedule)

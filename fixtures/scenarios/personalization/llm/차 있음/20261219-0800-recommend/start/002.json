@@ -1,53 +1,53 @@
 {
-  "input_digest": "0ac4cd9d5c6d1e7e07a3116261cb47bbacd16b52fcc885480777c7b02d461a7c",
+  "input_digest": "3ee2b7dec2abc5370030e079dd07459e407e9b674429f9577353e9cc42e456aa",
   "message": {
     "type": "ai",
     "data": {
       "content": [
         {
-          "id": "rs_08395233f73130fe006b1f8a3d601c87d0a82f8b0217885263",
+          "id": "rs_0179a15e70b264a7006b1f9faba86c87d0af9885f007b0f404",
           "summary": [],
           "type": "reasoning",
           "content": [],
-          "encrypted_content": "gAAAAABrH4o_3Kct_9BiJf7aZ8FvdUVXodAVRspbxEM5fvJ9BinsxlGCjYVnTb1qaCnPVqRfD2HGnB65Z8ToBRTwiaUFEQGgOja1WEDXD6o5b1mZczLDVjadjXTYlpz1uKPDD6Ai7zHPuuCXdj0IVVt41HK1vkQ315FojL9YJ-slIW4pr5SsHC6xtHQN98jvHCXb5cQAB6_Dm2rz_RiInODSXIT70ABzz8nybzTjqbEh0X-0pg7SDaiHhJCrHt04IFItGWJ5IWOow22U6p65v15kqBG6kI2tngFwP-7yjsZ0ph7jYnEDXYl4xtmgPdlpakuJmawZn5_TMhTYxIb1SeULkeKGVRojCZFMb8taP-vTFF65N6PkLQTNUld6bbLTh2EyvJTkEvegPwUJT5AZ39JIqzuSxRCYU9K-9Nw1IKmcY8IuD3Nq7r9emOEk3QJJSLwnsxFgpaPX-Nh9nEdm8fq9pAKt97yvKfDT6ybdCK3HmoZwZAIUkZCupCTrwEWw9AnjIh3p-gSszF2SOXmY7mrCKh1qNm4ISq3ZL1hwYPjWRm-0srXUEYkeM9yTMnNoTSsRpVV8gwSwXdwoNod6K3blDcQOHoGl37qSwwuML2EbwPoZHELhR5Upvx6hogrhu9OdZE3GfguRLW0o_GD9bBcuAYZxAsyfVIPkwmUDbmpGiggyTDIc7XBOpc8wGZ8mJ20Tvj-uv4mbJIXe4L0xNb1050maPYgJ5f7jn4IrY6rYC36dajF9jDXaE905zpSP0nhlxx8btwh6mnPTtL3ybuBIujTHCnBe1pJiZBR7eSWr4N19OON8UdC1gMIjFGSE5jW6X8plpH2Fm1YV_ix1kD2_sm7tfeX9buukx5FtxMAZ-CRCoq8rmjE695cYM_Q9oltbesZf8nch7-kIFVxszn8E3vFbshb9IgiwcfVWNvmjWYJzYSbrJ48AGeWN9w9s1-BkX0aFEjR4jQRhZuEPxIJ2AORdm4UO9M_mJdm4GiI0g9wj4zyGMjBMsVa_PBrMb4AMge5T-9deo5LEUtcsGb9rIkmHrTAOdPRmS3VMTOYhi3t3ZCpsp5r4yMTdOI_ZFMQWE6g2z3cjPrgc1j2cdpo23ncHPhCnyHmX3wHdnPiOx_6ZwqngXYlgAz3embTL_1d4SZOb7bZHNouenWoSUia6tPmON-AfxDbTDIuGpBMhEsq-XL5ne7PhIzVxPmkV3fuRKT_sCNKS6gLdfnwm6Zidp4aBCjtWqIZB0ey1kEWoFSqZlFXKbhbhxebEjNu-Jt-TLUXbbdcRMXO_n442vmRRwKALUNoiZtPPCSW_xDzBU4dsUdg99roAYiRvZoXesYTUwKwP2JuvsMeTXhUvQSpfH5nKPC9Gm8aTtU9Kc76NKgz0w1Szfr6u-HC98R32jbjmJVvlxlEuRIcYB_sjFNboC1NddU1ib9af72waEoK_V_WdOC6yuFbIrWJJBKGQASznNu1tEbsWZ0UUcm8s-2ZRKbzv522siNQWx73vfUEb76nJoNQdVyb-4AyL3ATj3KJwgJT9Ugyd8qPhZOLE8MIwV38aHd0wZ-x5uhi98-dRGoFKOxVRHh819WXQjs1UtFy4llBDFTtU2etO2C_clrcQN4kmhPAfLgIUU_6KcxbET5JjF6uydwrxKyLtTYNsbzgD5RY4ZOr4lRBuLSMiH_3joME6wV-EU63LWJWP2MxR44E6MTYUtSRETHSsXwXAWrcaxYmdckAWgj8UuFjsFYj82Ty6LLIFG4rDxAZtTL-u8VeEwGpWTWAEuFLC1e6NfhpmZDzcPbf_Vs5UBdr2Gfn0zkgz_-nR-LmhqKs1TOvBypGdJQuAcyhvyHYTFaUbl60CQcDkr6SUK7EsZeagjZmjYGCb3I-if7ETo3dRdi1lQm5fckSvmT6wws43zFHAZ61-RuI-Bn06vaC_oPfNr-U7ikfYq1pVVkkJGhwcVtt4f1C4VrF-D-_MyYTPyPO37aHS7deKPa9963hep2ykcho4--dNXkldtu9ijWvKRl516rBM7ORyLtSnnudWIHllsuRQgb4yxhuUngu-iITQk2YyZ8-VxByfuufTgXNfBWHaTjIrd5zavrfdsNhRSKfuCMQ2UCLkef9QNX1hIM3wOi2Z9GAN3xKMkUlnCe8PsngJZfChTy0ykpaIW_b5D4GCVIuyaSGeHm6dYNN-tCb5tnQhgJ5nw6vMmrqqoa6pw1kWm-dnpPJal_S7Gh3Ftkb91TCpPjVYmEzu71Fy7QowTepDY4_s_PfbcvXYpCLs2Nmt5QhWELAGU-qGp0bmHnEL0ONIHRHvmjPsoGVIxtPEmfvOvGb23db64KGgSjscR5voy2Nldnmnmt8uluuSK_bYutzYZeIQoFChhDSj-EyPXg_xA6NXrz4iE8wIeGCapYF_zfJx5L1CmfVkg8hXMBBVPRvPFVH61h_BQ6kRgUD8WtqKEtmd69zO8LiPQy9-RswxsxH_x8BYozyAU9eQnWvC7VtVS2t5_RgHLdZcaC9zu19kNWkQU5KXft3m_vcxm0wQdcov8KnwaiBBdlr7nfg38A3lA6ZGoW6r77_ThNRry3aG-9V3bqn4JaMUXUFQIM82Tq4l4S4L0Ltm7iPAt6Ar5tJATos2iauX-_uMWnrqcu5BzHzhsE_XgZtWFf1ub-7nHWNu3OWdsMS2dQnfFYkpBeyiD22zjmKi64q2PdcePp5S4yMrKOIDSD9X815WHKzkmfR7E68Grtgzm6XN1s8joKzeJmakII4g4o3MVXntxI_HfrXPdUQNZhIoI3dRQt1_99SBEfsQZrnuKiSDTUjypfnXejK_pdoeh-co5LJtktcKyGxFt0LLb8-e-ltJo_4lq9vzTj7uuQfCUocJA7s6d3gj6LC5NNKryy2MIVCx9isrwmYL2K6p7Z3HmWSduvqmbE231QtLPdQkOOf0GcvD_YI7UjN8ziGEoahfjfyvPLz_u9jI4eL-efLDHbc07do-BzzyYwPdFA-wA5gaKJPRygiu8Yv3iv2LFygXwq7Lm77dar0q1md4U2C3obZNiDu8dlhWH1N4_Ki067dU1KGLeqNRwEhBFZSLZLJyvJepWwwjFlngVPlNF2i68Y80rzsBxyKVhLPd1EgmTZomklKd5YpIL27lxnMxhLBxtX2dF7dnGgSebP3aUDyCRaTYngenEDd9caC86HFvzj5XkpNVXbchQ9O8npOuNp8ZtwcDUKno5DD7YbXeALt71FjXUrhlwywZIw97SU1_WG_8VVbhY17uv52eONDlq9MVNT6iBHVurfBHt3djLAAwQeCDzWy6J9KjTuDyND1RmF-mqSEbMEWm_ONGZVnyC03T3kfduVccSkg-W22TK6_EYZLukTtS4iIxTV7TboPh9qxtpdytSg9_1cKrkHZdRHUhch5jw3ZXZPV0QqpWz3NbcwNkXzATkCHLAFCtGZJiCG104SUuXXoCYVGJuTty8dZ6wxIy8C3aEQHJwVhtmPFExJjObiDowjVfVIVz8fuf7jAD_O-d4gxL6U4OwoA5d2X8O8x0hEnaAwh-v6F1O4YGErJ8_uDZ4VVjL7KG-Pdq0yEUg6pvrp1oBwwpRZeVzuS2nF-hYGs67TIbJvM-QV4mvmjzLqyxMp424nP085wjaqNG4UAga2e1RJYLETLX5oa-TCBfqrKQ_jsEfelUm1Hzfw2_mbS-0kBdubA86Rg4J-bkzXjajkh37j0cIF1i-tP-VDNMwuBiOzZ7RsD49i8e_ZgUR1Q--g-wAmCy29E2ACNKwRyEYMBq8fakqdRL_pLF8WUe1djc7A-W78yQ9oVFebffZiutqop60I6DSvbn21SpNuVYg2mg8SJt0QW4m7XaLIcs4NsemJcEx-DuhiYHxFgViFBYKU7tjS8zVGQliI_EZDvtcQ15V7uUyvg04Bx5NbcQhXCF2Repuaaj5CWi0Ck2C4RxXZg18jTgHBYq5piDg0i_Adbz9qa9NcCMr91VclTy28Hz1la9M31VFouHGQgR75ujTqAfqOY8n8n0aDZGm9L93-CZ_OIVOTgUeZLlwrcdUu8gm9-hiWUgneytsxJ7Fc8wPCA_e3k64efSnJP6CsH9TvYZ4xzda3F2WrJ2DGvSr4e1x8RyI0gpWiAzEmfUbfxMXB-afDN5VHjI7QntBwhAROSnvJrS5Cgl46PlAs0JRq3FqaAZSaQfg-Z7AWAlmpHYZ35xBZD1ipPfqaPUo4LNIM_HUxr_wpZ_tkrJaxhYkFsICV8hp6tufMmEzdgp1w0_jJvR7r5ZYgLuVGXpIF7jjAq_N8k7yMxycUfkTTznn-5wg-CX74CTnFLgq3s7iuoWSp3IN5ccUgn2D5hgFmiGQcT9ieBV3SveBJTi70vFHzF--QUh-CKTXY8fqebRl-fqGZZ6hzd__sQl7CPMOlLqs42v9WPbjGxDT8cMRyDc8nI3SjHId1OiGA=="
+          "encrypted_content": "gAAAAABrH5-uiUVwN-ztty6ieRx6dRC3OKugmqUWqg7AzqkxVsUuVZNbTXFk2fIkGKp-rKAUjh__dvMvIOnVCXMB-99w1k6BXNDauslUa8BbEfGByCloUD5BA9Rk67s80c2b4tnIm4udsQXgcXp9LiQkNQ3XOrOm7YTmYoEd8U1BveiNEJSbaDN5C2itIicutpxtzf54uWcYLMKpx41d8DLQ3HKyBtSX5quKzKN-L5_K7EnUpXgzcbbwUb_fTVHsivq4-iel8rI0eNvjO9jEsXCm-0-52hPGTMsZ3WarKgwNIjHbYgWG1VsEGLv2WWgm-EoeiR7OGVVzEBvaQcrYLL1yDCdBMSXz2R9FQZSYNkI3vmnE3Eep--vaPJ8LVUz8CviL0lxC46kukPzRRxpIIY_Dj0aBbcUZazY0jB880ZgS_1aJaSUJkJSLgMcFsBvp6ggOWlP5Igha2GeEMRSYBQ9AxIs26vVvOsPPC3R2R6hJzaMQG-Qbj506omSR2mddkESZFlD_BosyneNgEsnGo2xdf_EOfy5oTj4KOfjynTxtxnB0fYUtthbJ1VJpEy0tqijZ7cdZjbu6V30FwWcl7bA_WcUlfJBbg1aEyO7HysqfmdbxRwoyT-V_36PAej4XeBzdl8Sw6qeTaad0Z-9a55BqnqzKrefrA5MKscNaCHIzvKib7iCX5p6a6ssWsDVlUt1zFg2VjzadNFLedMYXanEhSIYJLjqpyzrPp1r60tbhOP_oIkE_XMBrY2iMZLmEzra55EbZ39bZcy1UTIwUsZdnHyKlg46k1xDf1SJJ_MvPrSfugSPLSXY3slQorFt2x2EWzcnkC_Hv7nUojMTlzVfMZhxrNGfXRSN_tBxk-4wDKthIHgQPQJbW2YUvgwDbDkmQVCeJ75PDC3UIUEzpSHZJ5MMV1ZkzOKYrmyRUBHD0JcE4trs6St24bURg5jA5jWP7ZqK98e0sItudnjf3IWWH6MUyT4vTgWioefqvXocuV0_tFP5YiF4PuSxbdns88NzLJUSwwn2V8dz-ckkIxXNnVbIn7haAbJATG1HbTtWl4tv38qP8HzA2nQktX38QnzyMD1KgA4I8oKDzwopLXKPpUGnkrAvaMA_rVHoVQQf9cEkO0Al1KTuS5nw92yjG98FlCBcq-3jYw3JZNVuoz32mnlbUvDgGhUCz9c1q50njLPY3ZsRI_HAedl_yl9ka13loPlLeaAUewTgw3E4QEVekguzv3OQA4ZZDV23j3JGTtPzGTb31U7WwDEZkoagE4fDrox3ML7ZK8osmBv3RMiZTgOeYXP5IpjMiszx_gCKHv46BZMOEVBLTJ11r3r0tP7VD6dzMn-Sxb3Dh9iVO_qPRVp6lBZwukmFZcG-vU7x0CDklR7drFmVmDq7yawCHorVEjxs0O5SPYyPD_7D0IOPaI492q-h5OA0HwmOUm7KwhzE10Q7xFMCNySYyjMyp58QCToAvWRvnQTN1lxgb_8PTYot1oRJRspmCxk4gEv4vQvRhUXDrc4_sI_Jpu-gJzzsr7J46gzhZr_fmnI4oT0k6YqwchiJOWi8aBzpy4GHYvS3tO2gkjhoKyWvIOVhX0nij0VXJpTuoke9dzVpsxRPCuS06Iom8mRSLD3MPPxBLFv4JQ_v7UPymhaobCmSP_LaBm3TSYojoPeoVUXG-nPANT0KIpBi9pXwFjo7CDYWmspxaTrElnJbTutEiBDNLX4-hFwIRVHLdrxrPtrW_l-E_OSHJn7pECFXw7ctJxYDeTBOW_O8Hujui8rwy4OFJ-UgvpxUgvCNwb5tX4_F9g9m-baVUV4r_0JqiZa-ErHnTXGNHN1eS1gRr7kMuno83IIXuVc9-SiJf8P9AKPTKwD0QKawZP1_rcZGfLmdGoGG2lNFv6QUN9hjNmTs62GuwL7-Ad1P0zxus2QrPUfzUAvau_ILfMBxHZ_w_NNsQx1zDKOmruEYcKMBx7Nas_TVT9oi6Sj95lAviyQcJ3LNUbXgYyfHpAuWKnIwyRlruC8br5eXPto6bQHU_aMHeOZbP6O7iflwQwbcby-ndk6OhNkkOXH5vOXdX6EPueHkexPvwnEiTu507l2qlvJNtuYDN9PVBH_nIFDel-iMjDKrRmoCUDaQ8hgMmERZe6uDpzzFyJUGQKLsxDuiDPvKUiYt46DtJFW2uIl8g91BmBAlHdUr4Sh4Yw1Ts7n7B5HdzR8143z2ItUGh-Ts8Ts8_O7HAY6-WPUnE0q_WDsMUMXGFajz1DHrbb07Hk-fICzpu-obfw722COg-2zCAjpH4IxKQE9mdo1QAeZdQTGnuuJvSgFB3K2mcWI-tE0kh3Y4oNG9Qw9UIYXVe9A4QH4o8lTt2VHVOHJEIqmBy3CjBthXJa82jlYw3CUK6ag_GDXqzf1nfK545wug0AMb6nBx1-EK5QTFM8R5eojBJW0C9c4UgHsS753wyVr7nW3DsT-TNtYI7B1jzrY1o923hLDlVpnQsqnlpw0ZQfoKJdFSCHOYq9dw6VravOlTAwPldWhk0tGmLzFwqYOmzawllSeiRqa14LGoZppsEYsP2VpkoVF-hBCXGjtJC0ImmetBFq1rOlkTi0PuXr0yH3YwbJvCM74jYPy8Gi6X7R0CN2Uhzzs4WwT4i_nG9VFVnZgasbZLhPVD_DDroqPDsdfm7zKduW-dhiTcmxzV_mLcT4H_h-z4YT5LlDWL054AGMA-fUFcmdUI2rCsFfvab1Qg6EOevMy_vZI2t1xTNHv3AUKf4-tjBpW_OS9XqlhFo84gdCYVprqshEXVBBmkTzChccaM_mu1ZUoz3p0VMPuFw-QLnqrVKRLNTJrnJ-_pEgvMZFaH6hTgwp8aYgJNuoALsrrR83RapbpobKZGfNhbTbP2gr_0_QtNrCdHGRIhYzCgmLsJr99K6vFdxI0uHwqD4ltiaHkzdkD5U1oTzfOJeAkgSj9NFV5CIYBKKPZp3PCjW5HQTpeXHDEqICQijICahnqGpAfxg1wmdRwc04JhGiJY04JyLeGBcyEzSpAVG_HDvWVrk_gKBB-YXqD9lzMzDBVGw31oARS5YibzgXtSN9vN2KJr4vhDYz23JpxOARMgxS1k6So5jnVoEuZBa5vFDC03VMmj3cMUESN1BO7SFC3XiOqpNiyNFKsAHyPngzwpuZqHLrkcOU1iaysgEEQChtfo-0oOT79JcktwbuZMOM9UqtLarPnVbVP1MOvAI-uH1IAnuOPhCOMwLTkYDCMOifvtXJysb29ytcx7InTnmAgWhu1MX5bb4VlnSqNPxRrJsClccSISuYnuksdE8q4-gzKgWzKfbv9_v0byoYDRusZyr1u0xADObHEEiKmiaFFzf2-RCgeEkEda-GRcOjJVqEFv_Az9CgmwUnXYRhZC76tGb_3hig7Sbxs0BC25IeKIwmUY8vT0CDPKsVJ1BW7BgkfS4nHii79qr-2a5HjkOWjVIiw-GsmiUlKffGZZaV3MtKZXrv5u82tvffPW0Wo4V1HKPSYb4m7Z2q_4kmZnvSDtasAG_mWRrFiz06IMuF0lKbjR9yJwnYpFK0QA4PP0TzbsQANem5OYRBf95aaOQU4VD1YOKa6ToepdrVAQnoQHR9jU0SOny5BgZTfyfPXVDlbL_15N1aM-Kn_bfCdtfFrEl4obrHCzpqH63th-008syBRnobqA3UJgC1WTbt2H60gffG-WKv-ASFtI4VUqLVXlo4Rb1HrV0O3JJOmL3wExN6yaObFG1PQ5DdIoxzlKiUTYG2lYAwfBpJed70BBm00vr9NMuwuNNl0Mcr6sEj3SFSbMd2EvC3aJVerTDLaJLBuMWANSuVQDUdqBuQWyVnByX6-8sXWd1cCOf2ji0L5HTyOgyU-j2g3LIrRXyHKzCRUr5D0G4NSL3H727PurV0vJ6B8sj3WDEoaHbA5GCNEKwmADoMOe7y1RC7-9c8dplUVQfYWWBoK5T-IHw3D6NVXoyB-WvKU98u2OiOGv9aDa2lQ_dsjDrPVUe3YKQqkYrSxrCMW2S9oAqdMKaa9TzUPhLMgDHfnjXxk_e3YiATtWyJ8Sff7aHSp2mugZgCSAk1QbMcLQ2v77RatP_6I3jFuU-TWeaa2LHQT5vnW0DbfD4qeTv8VJEDYUqs_U7N0IL4YG2BlD9M5LfciQaECWdj4OfueKOSe7NDM9wxrpu0Asg01SwGE-YMI0ReoIxiauILN0XkjvN9pB1tuVE_FFEghawCZRGe6J_-etxSsWMzFdIPxLXQ4NpQwULlUYQTUbJuB2QbUJiCm3vNw573hWTwJcU-NZmcyEohPemyiGMyzqs7r4i7a5KiidphrucSLy-11eCoDIvYgfK5p0_SRlRG_pLPx6-sXNAUFYIQVGtWEf3j6F7RH8rKQb4Ha8vDutGTCkgM-Ea2ahGHgt2M_Yq44k8LiAbOHFMZExibz2DM5_Mhdm1SJutEZev3xTDHXYB5xldw9IBxvF0zQ4Hi7Ul0KXPM5kOWJUfpm8CghkZlBrndeUf-O-m3LYTcVCdp7ZcWbjA29H3L_dXwwvSazeZmUXC7RundlHrW4rBPDbsxA=="
         },
         {
           "arguments": "{\"place_name\":\"서울숲\",\"arrival\":\"2026-12-19 10:00\"}",
-          "call_id": "call_dLFnJQbVDl9vwn86jGXMUJ6H",
+          "call_id": "call_yZfZvlajpABbGEkfiffewcH1",
           "name": "check_crowd",
           "type": "function_call",
-          "id": "fc_08395233f73130fe006b1f8a3f0b9087d0976333e69780a1fb",
+          "id": "fc_0179a15e70b264a7006b1f9fad7a8c87d0bb301644605c25aa",
           "status": "completed"
         },
         {
-          "arguments": "{\"place_name\":\"서울대공원\",\"arrival\":\"2026-12-19 11:00\"}",
-          "call_id": "call_uaR9m6R8Fwqj33EWdWZrR6F0",
+          "arguments": "{\"latitude\":37.5444,\"longitude\":127.0374,\"arrival\":\"2026-12-19 10:00\"}",
+          "call_id": "call_7hxwQHjUEsaNmziYOJyI33mu",
+          "name": "check_weather",
+          "type": "function_call",
+          "id": "fc_0179a15e70b264a7006b1f9fad7aa487d0bc882ae95fd3c373",
+          "status": "completed"
+        },
+        {
+          "arguments": "{\"place_name\":\"서울대공원\",\"arrival\":\"2026-12-19 10:30\"}",
+          "call_id": "call_WPrVpr45XoqQlM7b89NqMyWS",
           "name": "check_crowd",
           "type": "function_call",
-          "id": "fc_08395233f73130fe006b1f8a3f0ba487d0b9137c735243d0bb",
+          "id": "fc_0179a15e70b264a7006b1f9fad7aac87d0b805afbb0fca1207",
           "status": "completed"
         },
         {
-          "arguments": "{\"latitude\":37.5445,\"longitude\":127.0374,\"arrival\":\"2026-12-19 10:00\"}",
-          "call_id": "call_EnxObO5SvgQBtQubnppyOPJy",
+          "arguments": "{\"latitude\":37.4269,\"longitude\":127.0158,\"arrival\":\"2026-12-19 10:30\"}",
+          "call_id": "call_RVFLH666v5v1N80NaztEpvUS",
           "name": "check_weather",
           "type": "function_call",
-          "id": "fc_08395233f73130fe006b1f8a3f0bb087d0a6cb21976329833b",
-          "status": "completed"
-        },
-        {
-          "arguments": "{\"latitude\":37.4265,\"longitude\":127.0156,\"arrival\":\"2026-12-19 11:00\"}",
-          "call_id": "call_d0yX07PwyCU7Bdz00D1txbaP",
-          "name": "check_weather",
-          "type": "function_call",
-          "id": "fc_08395233f73130fe006b1f8a3f0bbc87d0bbcd2b2a0f349daa",
+          "id": "fc_0179a15e70b264a7006b1f9fad7ab487d090b025fc6ae8c597",
           "status": "completed"
         }
       ],
       "additional_kwargs": {},
       "response_metadata": {
-        "id": "resp_08395233f73130fe006b1f8a3cd83087d08473bd6eb675fa58",
-        "created_at": 1797229117.0,
+        "id": "resp_0179a15e70b264a7006b1f9fa890a487d0996bb97a287f3dfb",
+        "created_at": 1797234600.0,
         "metadata": {},
         "model": "gpt-6-luna",
         "object": "response",
@@ -60,7 +60,7 @@
       },
       "type": "ai",
       "name": null,
-      "id": "resp_08395233f73130fe006b1f8a3cd83087d08473bd6eb675fa58",
+      "id": "resp_0179a15e70b264a7006b1f9fa890a487d0996bb97a287f3dfb",
       "tool_calls": [
         {
           "name": "check_crowd",
@@ -68,50 +68,50 @@
             "place_name": "서울숲",
             "arrival": "2026-12-19 10:00"
           },
-          "id": "call_dLFnJQbVDl9vwn86jGXMUJ6H",
+          "id": "call_yZfZvlajpABbGEkfiffewcH1",
+          "type": "tool_call"
+        },
+        {
+          "name": "check_weather",
+          "args": {
+            "latitude": 37.5444,
+            "longitude": 127.0374,
+            "arrival": "2026-12-19 10:00"
+          },
+          "id": "call_7hxwQHjUEsaNmziYOJyI33mu",
           "type": "tool_call"
         },
         {
           "name": "check_crowd",
           "args": {
             "place_name": "서울대공원",
-            "arrival": "2026-12-19 11:00"
+            "arrival": "2026-12-19 10:30"
           },
-          "id": "call_uaR9m6R8Fwqj33EWdWZrR6F0",
+          "id": "call_WPrVpr45XoqQlM7b89NqMyWS",
           "type": "tool_call"
         },
         {
           "name": "check_weather",
           "args": {
-            "latitude": 37.5445,
-            "longitude": 127.0374,
-            "arrival": "2026-12-19 10:00"
+            "latitude": 37.4269,
+            "longitude": 127.0158,
+            "arrival": "2026-12-19 10:30"
           },
-          "id": "call_EnxObO5SvgQBtQubnppyOPJy",
-          "type": "tool_call"
-        },
-        {
-          "name": "check_weather",
-          "args": {
-            "latitude": 37.4265,
-            "longitude": 127.0156,
-            "arrival": "2026-12-19 11:00"
-          },
-          "id": "call_d0yX07PwyCU7Bdz00D1txbaP",
+          "id": "call_RVFLH666v5v1N80NaztEpvUS",
           "type": "tool_call"
         }
       ],
       "invalid_tool_calls": [],
       "usage_metadata": {
-        "input_tokens": 4156,
-        "output_tokens": 294,
-        "total_tokens": 4450,
+        "input_tokens": 4547,
+        "output_tokens": 302,
+        "total_tokens": 4849,
         "input_token_details": {
           "cache_creation": 0,
-          "cache_read": 4030
+          "cache_read": 4421
         },
         "output_token_details": {
-          "reasoning": 133
+          "reasoning": 141
         }
       }
     }
