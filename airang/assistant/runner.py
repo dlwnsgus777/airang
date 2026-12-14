@@ -5,7 +5,7 @@ from pathlib import Path
 
 from langchain.agents.middleware.types import AgentState
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import StateGraph
 from langgraph.types import Command
 
@@ -228,8 +228,12 @@ class Assistant:
         store = self._deps.store
         questions = []
         while True:
-            interrupts = [it for it in state.get("__interrupt__", [])
-                          if store.get_paused_call_by_interrupt(it.id) is None]
+            calls = next((it.tool_calls for it in reversed(state["messages"])
+                          if isinstance(it, AIMessage) and it.tool_calls), [])
+            position = {call["id"]: index for index, call in enumerate(calls)}
+            interrupts = sorted((it for it in state.get("__interrupt__", [])
+                                 if store.get_paused_call_by_interrupt(it.id) is None),
+                                key=lambda it: position.get(it.value["tool_call_id"], len(position)))
             blocked = {}
             for it in interrupts:
                 reason, question = self._check_question(it, state, now, thread_id, ask_candidates)

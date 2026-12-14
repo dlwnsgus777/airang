@@ -71,6 +71,16 @@ def test_비서가_세_곳을_한_번에_물으면_질문_세_개로_멈추고_�
     assert all(store.get_candidate(it).status == CandidateStatus.PROPOSED for it in PLACES)
 
 
+def test_비서가_여러_곳을_한_번에_물으면_질문은_비서가_부른_순서대로_번호가_매겨진다(tmp_path):
+    for attempt in range(10):
+        folder = tmp_path / str(attempt)
+        folder.mkdir()
+        result = _assistant(folder).start("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, "thread-1")
+
+        assert [it.place_name for it in result.questions] == list(PLACES)
+        assert [it.approval_id for it in result.questions] == sorted(it.approval_id for it in result.questions)
+
+
 def test_첫_질문에_추가를_누르면_그_장소만_추가되고_나머지_두_질문은_계속_기다린다(tmp_path):
     assistant, result, questions = _started(tmp_path)
     first = questions[0]
