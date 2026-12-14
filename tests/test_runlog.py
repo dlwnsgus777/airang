@@ -7,7 +7,8 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang.assistant.judgement import Action, Judgement
 from airang.assistant.runlog import write_run
-from airang.assistant.runner import REMINDER_MISSING, Assistant, Question, StepResult
+from airang.assistant.questions import Question
+from airang.assistant.runner import REMINDER_MISSING, Assistant, StepResult
 from airang.config import Settings
 from airang.domain import KST, ApprovalKind
 from tests.test_agent import _deps

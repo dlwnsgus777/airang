@@ -11,6 +11,7 @@ from langgraph.types import Command
 
 from airang.assistant.agent import WEEKDAYS, _context, build_agent, stopped_reason, user_text
 from airang.assistant.judgement import Action, Correction, Judgement, review_judgement
+from airang.assistant.questions import Question
 from airang.assistant.runlog import write_run
 from airang.assistant.tools import AssistantDeps, ToolLog
 from airang.tools.blog import BlogResult
@@ -31,15 +32,6 @@ RECOMMEND_MESSAGE = "토요일 추천 시각입니다. 후보의 도착 시각 �
 EXPIRED_DEPARTURE = "이미 지난 시각입니다."
 REMINDER_MISSING = "추천을 승인했는데 출발 알림이 등록되지 않았습니다."
 ALERT_MISSING = "일정 알림 등록을 승인했는데 알림이 등록되지 않았습니다."
-
-
-@dataclass(frozen=True)
-class Question:
-    approval_id: int
-    kind: ApprovalKind
-    place_name: str
-    message: str
-    source: str | None = None
 
 
 @dataclass(frozen=True)

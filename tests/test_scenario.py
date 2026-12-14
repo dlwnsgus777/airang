@@ -7,7 +7,8 @@ from langchain_core.messages import AIMessage
 
 from airang import cli
 from airang.assistant.judgement import Action, Judgement
-from airang.assistant.runner import Question, StepResult
+from airang.assistant.questions import Question
+from airang.assistant.runner import StepResult
 from airang.config import Settings
 from airang.domain import KST, ApprovalKind, ApprovalRequest, Child
 from airang.domain import FamilyProfile

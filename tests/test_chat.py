@@ -4,8 +4,9 @@ import pytest
 from langchain_core.exceptions import ModelError, ModelRateLimitError
 from langchain_core.messages import AIMessage
 
-from airang.chat import HELP, ChatSession, ToolProgress, ask_profile, question_card, welcome_lines
-from airang.assistant.runner import Question
+from airang.chat import HELP, ChatSession
+from airang.chat_screen import ToolProgress, ask_profile, question_card, welcome_lines
+from airang.assistant.questions import Question
 from airang.domain import ApprovalKind
 from airang.config import Settings
 from airang.domain import KST, TIME_FORMAT_ERROR, Alert, Answer, CandidateStatus, Child, Reminder, WrongAnswerError

@@ -7,7 +7,8 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang import cli
 from airang.app import CHECKPOINT_SERDE
-from airang.assistant.runner import Assistant, Question
+from airang.assistant.questions import Question
+from airang.assistant.runner import Assistant
 from airang.config import Settings
 from airang.domain import KST, Alert, ApprovalKind, ApprovalRequest, CandidateStatus, Child, Reminder, Schedule
 from airang.store import Store

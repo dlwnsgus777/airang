@@ -7,7 +7,8 @@ import httpx
 from airang.app import build_app
 from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, notice_message
 from airang.assistant.runner import Assistant, StepResult
-from airang.chat import alert_line, run_chat
+from airang.chat import alert_line
+from airang.chat_screen import run_chat
 from airang.config import Settings, load_settings
 from airang.domain import KST, Answer, Child, DomainError, FamilyProfile, Schedule, parse_arrival
 from airang.scenario import Scenario, ScenarioError, load_scenario, report, run_scenarios
