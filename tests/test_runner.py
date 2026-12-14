@@ -20,7 +20,9 @@ from airang.domain import (
     ApprovalStatus,
     CandidateStatus,
     Child,
+    DomainError,
     FamilyProfile,
+    QuestionNotFoundError,
     QuestionsPendingError,
     Reminder,
     ReminderStatus,
@@ -275,6 +277,15 @@ def test_만료된_질문에_답하면_실행하지_않는다_출발_시각에_�
         assistant.answer(question.approval_id, Answer.REGISTER, datetime(2026, 12, 12, 10, 20, tzinfo=KST))
 
     assert store.list_scheduled_reminders() == []
+
+
+def test_없는_질문에_답하면_도메인_오류로_없는_질문이라고_알린다(tmp_path):
+    assistant, _, _ = _started(tmp_path)
+
+    with pytest.raises(QuestionNotFoundError, match="^없는 질문입니다: 9999$") as error:
+        assistant.answer(9999, Answer.ADD, LATER)
+
+    assert isinstance(error.value, DomainError)
 
 
 def test_질문_종류에_맞지_않는_버튼은_받지_않는다(tmp_path):

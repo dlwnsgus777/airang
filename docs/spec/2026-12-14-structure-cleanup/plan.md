@@ -97,7 +97,7 @@
 | 3 | 승인 질문 검사 분리 | 동작 변경 없음, 4-0 통과 | done |
 | 4 | 도구 모듈 분리 | 동작 변경 없음, 4-0 통과 | done |
 | 5 | ruff | 동작 변경 없음, 4-0·4-5 통과 | done |
-| 6 | 잘못된 동작 4개 고치기 | 4-6 통과, 4-0 통과 | todo |
+| 6 | 잘못된 동작 4개 고치기 | 4-6 통과, 4-0 통과 | doing |
 
 Phase 1~5는 Tidy First 정비다. Phase마다 `refactor` 커밋 하나다. Phase 6은 고친 것마다 `fix` 커밋 하나다.
 
@@ -286,7 +286,7 @@ deps.store.save_reminder(Reminder.schedule(approval))
 
 #### 없는 질문
 
-3. [ ] `[NEW]` `tests/test_runner.py` — `"없는 질문에 답하면 도메인 오류로 없는 질문이라고 알린다"`
+3. [x] `[NEW]` `tests/test_runner.py` — `"없는 질문에 답하면 도메인 오류로 없는 질문이라고 알린다"`
 
 #### 답이 도메인 규칙에 걸릴 때
 

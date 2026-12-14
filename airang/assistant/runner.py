@@ -22,6 +22,7 @@ from airang.domain import (
     ApprovalKind,
     ApprovalRequest,
     FamilyProfile,
+    QuestionNotFoundError,
     QuestionsPendingError,
     Reminder,
     Schedule,
@@ -87,7 +88,7 @@ class Assistant:
         approval = store.get_approval(approval_id)
         paused = store.get_paused_call(approval_id)
         if approval is None or paused is None:
-            raise KeyError(f"없는 질문입니다: {approval_id}")
+            raise QuestionNotFoundError(f"없는 질문입니다: {approval_id}")
         if not answer.fits(approval.kind):
             raise WrongAnswerError(f"{approval.kind} 질문에는 [{answer}]를 누를 수 없습니다.")
         try:
