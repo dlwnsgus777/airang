@@ -20,14 +20,14 @@ class MissingKeyError(RuntimeError):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
-    google_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
     naver_client_id: SecretStr | None = None
     naver_client_secret: SecretStr | None = None
     seoul_api_key: SecretStr | None = None
     telegram_bot_token: SecretStr | None = None
 
     mode: Literal["replay", "real"] = Field("replay", validation_alias="AIRANG_MODE")
-    model: str = Field("gemini-3.5-flash", validation_alias="AIRANG_MODEL")
+    model: str = Field("gpt-6-luna", validation_alias="AIRANG_MODEL")
     max_model_calls: int = Field(20, ge=1, validation_alias="AIRANG_MAX_MODEL_CALLS")
     db_path: Path = Field(Path("airang.db"), validation_alias="AIRANG_DB_PATH")
     checkpoint_path: Path = Field(Path("airang-checkpoints.db"), validation_alias="AIRANG_CHECKPOINT_PATH")
@@ -43,6 +43,6 @@ class Settings(BaseSettings):
 
 
 def load_settings(env_file: Path = Path(".env")) -> Settings:
-    # LangSmith와 langchain-google-genai가 읽도록 .env를 환경변수로 올린다
+    # LangSmith와 langchain-openai가 읽도록 .env를 환경변수로 올린다
     load_dotenv(env_file, override=False)
     return Settings()

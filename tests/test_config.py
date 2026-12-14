@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from airang.config import MissingKeyError, Settings, load_settings
 
 ENV_NAMES = [
-    "GOOGLE_API_KEY",
+    "OPENAI_API_KEY",
     "NAVER_CLIENT_ID",
     "NAVER_CLIENT_SECRET",
     "SEOUL_API_KEY",
@@ -36,7 +36,7 @@ def test_키가_하나도_없어도_재생_모드로_설정을_읽는다(env_fil
     settings = load_settings(env_file)
 
     assert settings.mode == "replay"
-    assert settings.google_api_key is None
+    assert settings.openai_api_key is None
 
 
 def test_비어_있는_키를_쓰려고_하면_어떤_환경변수가_없는지_알려_준다(env_file, monkeypatch):
@@ -52,7 +52,7 @@ def test_비어_있는_키를_쓰려고_하면_어떤_환경변수가_없는지_
 
 
 def test_설정을_출력해도_키_문자열이_보이지_않는다(env_file, monkeypatch):
-    monkeypatch.setenv("GOOGLE_API_KEY", "secret-value")
+    monkeypatch.setenv("OPENAI_API_KEY", "secret-value")
 
     settings = load_settings(env_file)
 
@@ -105,17 +105,17 @@ def test_env_example에_DB_파일_경로의_기본값이_있다():
     assert "AIRANG_DB_PATH=airang.db" in lines
 
 
-def test_모델_기본값은_gemini_3_5_flash다(env_file):
+def test_모델_기본값은_gpt_6_luna다(env_file):
     # arrange: env_file fixture가 AIRANG_MODEL을 지운다
 
     # act
     settings = Settings()
 
     # assert
-    assert settings.model == "gemini-3.5-flash"
+    assert settings.model == "gpt-6-luna"
 
 
-def test_env_example의_모델_기본값은_gemini_3_5_flash다():
+def test_env_example의_모델_기본값은_gpt_6_luna다():
     # arrange
     lines = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
 
@@ -123,4 +123,4 @@ def test_env_example의_모델_기본값은_gemini_3_5_flash다():
     model_lines = [it for it in lines if it.startswith("AIRANG_MODEL=")]
 
     # assert
-    assert model_lines == ["AIRANG_MODEL=gemini-3.5-flash"]
+    assert model_lines == ["AIRANG_MODEL=gpt-6-luna"]
