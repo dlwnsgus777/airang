@@ -241,6 +241,16 @@ def test_시각_형식이_틀린_추천은_질문으로_보이지_않고_비서�
     assert result.judgement.message == "세 곳을 후보에 넣었어요."
 
 
+def test_시각_형식이_틀린_추천과_같은_턴의_후보_질문은_그대로_묻는다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    calls = _departure("서울숲", departure_at="12/19 09:20").tool_calls + _proposal("어린이대공원").tool_calls
+
+    result = _start(tmp_path, AIMessage(content="", tool_calls=calls))
+
+    assert [it.place_name for it in result.questions] == ["어린이대공원"]
+    assert "코드 검사로 묻지 않음: 날짜·시각 형식 오류" in _tool_results(result)
+
+
 def test_혼잡도_도구_결과_없이_혼잡도_근거를_단_추천은_혼잡도_정보가_없다는_문장을_붙여_묻는다(tmp_path):
     _deps(tmp_path).store.save_profile(PROFILE)
 
