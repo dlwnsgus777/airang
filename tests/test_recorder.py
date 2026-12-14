@@ -144,3 +144,31 @@ def test_녹화하지_않는_호출은_응답_상태가_오류면_HTTP_오류를
 
     with pytest.raises(httpx.HTTPError):
         recorder.fetch_json(URL, {}, {})
+
+
+def _write(path, body):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+
+
+def test_재생_모드에서_저장_파일이_없으면_같은_폴더의_기본_응답을_쓰고_기본_응답도_없으면_저장된_응답이_없다고_알린다(tmp_path):
+    default = {"AREA_CONGEST_LVL": "여유"}
+    _write(tmp_path / "seoul" / "default.json", default)
+    recorder = Recorder("replay", make_http([], []), root=tmp_path)
+
+    result = recorder.get_json(RECORD, None)
+
+    assert result == default
+    with pytest.raises(ReplayMissingError, match="저장된 응답이 없습니다: kakao/route.json"):
+        recorder.get_json("kakao/route.json", None)
+
+
+def test_재생_모드에서_저장_파일이_있으면_기본_응답이_있어도_저장_파일을_쓴다(tmp_path):
+    saved = {"AREA_CONGEST_LVL": "붐빔"}
+    _write(tmp_path / RECORD, saved)
+    _write(tmp_path / "seoul" / "default.json", {"AREA_CONGEST_LVL": "여유"})
+    recorder = Recorder("replay", make_http([], []), root=tmp_path)
+
+    result = recorder.get_json(RECORD, None)
+
+    assert result == saved

@@ -23,6 +23,7 @@ TOOL_LABELS = {
     "check_crowd": "혼잡도 확인", "check_weather": "날씨 확인", "search_blog_posts": "블로그 검색",
     "propose_candidate": "후보 추가", "schedule_departure": "출발 알림 등록", "save_memory": "기억 저장",
     "mark_weekend_busy": "바쁜 주말 저장", "mark_visited": "다녀온 곳 저장",
+    "schedule_alert": "일정 알림 등록", "stop_alert": "일정 알림 멈춤",
 }
 NOTICE_GUIDE = "알림장을 붙여 넣고 빈 줄에서 Enter를 누르세요."
 HELP = "\n".join([

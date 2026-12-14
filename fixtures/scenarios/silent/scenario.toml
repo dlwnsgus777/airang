@@ -1,0 +1,22 @@
+# 부모가 그 주말 일정이 있다고 말하면 토요일 추천을 보내지 않는다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "침묵"
+candidates = ["서울숲"]
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[[steps]]
+now = "2026-12-16 21:00"
+message = "이번 주말엔 시댁에 가요."
+expect = ["답변"]
+called = ["mark_weekend_busy"]
+
+[[steps]]
+now = "2026-12-19 08:00"
+run = "recommend"
+expect = ["침묵"]

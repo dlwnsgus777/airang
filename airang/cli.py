@@ -13,6 +13,7 @@ from airang.assistant.tools import AssistantDeps, parse_arrival
 from airang.chat import alert_line, run_chat
 from airang.config import Settings, load_settings
 from airang.domain import KST, Answer, Child, DomainError, FamilyProfile, Schedule
+from airang.scenario import Scenario, ScenarioError, load_scenario, report, run_scenarios
 from airang.store import Store
 from airang.tools.blog import blog_lines
 from airang.tools.crowd import load_places
@@ -24,12 +25,12 @@ ANSWER_LABELS = {it: word for word, it in ANSWER_WORDS.items()}
 
 def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
     args = _parser().parse_args(argv)
-    if app is None and args.command != "chat":
+    if app is None and args.command not in ("chat", "scenario"):
         app = build_app(load_settings())
     now = parse_arrival(args.now) if getattr(args, "now", None) else datetime.now(KST)
     try:
         return COMMANDS[args.command](app, args, now)
-    except (DomainError, KeyError) as error:
+    except (DomainError, KeyError, ScenarioError) as error:
         print(error)
         return 1
 
@@ -38,14 +39,26 @@ CHECKPOINT_SERDE = JsonPlusSerializer(allowed_msgpack_modules=[
     ("airang.assistant.judgement", "Evidence")])
 
 
-def build_app(settings: Settings, callbacks=()) -> Assistant:
-    deps = AssistantDeps(store=Store(settings.db_path), recorder=Recorder(settings.mode, httpx.Client()),
-                         settings=settings, places=tuple(load_places()))
+def build_app(settings: Settings, callbacks=(), recorder: Recorder | None = None) -> Assistant:
+    recorder = recorder or Recorder(settings.mode, httpx.Client())
+    deps = AssistantDeps(store=Store(settings.db_path), recorder=recorder, settings=settings,
+                         places=tuple(load_places()))
     checkpointer = SqliteSaver(sqlite3.connect(settings.checkpoint_path, check_same_thread=False),
                                serde=CHECKPOINT_SERDE)
     return Assistant(deps, checkpointer,
                      lambda thread_id, step: build_model(settings, settings.mode, settings.llm_dir / thread_id / step),
                      callbacks)
+
+
+def scenario_app(settings: Settings, scenario: Scenario, work: Path, llm_dir: Path,
+                 real: bool) -> tuple[Assistant, Store]:
+    local = settings.model_copy(update={
+        "mode": "real" if real else "replay", "db_path": work / "airang.db",
+        "checkpoint_path": work / "checkpoints.db", "llm_dir": llm_dir, "runs_dir": work / "runs"})
+    work.mkdir(parents=True, exist_ok=True)
+    # 시나리오의 혼잡도·날씨는 실제 모드에서도 저장 응답이다 (Dec-3)
+    recorder = Recorder("replay", httpx.Client(), root=scenario.folder / "api")
+    return build_app(local, recorder=recorder), Store(local.db_path)
 
 
 def _profile(app: Assistant, args, now: datetime) -> int:
@@ -125,6 +138,24 @@ def _chat(app: Assistant | None, args, now: datetime) -> int:
     return run_chat(load_settings(), now if args.now else None)
 
 
+def _scenario(app: Assistant | None, args, now: datetime) -> int:
+    if args.record and not args.real:
+        print("--record는 --real과 함께 씁니다.")
+        return 1
+    settings = load_settings()
+    real = args.real is not None
+    scenarios = [load_scenario(it) for it in args.files]
+    work_root = settings.runs_dir / "scenarios" / f"{datetime.now(KST):%Y%m%d-%H%M%S}"
+    make_app = lambda scenario, work, llm_dir: scenario_app(settings, scenario, work, llm_dir, real)
+    outcomes = run_scenarios(scenarios, make_app, real=real, repeat=args.real or 1, record=args.record,
+                             work_root=work_root)
+    text = report(outcomes, settings.model, real)
+    print(text)
+    if args.report:
+        args.report.write_text(text, encoding="utf-8")
+    return 0 if all(it.passed for it in outcomes) else 1
+
+
 def _print_step(result: StepResult) -> None:
     for it in result.blog_results:
         for line in blog_lines(it):
@@ -148,7 +179,8 @@ def _print_question(question) -> None:
 
 
 COMMANDS = {"profile": _profile, "schedule": _schedule, "message": _message, "notice": _notice, "run": _run, "answer": _answer,
-            "questions": _questions, "tick": _tick, "chat": _chat}
+            "questions": _questions, "tick": _tick, "chat": _chat,
+            "scenario": _scenario}
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -181,6 +213,11 @@ def _parser() -> argparse.ArgumentParser:
     tick.add_argument("--now")
     chat = commands.add_parser("chat")
     chat.add_argument("--now")
+    scenario = commands.add_parser("scenario")
+    scenario.add_argument("files", nargs="+", type=Path)
+    scenario.add_argument("--real", type=int)
+    scenario.add_argument("--record", action="store_true")
+    scenario.add_argument("--report", type=Path)
     return parser
 
 

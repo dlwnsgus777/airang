@@ -126,3 +126,25 @@ def test_재생할_저장_응답이_없으면_멈춘다(tmp_path):
 
     with pytest.raises(ReplayMissingError):
         model.invoke(SECOND_INPUT)
+
+
+def _incomplete():
+    return AIMessage(content="", response_metadata={"status": "incomplete",
+                                                    "incomplete_details": {"reason": "max_messages"}})
+
+
+@pytest.mark.parametrize(("responses", "expected_status", "calls"), [
+    pytest.param([_incomplete(), AIMessage(content="완료")], None, 2, id="두 번째 응답이 끝까지 오면 그 응답"),
+    pytest.param([_incomplete(), _incomplete()], "incomplete", 2, id="두 번 모두 끊기면 더 부르지 않고 두 번째 응답"),
+    pytest.param([AIMessage(content="완료")], None, 1, id="끝까지 온 응답은 다시 부르지 않음"),
+])
+def test_실제_모드에서_응답이_중간에_끊기면_한_번만_다시_불러_그_응답을_저장한다(tmp_path, responses, expected_status, calls):
+    inner = FakeChatModel(responses=responses)
+    model = RecordedChatModel(mode="real", folder=tmp_path, inner=inner)
+
+    result = model.invoke([HumanMessage(content="지금 추천해 줘")])
+
+    assert inner.calls == calls
+    assert result.response_metadata.get("status") == expected_status
+    saved = json.loads((tmp_path / "001.json").read_text(encoding="utf-8"))
+    assert saved["message"]["data"]["response_metadata"].get("status") == expected_status

@@ -1,0 +1,56 @@
+{
+  "input_digest": "d0546e95d507f8c305bba868e91f57096757106b7d6522e0ff5f7988042d19c0",
+  "message": {
+    "type": "ai",
+    "data": {
+      "content": [
+        {
+          "arguments": "{}",
+          "call_id": "call_20746f2ac52e4f12bb9f6b15258c811f",
+          "name": "get_family_profile",
+          "type": "function_call",
+          "id": "fc_087ec385ecef5a9f006b1f8a0ae9bc87d0a28e52c83da22d78",
+          "status": "completed"
+        }
+      ],
+      "additional_kwargs": {},
+      "response_metadata": {
+        "id": "resp_087ec385ecef5a9f006b1f8a0aa62887d0954474f0de244b35",
+        "created_at": 1797229066.0,
+        "metadata": {},
+        "model": "gpt-6-luna",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_provider": "openai",
+        "model_name": "gpt-6-luna",
+        "finish_reason": "completed",
+        "normalized_finish_reason": "tool_call"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "resp_087ec385ecef5a9f006b1f8a0aa62887d0954474f0de244b35",
+      "tool_calls": [
+        {
+          "name": "get_family_profile",
+          "args": {},
+          "id": "call_20746f2ac52e4f12bb9f6b15258c811f",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 4065,
+        "output_tokens": 15,
+        "total_tokens": 4080,
+        "input_token_details": {
+          "cache_creation": 0,
+          "cache_read": 3939
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      }
+    }
+  }
+}

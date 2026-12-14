@@ -1,0 +1,22 @@
+# 차 여부만 다른 두 프로필로 같은 토요일을 돌려 추천을 비교한다. 가까운 서울숲은 약간 붐비고, 먼 서울대공원은 여유롭다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "개인화 비교"
+candidates = ["서울숲", "서울대공원"]
+
+[profiles."차 없음"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[profiles."차 있음"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = true
+preference = ""
+
+[[steps]]
+now = "2026-12-19 08:00"
+run = "recommend"
+expect = ["출발 알림"]

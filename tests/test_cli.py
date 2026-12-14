@@ -315,3 +315,96 @@ def test_알림장_파일이_없거나_비어_있으면_notice_명령은_비서�
     # assert
     assert code == 1
     assert capsys.readouterr().out == expected.format(path=notice) + "\n"
+
+
+SCENARIO_FILE = """
+name = "행동"
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+
+[[steps]]
+now = "2026-12-19 12:00"
+tick = true
+{checks}
+"""
+
+
+def _scenario_file(tmp_path, checks="", folder="behavior"):
+    path = tmp_path / folder / "scenario.toml"
+    path.parent.mkdir()
+    path.write_text(SCENARIO_FILE.format(checks=checks), encoding="utf-8")
+    return path
+
+
+def _run_scenarios_with_fake_app(monkeypatch, tmp_path):
+    built = []
+    settings = Settings(seoul_api_key="test-key", AIRANG_RUNS_DIR=tmp_path / "runs")
+
+    def fake_scenario_app(settings, scenario, work, llm_dir, real):
+        work.mkdir(parents=True, exist_ok=True)
+        built.append(work)
+        app = Assistant(_test_deps(work), _checkpointer(work), lambda thread_id, step: FakeChatModel(responses=[]))
+        return app, _store(work)
+
+    def no_build_app(*args, **kwargs):
+        raise AssertionError("scenario 명령은 build_app을 미리 부르지 않는다")
+
+    monkeypatch.setattr(cli, "load_settings", lambda: settings)
+    monkeypatch.setattr(cli, "scenario_app", fake_scenario_app)
+    monkeypatch.setattr(cli, "build_app", no_build_app)
+    return built
+
+
+@pytest.mark.parametrize("checks, expected_code", [
+    ("", 0),
+    ('notified = ["서울숲"]', 1),
+], ids=["모두 통과", "실패 있음"])
+def test_scenario_명령은_시나리오를_돌려_결과_표를_출력하고_모두_통과하면_0_실패가_있으면_1로_끝난다(
+        tmp_path, monkeypatch, capsys, checks, expected_code):
+    # arrange
+    built = _run_scenarios_with_fake_app(monkeypatch, tmp_path)
+    path = _scenario_file(tmp_path, checks)
+    report_path = tmp_path / "report.md"
+
+    # act
+    code = cli.main(["scenario", str(path), "--report", str(report_path)])
+
+    # assert
+    out = capsys.readouterr().out
+    assert code == expected_code
+    assert "행동" in out and "기본" in out
+    assert report_path.read_text(encoding="utf-8").strip() in out
+    assert report_path.read_text(encoding="utf-8").strip()
+    assert len(built) == 1
+    assert built[0].is_relative_to(tmp_path / "runs" / "scenarios")
+
+
+def test_record를_real_없이_주면_시나리오를_돌리지_않고_이유를_출력하고_1로_끝난다(tmp_path, monkeypatch, capsys):
+    # arrange
+    built = _run_scenarios_with_fake_app(monkeypatch, tmp_path)
+    path = _scenario_file(tmp_path)
+
+    # act
+    code = cli.main(["scenario", str(path), "--record"])
+
+    # assert
+    assert code == 1
+    assert "--record는 --real과 함께 씁니다." in capsys.readouterr().out
+    assert built == []
+
+
+def test_시나리오_파일이_형식에_맞지_않으면_scenario_명령은_오류를_출력하고_1로_끝난다(tmp_path, monkeypatch, capsys):
+    # arrange
+    built = _run_scenarios_with_fake_app(monkeypatch, tmp_path)
+    path = _scenario_file(tmp_path, 'run = "weekly"')
+
+    # act
+    code = cli.main(["scenario", str(path)])
+
+    # assert
+    assert code == 1
+    assert "weekly" in capsys.readouterr().out
+    assert built == []

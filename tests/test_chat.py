@@ -114,8 +114,11 @@ def test_help는_명령_목록을_보여_준다(tmp_path):
 
 @pytest.mark.parametrize(("tool_name", "line"), [
     ("search_blog_posts", "· 블로그 검색 중…"),
+    ("schedule_alert", "· 일정 알림 등록 중…"),
+    ("stop_alert", "· 일정 알림 멈춤 중…"),
     ("unknown_tool", "· unknown_tool 중…"),
-], ids=["표에 있는 도구는 한국어 이름", "표에 없는 도구는 도구 이름 그대로"])
+], ids=["표에 있는 도구는 한국어 이름", "일정 알림 등록 도구는 한국어 이름",
+        "일정 알림 멈춤 도구는 한국어 이름", "표에 없는 도구는 도구 이름 그대로"])
 def test_비서가_도구를_실행하면_진행_줄을_보여_준다(tool_name, line):
     shown = []
 
