@@ -1,12 +1,13 @@
 import argparse
 import sqlite3
 from datetime import datetime, time
+from pathlib import Path
 
 import httpx
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-from airang.assistant.agent import WEEKDAYS, build_model
+from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, build_model, notice_message
 from airang.assistant.runner import Assistant, StepResult
 from airang.assistant.tools import AssistantDeps, parse_arrival
 from airang.chat import alert_line, run_chat
@@ -78,6 +79,19 @@ def _message(app: Assistant, args, now: datetime) -> int:
     return 0
 
 
+def _notice(app: Assistant, args, now: datetime) -> int:
+    try:
+        text = args.file.read_text(encoding="utf-8")
+    except OSError:
+        print(f"알림장 파일을 찾지 못했습니다: {args.file}")
+        return 1
+    if not text.strip():
+        print(NOTICE_EMPTY)
+        return 1
+    _print_step(app.start(notice_message(text), now, app.new_thread_id(now, "notice")))
+    return 0
+
+
 def _run(app: Assistant, args, now: datetime) -> int:
     _print_step(app.scheduled(args.kind, now))
     return 0
@@ -133,7 +147,7 @@ def _print_question(question) -> None:
     print(f"[질문 {question.approval_id}] {question.place_name} — {question.message} ({buttons})")
 
 
-COMMANDS = {"profile": _profile, "schedule": _schedule, "message": _message, "run": _run, "answer": _answer,
+COMMANDS = {"profile": _profile, "schedule": _schedule, "message": _message, "notice": _notice, "run": _run, "answer": _answer,
             "questions": _questions, "tick": _tick, "chat": _chat}
 
 
@@ -152,6 +166,9 @@ def _parser() -> argparse.ArgumentParser:
     message = commands.add_parser("message")
     message.add_argument("text")
     message.add_argument("--now")
+    notice = commands.add_parser("notice")
+    notice.add_argument("file", type=Path)
+    notice.add_argument("--now")
     run = commands.add_parser("run")
     run.add_argument("kind", choices=["search", "recommend"])
     run.add_argument("--now")

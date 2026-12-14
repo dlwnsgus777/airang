@@ -258,3 +258,60 @@ def test_체크포인트는_비서_판단을_경고_없이_그대로_되살린�
 
     assert restored == {"judgement": judgement}
     assert "Deserializing unregistered type" not in caplog.text
+
+
+NOTICE_AT = "2026-12-14 20:00"
+
+
+def test_notice_명령은_알림장_파일_내용을_알림장_표시와_함께_비서에게_보내고_결과를_출력한다(tmp_path, capsys):
+    # arrange
+    notice = tmp_path / "notice.txt"
+    notice.write_text("\n내일 체육복\n금요일 낮잠 이불\n", encoding="utf-8")
+    received = []
+    thread_ids = []
+
+    class CapturingChatModel(FakeChatModel):
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            received.append(messages)
+            return super()._generate(messages, stop, run_manager, **kwargs)
+
+    def model_for(thread_id, step):
+        thread_ids.append(thread_id)
+        return CapturingChatModel(responses=[_judgement()])
+
+    app = Assistant(_test_deps(tmp_path), _checkpointer(tmp_path), model_for)
+
+    # act
+    code = cli.main(["notice", str(notice), "--now", NOTICE_AT], app)
+
+    # assert
+    human = [it for it in received[0] if it.type == "human"]
+    assert code == 0
+    assert str(human[-1].content).endswith("알림장:\n내일 체육복\n금요일 낮잠 이불")
+    assert "서울숲을 후보에 넣었어요." in capsys.readouterr().out
+    assert thread_ids[0].endswith("-notice")
+
+
+def _no_model(thread_id, step):
+    raise AssertionError("비서를 부르면 안 된다")
+
+
+@pytest.mark.parametrize("content, expected", [
+    (None, "알림장 파일을 찾지 못했습니다: {path}"),
+    ("", "알림장이 비어 있습니다."),
+    ("  \n\t\n", "알림장이 비어 있습니다."),
+], ids=["파일이 없음", "빈 파일", "빈칸만 있는 파일"])
+def test_알림장_파일이_없거나_비어_있으면_notice_명령은_비서를_부르지_않고_이유를_출력하고_종료_코드_1로_끝난다(
+        tmp_path, capsys, content, expected):
+    # arrange
+    notice = tmp_path / "notice.txt"
+    if content is not None:
+        notice.write_text(content, encoding="utf-8")
+    app = Assistant(_test_deps(tmp_path), _checkpointer(tmp_path), _no_model)
+
+    # act
+    code = cli.main(["notice", str(notice), "--now", NOTICE_AT], app)
+
+    # assert
+    assert code == 1
+    assert capsys.readouterr().out == expected.format(path=notice) + "\n"

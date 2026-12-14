@@ -11,7 +11,7 @@ from prompt_toolkit.shortcuts import choice, confirm
 from prompt_toolkit.styles import Style
 from prompt_toolkit.utils import get_cwidth
 
-from airang.assistant.agent import WEEKDAYS
+from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, notice_message
 from airang.assistant.runner import Assistant, Question, StepResult
 from airang.assistant.tools import TIME_FORMAT_ERROR, parse_arrival
 from airang.config import Settings
@@ -24,11 +24,13 @@ TOOL_LABELS = {
     "propose_candidate": "후보 추가", "schedule_departure": "출발 알림 등록", "save_memory": "기억 저장",
     "mark_weekend_busy": "바쁜 주말 저장", "mark_visited": "다녀온 곳 저장",
 }
+NOTICE_GUIDE = "알림장을 붙여 넣고 빈 줄에서 Enter를 누르세요."
 HELP = "\n".join([
     "/now YYYY-MM-DD HH:MM  지금 시각을 바꾼다",
     "/questions             답을 기다리는 질문에 답한다",
     "/run search|recommend  정기 실행을 돌린다",
     "/tick                  보낼 출발 알림을 확인한다",
+    "/알림장                알림장을 붙여 넣어 준비물과 일정 알림을 받는다",
     "/help                  명령 목록을 본다",
     "/quit                  대화를 끝낸다",
 ])
@@ -69,14 +71,20 @@ class ChatSession:
         self.now = now
         self._show = show
         self._ask = ask
+        self._notice: list[str] | None = None
 
     def handle(self, line: str) -> bool:
         line = line.strip()
         if line == "/quit":
             return False
         try:
-            if line == "/help":
+            if self._notice is not None:
+                self._collect(line)
+            elif line == "/help":
                 self._show(HELP)
+            elif line == "/알림장":
+                self._notice = []
+                self._show(NOTICE_GUIDE)
             elif line == "/questions":
                 self._questions()
             elif line.startswith("/now "):
@@ -98,6 +106,17 @@ class ChatSession:
             LOG.exception("대화 처리 실패: %s", line)
             self._show(f"처리하지 못했습니다: {_summary(error)}")
         return True
+
+    def _collect(self, line: str) -> None:
+        if line:
+            self._notice.append(line)
+            return
+        text = "\n".join(self._notice)
+        self._notice = None
+        if not text:
+            self._show(NOTICE_EMPTY)
+            return
+        self._say(notice_message(text))
 
     def _questions(self) -> None:
         questions = self._app.open_questions(self.now)

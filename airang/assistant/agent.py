@@ -74,6 +74,13 @@ def user_text(message: str, now: datetime) -> str:
     return f"지금: {now:%Y-%m-%d %H:%M} ({WEEKDAYS[now.weekday()]})\n{message}"
 
 
+NOTICE_EMPTY = "알림장이 비어 있습니다."
+
+
+def notice_message(text: str) -> str:
+    return f"알림장:\n{text.strip()}"
+
+
 def stopped_reason(messages: list) -> str:
     last = str(messages[-1].content)
     return LIMIT_REACHED if last.startswith("Model call limits exceeded") else "판단 없이 끝남"
