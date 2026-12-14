@@ -38,9 +38,10 @@ CHECKPOINT_SERDE = JsonPlusSerializer(allowed_msgpack_modules=[
     ("airang.assistant.judgement", "Evidence")])
 
 
-def build_app(settings: Settings, callbacks=()) -> Assistant:
-    deps = AssistantDeps(store=Store(settings.db_path), recorder=Recorder(settings.mode, httpx.Client()),
-                         settings=settings, places=tuple(load_places()))
+def build_app(settings: Settings, callbacks=(), recorder: Recorder | None = None) -> Assistant:
+    recorder = recorder or Recorder(settings.mode, httpx.Client())
+    deps = AssistantDeps(store=Store(settings.db_path), recorder=recorder, settings=settings,
+                         places=tuple(load_places()))
     checkpointer = SqliteSaver(sqlite3.connect(settings.checkpoint_path, check_same_thread=False),
                                serde=CHECKPOINT_SERDE)
     return Assistant(deps, checkpointer,
