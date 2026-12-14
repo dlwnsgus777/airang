@@ -54,6 +54,9 @@ class RecordedChatModel(BaseChatModel):
                 options = {key: value for key, value in kwargs.items() if value is not None}
                 model = model.bind_tools(tools, **options)
             message = model.invoke(messages, stop=stop)
+            # OpenAI가 응답을 중간에 끊으면(status incomplete) 판단 없이 끝나므로 한 번만 다시 부른다
+            if message.response_metadata.get("status") == "incomplete":
+                message = model.invoke(messages, stop=stop)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps({"input_digest": digest, "message": message_to_dict(message)},
                                        ensure_ascii=False, indent=2), encoding="utf-8")
