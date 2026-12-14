@@ -318,7 +318,7 @@ def test_시작_화면은_랑이_그림과_이름과_가족_프로필과_실행_
     assert "(^.^)" in screen
     assert "아이랑" in screen
     assert "아이 5세 6개월 · 성남시 분당구 · 차 있음" in screen
-    assert "모드 실제(gemini-3.5-flash) · 네이버 키 있음" in screen
+    assert "모드 실제(gpt-6-luna) · 네이버 키 있음" in screen
     assert "지금 2026-12-09(수) 20:05 · 열린 질문 2개" in screen
     assert any("/help" in it for it in lines)
 

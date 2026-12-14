@@ -115,7 +115,7 @@ def test_실제_모드로_저장한_실행을_재생_모드에서_키_없이_같
     recorded = RecordedChatModel(mode="real", inner=_gwanghwamun_model(), folder=folder)
     first = run_agent("오늘 11시에 광화문 덕수궁 사람 많아?", NOW, _deps(tmp_path), recorded)
     replay = RecordedChatModel(mode="replay", folder=folder)
-    replay_deps = _deps(tmp_path, Settings(seoul_api_key="test-key", google_api_key=None))
+    replay_deps = _deps(tmp_path, Settings(seoul_api_key="test-key", openai_api_key=None))
 
     second = run_agent("오늘 11시에 광화문 덕수궁 사람 많아?", NOW, replay_deps, replay)
 
@@ -124,7 +124,7 @@ def test_실제_모드로_저장한_실행을_재생_모드에서_키_없이_같
 
 
 def test_재생_모드_모델은_키_없이_만들어지고_감싼_모델이_없다(tmp_path):
-    settings = Settings(seoul_api_key="test-key", google_api_key=None)
+    settings = Settings(seoul_api_key="test-key", openai_api_key=None)
 
     model = build_model(settings, "replay", tmp_path / "llm")
 
@@ -240,11 +240,11 @@ def test_비서는_저장소에_추천을_막을_사정이_없으면_추천을_�
 
 
 def test_실제_모델은_실패한_호출을_한_번만_다시_시도해_한도_초과를_바로_알린다(tmp_path):
-    settings = Settings(google_api_key="test-key")
+    settings = Settings(openai_api_key="test-key")
 
     model = build_model(settings, "real", tmp_path / "llm")
 
-    assert model.inner.max_retries == 2
+    assert model.inner.max_retries == 1
 
 
 def test_시스템_프롬프트는_일정_알림을_묻는_도구와_멈추는_도구를_안내한다():

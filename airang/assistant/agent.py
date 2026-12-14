@@ -7,7 +7,7 @@ from deepagents import create_deep_agent
 from langchain.agents.middleware import HumanInTheLoopMiddleware, ModelCallLimitMiddleware
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 
 from airang.assistant.judgement import Correction, Judgement, ReviewContext, review_judgement
 from airang.assistant.model import RecordedChatModel
@@ -29,15 +29,14 @@ class RunResult:
     messages: list
 
 
-# 첫 호출을 포함한 횟수. 기본값 6이면 하루 한도 초과(429)에도 약 30초를 다시 시도하다 알린다
-MODEL_ATTEMPTS = 2
+# 첫 호출 뒤 다시 시도하는 횟수. 많으면 한도 초과(429)에도 오래 다시 시도하다 알린다
+MODEL_RETRIES = 1
 
 
 def build_model(settings: Settings, mode: Literal["replay", "real"], folder: Path) -> RecordedChatModel:
     inner = None
     if mode == "real":
-        inner = ChatGoogleGenerativeAI(model=settings.model, api_key=settings.require("google_api_key"),
-                                       max_retries=MODEL_ATTEMPTS)
+        inner = ChatOpenAI(model=settings.model, api_key=settings.require("openai_api_key"), max_retries=MODEL_RETRIES)
     return RecordedChatModel(mode=mode, folder=folder, inner=inner)
 
 
