@@ -1,36 +1,29 @@
 {
-  "input_digest": "9e5cf92e5ba6709e87a4eb1bab64497ffa6cf24867c304d17806b157af74990d",
+  "input_digest": "414d3a8ccf6a3d682cce26eea0fb37d9292be13790f7853652fe44c9a4580fa5",
   "message": {
     "type": "ai",
     "data": {
       "content": [
         {
-          "id": "rs_07dac9ac4897374c006b1f8a4a29dc87d0829216153fa2fb92",
+          "id": "rs_03aceb16db0d3ced006b1f9fbe3f6887d0a93d6848afa52dba",
           "summary": [],
           "type": "reasoning",
           "content": [],
-          "encrypted_content": "gAAAAABrH4pLiOtDaLLavpVs7TOWV7lJs6-CZJ8AaT4CHhsTSMBAmU-ej_8xY0zP81fmLFuaY_tO-D-ZSHUGejA4nIr88v6ayHZ8ggnCHs8GzYNZ1BKSE-QtX4OW2xUg2at-JaBvBzdzJryI__O8dPw-b7GR8KkunzaOhWFreMi3nf9dzPPM8dGab4t7IwHGKkISvcLpXN2f0dlSwN-jVY6QCU_ZTtAgMcfd3LkVLJ_uRtPMecM0V0tEucdqcdKB25LQPQFdLzazH0wUho_UWDy7MG1wry9Hd0b2MAXUVWiJaYJkc1l0YB5lFj1AUSDbSIpLdMLaKTkXSbfsPFYDu5dOU0uhd2pdewz9nVRok6meUEEVpYkZJdsFCLRnmXfgP5UNl0hir89dL5VFtHZKqiKiApcMt0PUJbh81txIp7J5R_jgOMNobIvt7B7l2UfUrvCx9eam4HiLPhxdJSpdqVrdmhh8KHa7psTTYXsJaf48QJ_jPQHdfnAeIxY4rO1r24UudG_aaGRXkD3qRTLZjETwsfqsBMt1uAdc0YK-k-KFQZKSfcoV0Xx0yEcdLVRHn9-Sdg5XiEvH8ERzjPNkGmDxDijI9ZjXPhiGXsfiQSPiIkL8fr77H1F7NCdobnU9nfP-sEHP21V-7FViCrOiC77owUoxq6W3VM-TMEgj3iMxz8vX7BmiQ-dJfkGENFI7GoCehLcOf20futyYSggshWNyJqxMra4kmZvU2dmlT0deGlsHfOT-qURKz6dOGWciUqTLrR0_2oLkfYH_oBtGjbtIusRDJ4PsEKncyAg7kD5MKYLUBHadZfvLGxSk9W5g6K6wK5D5jxw--UcbgVXGfJN3I_jQ9omeF1bMfWqE0IVCABldUIrpRJvtBis_LxzF9g9zTwMRKo7DelTAQuMDo1EjwBkWOJmyiH-VfyQV5eofgQE6f9Fa9pIPX3Djxbw1zbwByHfEGJ51jQEHuh5dS3jm3qZp3FcC1GSlG7M_9YJnR-zNzu6NABGuj8af1jxvuzruZsCXyRw8B7Cwp7dxHJsSGy1WtN6pYuneHB3qDSIuBPN_rNJQ3GtXG-DjHKdcBkQLayFuRBXzKJAjsRXPqpasdveSQKNqfhTPUzEfNiWOL-UwZn_DY-XxyHcxpYkSWeADXKa5ty1l0phMldTuy5ALLKtleriPqCz1EHnb2bgLuvux6QAI0lNTAm99hmryAvdgXJkd7OVDavi4u1KesA0HRBoz7nYNm0ZbJV23iy-IKsfvmST7P_G9T-EuhKPy2RvwA-TjTU00BcXeshzU_MLc5SYP23SKv76eVaohy-nR08n-n0C601340ePHcY3U8G4ccscWw22O4sSASZ_C9ANrPOf3vOwVCEYC8rgKD3XhJiiJLBfJaFDUe1CCF1Saz8WHyddFnvRNpxwWJYKRohGDPBtpiqCcOtqkK2vz4_fy8jBRF3CPwn3gdu_mvqU0SAiXgBoKBAV0ETcxrUD5erG76oZMf-MJhEn0-Be4RetYRVbW8kis2I9ckYQMrqXbfBOR70RmGC8MK9SlDifuxfDXeS2JiCDAstwKsCPtBr5cCns6vnvPGCFRj_bmpYErRHKG3lADhIDlFHKjg3rn8_CKwPyYyTmlgcvHTqoSh4bfBGudPJRPAh_XwMRgl_9JsQVid_2qDnpxLjgeChbqwGaCii1mxe21QwRjz-v5-qRoRoEqjOYt50NgfRNnOoHjPefrZg53VK9_6i4lwAUOP8bQkqewDZjBTQIT99sSfH3Kfnt5sXWSA4-WfWRFj3at-Y3iLQ9zrttX63__3sOTkPrFuPf6Ql10EmnSUSJEjyuXWlafO4GcnVUxP4fL9vIRoZKRuLcpaSz7s8jHoY0B8lGrYbORUqT4pGC5O7a2sjDJevicCDmmzyTNKvVr5TcMmWrBIGgV32wE57sRMlWc0iwk4J18FT7ylVgpQ_2EU5SGUe-bxI3tCmAqZg-EQA0bpM5M1cd5cZt4yL6NoRCLxga-ORJwECvR47bXZjDHMkp-VUDyIq--zbvpMUlRWtttKQHsFzNFhKfHXZdOYRAPyPxsmAqlLUmijghYNJ4s4YSxbngwB5_bEoIcCgRcJGEIWx1a3zA-kmykXkiB49XgbSr0_J74xNlHrNEesfV4rCTZh-4GzHEIfKbK7P7KQu4GjIa2ATHPuV9Rv-8RbmbMkPeSsm_GJ8zfV0to2dq9qvd6GFaLbpCMNcJhVRe_17qkr6ypQoYYvuFYANg17ey4NA52xS2UgFQeKU5z-FP6J9F-OidQ9HO15YmVh0I3R87b3wnpH5KdM5tWtXoPzQGagyFnb-4pO_f1aCZtJ33CNxLz3CWbeDFUtV0CiGdKrGOYKJ71RHVuUsRqwGaReaQxZgJIndFsswnDp9oSqDHa554YlRQz4VEFtqb3ADchQvknW1oAVIkzdt8avWIiQOAJnrpf4dh6U7HNAPCAXj8vBQV-Mcu1_8HKDRxc9QFH3BcWFh9ShAPedlJKAURE_5JtmVhdEr9HVX1Xf0RSvaMx0nivTK_-_fYcW34jRrN9r2effPL-cHOyV5PB4A9V7Ft2r8xNV2yVFxI07aIwxy0ra2MfgTZF4Y1FR9aACk6swkllglaNRSCAlbYEo-rVoAEio_azkwWVgBsqYFFb92OuRjjkfEUqng4Eg5Ihn04sveiBKZmUBFS5Xk0rEwHztzNG3JIUJsKaZjqjcaYqgeuCFYxvJ6iJMuRq8II96nqIkeXBZQ_mJnAUtuKUoxXtrLda0rNwCz2AqoxTDtu0vXv62y9wjNAXCUhgMy0Dlpoxyf9-dTtRJ3t_AXICi0Jx5Gicmd-ol5esLHOlCcOoiCMRCjxXxdCZPk-AKLYBhCL_hZrMHrLTKLyL0qF4hrjosYG6wqAlZtswSbdiQw=="
+          "encrypted_content": "gAAAAABrH5-_vA1cuxoRS5sya1lMPXTeU2e8yllQ80wZDo8Lwav9I4D1v5q2bgN8DQ7JfPd7t-TLVDNpbzuEYQcMdgqAaG_i5AOiqq9bL5y1JGIEEEay9QEC32tJ-FSoSQluiYenZCkO5Clnt6Tr7E4Z9I3rNtk8HwwhsX8QJNfq7RB7S8c7Wwmx_TNHefFPgm0T6Dd0-rAV88OJfUUIZepx9J1A7fCFCQfsv950rAn3qK1EcxGjW5wsz9t7scMgg9YtW6bdyPyJu4oujPcr_WFfHHCItsDN195t9m6IUB8d4AIBub2xyc_Jr0B5rc4xV9iuL9gmpUN9_zMcpHMPrKyzQU5TemJlzFArL9ZSXddC9iVR59FR0tFB0oyZnpPv9-YfkC37VWg3BUuPZFDg9qIdQfwpuprgoEg1RgckoIHx0R1nEcwf8uD8I9STblUsVsZRxpLskopXUEoKiUHKEhGpudKprsFHe38Powb9dHTEEZ6bzWaupPjiM-CYZ6V22bKOL505q7vbX-lrlGsEL_f0xTzAeONDHF9VEq9FL_F_1j-sknQ-EmliGOrHHtArWAZI4smEPW8r_lBmkP60Tcmaa8xLuGoo1nRlsGqc059FHJCNMH4JQ5sTKEbP_A9zR2Zpu_rc5jEyusqh8XSLSjf495DfTdDVxU_rKwLnhGO29JQUh-QYXF0Vd6K3MJZJuccl6q0zZLDzWOhCpLqyjDniQQXoqDq5BfY0ySAaXue6_EJPJzE09n9fgQss5Tko1wInR9CV5DzK7onpqj-2kVBCHFYLzvXnppKKgiEpYHIP1LeCSisv3Nt6jDBMDM2SOQwVT9UZMWgYisVF-ywlus3Gg2uXH_TrP3kf6yEgPXFmrYSortGlmmUEiIr-D_KNE1RgWzplrh3fg-LR1OgXxSHTupU3TkAAnV_WmFviUpkbXeo-6ms5MQAaQOCC3U3EyZVpRqjqoB2z0SOkhshCfOPZre1vHoUalWhnLO7WYtKMiAzfuq9KigMQpNqH-16iiY2UQy0o6cnJ19xEkqEMum_44LKFF6LnE7Ko7wvh9PaUkXi0ezEwwPdXKSktkvZ4H7tu3LpJ9oA_SooYZ7cOTj3KhT5T52nvxS6iEwKSIxtCjwJ3KzmdLTsjQLUpPiYgbs4F5_5EiQtZZKWbsiwIQWzMeHQ1mOf6fO6Ao2WTYFfrA5I1JK9KRNiNe1Oz6SC9Orz9-QAgmFFkaQTOCjxxIb8m3QyJPrOLvOcxcHVT59QVJXqztaqyHRTJu5saXIK1k3pxS9iaz8jP8erntZRhG9LuQYI1nAeB0pE1YkjHiAsG_9Ptf4WufezwfOdFEeXrYLKXWCVamsDyRiTQ9Gq7AM2UgTJuQDs_iayRq8IQR026RcT5a_KAycwcSGccUidNvu2BkiUWTZyGn08UNvxKIY4_CeAOgbrz5GtCMqacrAlBvkXWfphL7dMKdzRvH-fJkPbdmBrz3n2yS7ysqV7drYQcH07ZgoBJEfEJIVwGjZP3PNdtRZ52ZTuHWBZClMOnMGgHVYRnDGKOyzvaFiggrtLIMX73vBToT8jqSi3KUqn7r0JEFPHsHvp2noUxSzXHjfsKlo7htL1l6zFxe-uHJHn7p8hJbxILrVgVrqvFJnhadWLFfcgFq766UwvV7UpysM9TbZTTfP0U6eJQALRh5qN8RHBz99pZsDncQ5eOuCJBfDFC5_ASHBm1CBjMGlZGtOepk9ppjpyxXmSXqI4E1GCl8JouMX6VzEeHXRqvTCsj4HPcJmCyOlzdPDmd7npoGB_gS8Ki5WwGVs1L8a8-B9_9NNBxgqSjjsQ89xjrKlUPJhywbVF3v-MQuEj846sPpiXmvgXyUminRauOEkBaxpCkNlXND7g1Dj29OszzXz1EPkY6TJUPtHKH1SWL2GTeP4SFhbFBN9aj-9BNjZv5ZhyI98YbCdEq5bwTMLcNrNvFmAIlXGVa3py7vBJaOxjNqAwrvo3AnVPW4-o8hO-_fKFO5HPacDT_oypdFjDXsVgh46cFIITi_E7j6TGv2MgrEQnv0H3Qx1KD75s5Ast3oD4xxP7Yin6QRcDt4nLb1f-cIwdO8dg7aGH5QPYPSd-asGJeQ81K18h4jucniZCBMEvDX4qkVwaDEAN_d4u6Rw76FjaHlaT7Aw_pgZuWu25dfnJTBrVo9J4UHVR0vkWP7CVOKVd_9UNykZGGSYPGvue3qIpFpz6N7GRFVUMdYEfLeqXpeUzYZ3Gk21pXr5JolIhYistQPbzh8XxgdAO4hl761TDNH1Wmb_g1wjIpLuWwgCmrbBgwEOq8BF6pA5MP37xJ2E7URRfY9FRHNGOXtx1eyoRHhbVHeykH3Py6LdgIsSl5zpM1l0B-Z9v_c9QHPJQPUGvuDMz9rG1piQ-qoPQqrpkUnzP2mkh6RaGv1dNtUXZs-ciQV7UEESBlok5RYB5QTEEwRUxVnmZL6l8y6ksEHTrcjKckhUfv5beVec4DfwTP-hXEbr_mB-CufJiejbmNPaPo0Fygmq6R2cn4OU4zrOGMEWzdSuXtkyW03Z9qnLiTbabmtQQBprftyR38x2xHendtO-1aotlIgXiXERHVOLY1iGTnawdOJT1f62wk6WRDmmbW5IcqtxetYSdIHvRu3zuH4dz3yCNzpPAV3i22w0TiUqRCrP3jQRHRMdBd3OQsKjBRVOztl7wJ9D6kEi2GtOs4uWUiEXUVRBPYsBwOeTLuTMe7rmjaEnJbNliokznh7JXCXoqV8F6OJW2nYS7x9KOP_R8A0kmx8RXNMBq15XHaDhr2I2WpeYg4BTeHrK_NKLJ8vLbCFnt0B8UxZu4XpkzZJ1RQIeqm8ckantXbWksSbsYONIlMfh_W-qZwn8-WlNO0PoneszI-4-3oHRiPIHWXRt3NJyxET-G5xy90cNCs0-0WB0o1GN0BuUVL0GM6jLOnx1qLx_8T0o1IOw4g3XOOUqzTYR0Yv0wbWPIbkrmA4wZwSuE="
         },
         {
-          "type": "text",
-          "text": "알림 중지 완료 내용을 확인했습니다.",
-          "annotations": [],
-          "id": "msg_07dac9ac4897374c006b1f8a4a663087d092b59b3bd5df7206",
-          "phase": "commentary"
-        },
-        {
-          "arguments": "{\"action\":\"답변\",\"reason\":\"부모가 낮잠 이불 준비물 알림을 더 이상 챙기지 않아도 된다고 요청했고, 알림을 중지했습니다.\",\"message\":\"낮잠 이불 알림을 중지했어요.\"}",
-          "call_id": "call_7aMegnpzXFH2zqFTr7UcCCkT",
+          "arguments": "{\"action\":\"답변\",\"reason\":\"부모가 낮잠 이불 알림을 중단해 달라고 했고, 알림 중단 도구가 실행됨.\",\"message\":\"낮잠 이불 알림을 멈췄어요.\"}",
+          "call_id": "call_WDDH9QRwlhUfLiDBg1Sktbas",
           "name": "Judgement",
           "type": "function_call",
-          "id": "fc_07dac9ac4897374c006b1f8a4a961487d0b5e85959649b06d9",
+          "id": "fc_03aceb16db0d3ced006b1f9fbe7aa887d0b0f4e6506f42b9f8",
           "status": "completed"
         }
       ],
       "additional_kwargs": {},
       "response_metadata": {
-        "id": "resp_07dac9ac4897374c006b1f8a4996b487d09c3330e7bb4d109d",
-        "created_at": 1797229129.0,
+        "id": "resp_03aceb16db0d3ced006b1f9fbd335887d0896a5196ad5d7eb3",
+        "created_at": 1797234621.0,
         "metadata": {},
         "model": "gpt-6-luna",
         "object": "response",
@@ -43,30 +36,30 @@
       },
       "type": "ai",
       "name": null,
-      "id": "resp_07dac9ac4897374c006b1f8a4996b487d09c3330e7bb4d109d",
+      "id": "resp_03aceb16db0d3ced006b1f9fbd335887d0896a5196ad5d7eb3",
       "tool_calls": [
         {
           "name": "Judgement",
           "args": {
             "action": "답변",
-            "reason": "부모가 낮잠 이불 준비물 알림을 더 이상 챙기지 않아도 된다고 요청했고, 알림을 중지했습니다.",
-            "message": "낮잠 이불 알림을 중지했어요."
+            "reason": "부모가 낮잠 이불 알림을 중단해 달라고 했고, 알림 중단 도구가 실행됨.",
+            "message": "낮잠 이불 알림을 멈췄어요."
           },
-          "id": "call_7aMegnpzXFH2zqFTr7UcCCkT",
+          "id": "call_WDDH9QRwlhUfLiDBg1Sktbas",
           "type": "tool_call"
         }
       ],
       "invalid_tool_calls": [],
       "usage_metadata": {
-        "input_tokens": 4029,
-        "output_tokens": 107,
-        "total_tokens": 4136,
+        "input_tokens": 4420,
+        "output_tokens": 95,
+        "total_tokens": 4515,
         "input_token_details": {
           "cache_creation": 0,
-          "cache_read": 3903
+          "cache_read": 4294
         },
         "output_token_details": {
-          "reasoning": 19
+          "reasoning": 25
         }
       }
     }

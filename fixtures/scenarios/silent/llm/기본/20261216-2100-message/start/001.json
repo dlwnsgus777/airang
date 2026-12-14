@@ -1,22 +1,22 @@
 {
-  "input_digest": "cf2986e34d418990e9fe2fe19ca19a3e7da279966b800c691323ea719db5e768",
+  "input_digest": "0d1324105018ad81cfdb7238f3e454e05cd52b168b642ec1f674462cac8e58ba",
   "message": {
     "type": "ai",
     "data": {
       "content": [
         {
           "arguments": "{\"day\":\"2026-12-19\"}",
-          "call_id": "call_03b90c114d6040e58c4242c71b468e9d",
+          "call_id": "call_9a7f29f4e9c14c3c916c392cc9e0e24e",
           "name": "mark_weekend_busy",
           "type": "function_call",
-          "id": "fc_08a5b44351bdc094006b1f8a4c3ae887d0a474b5d82bf72799",
+          "id": "fc_06ca2ed1b0513afd006b1f9fc040fc87d08e7ef37849564fea",
           "status": "completed"
         }
       ],
       "additional_kwargs": {},
       "response_metadata": {
-        "id": "resp_08a5b44351bdc094006b1f8a4c054087d083e7e7cd9a88ed04",
-        "created_at": 1797229132.0,
+        "id": "resp_06ca2ed1b0513afd006b1f9fbfd88087d0a1ffd9c7c9a0b7c7",
+        "created_at": 1797234624.0,
         "metadata": {},
         "model": "gpt-6-luna",
         "object": "response",
@@ -29,25 +29,25 @@
       },
       "type": "ai",
       "name": null,
-      "id": "resp_08a5b44351bdc094006b1f8a4c054087d083e7e7cd9a88ed04",
+      "id": "resp_06ca2ed1b0513afd006b1f9fbfd88087d0a1ffd9c7c9a0b7c7",
       "tool_calls": [
         {
           "name": "mark_weekend_busy",
           "args": {
             "day": "2026-12-19"
           },
-          "id": "call_03b90c114d6040e58c4242c71b468e9d",
+          "id": "call_9a7f29f4e9c14c3c916c392cc9e0e24e",
           "type": "tool_call"
         }
       ],
       "invalid_tool_calls": [],
       "usage_metadata": {
-        "input_tokens": 3976,
+        "input_tokens": 4367,
         "output_tokens": 25,
-        "total_tokens": 4001,
+        "total_tokens": 4392,
         "input_token_details": {
           "cache_creation": 0,
-          "cache_read": 3850
+          "cache_read": 4241
         },
         "output_token_details": {
           "reasoning": 0

@@ -20,6 +20,8 @@ called = ["check_crowd"]
 [[steps]]
 now = "2026-12-19 08:05"
 answer = "등록"
+place = "서울숲"
+rest = "이번엔 패스"
 expect = ["답변", "추천"]
 
 [[steps]]

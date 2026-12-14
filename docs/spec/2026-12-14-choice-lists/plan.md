@@ -60,8 +60,8 @@
 | 2 | 다시 보지 않기·지점 목록 도구 | 4-2 통과, 4-0 통과 | done |
 | 3 | 고르는 목록 | 4-3 통과, 4-0 통과 | done |
 | 4 | 시나리오 `rest` | 4-4 통과, 4-0 통과 | done |
-| 5 | 프롬프트, 시나리오 재녹화, 결과 표 | 4-5 통과, 4-0 통과 | doing |
-| 6 | 지점 안내와 프로필 바꾸기 | 4-6 통과, 4-0 통과 | todo |
+| 5 | 프롬프트, 시나리오 재녹화, 결과 표 | 4-5 통과, 4-0 통과 | done |
+| 6 | 지점 안내와 프로필 바꾸기 | 4-6 통과, 4-0 통과 | done |
 
 정비 해당 없음 — 화면 함수, 도구, 시나리오 키를 더하는 것으로 들어간다.
 
@@ -232,7 +232,7 @@ def update_profile(region: str = "", has_car: bool | None = None, preference: st
 
 ### 4-0. 회귀
 
-1. [ ] `[REGRESSION]` `uv run pytest` 전체 — 기존 테스트 509개가 그대로 통과한다. 기대값을 바꾼 테스트는 PR에 적는다
+1. [x] `[REGRESSION]` `uv run pytest` 전체 — 기존 테스트 509개가 그대로 통과한다(전체 532개 통과). 기대값을 바꾼 테스트는 PR에 적는다
 
 ### 4-1. Phase 1 카드 번호와 시작 화면 줄
 
@@ -264,22 +264,22 @@ def update_profile(region: str = "", has_car: bool | None = None, preference: st
 ### 4-5. Phase 5 프롬프트, 시나리오 재녹화, 결과 표
 
 13. [x] `[NEW]` `tests/test_agent.py` — `"시스템 프롬프트는 추천 여러 곳, 다시 보지 않기, 가까운 혼잡도 지점 규칙을 안내한다"`
-14. [ ] `[REGRESSION]` `tests/test_scenarios.py` — 다시 저장한 장면 11개가 키 없이 재생하면 모두 통과한다
-15. [ ] `docs/scenario-report.md`가 새 실제 모드 5회 결과다
+14. [x] `[REGRESSION]` `tests/test_scenarios.py` — 다시 저장한 장면 12개가 키 없이 재생하면 모두 통과한다
+15. [x] `docs/scenario-report.md`가 새 실제 모드 5회 결과다
 
 ### 4-6. Phase 6 지점 안내와 프로필 바꾸기
 
-16. [ ] `[NEW]` `tests/test_chat.py` — `"지점 명령은 혼잡도를 볼 수 있는 곳을 모두 보이고 단어를 붙이면 그 단어가 든 지점만 보인다"`
+16. [x] `[NEW]` `tests/test_chat.py` — `"지점 명령은 혼잡도를 볼 수 있는 곳을 모두 보이고 단어를 붙이면 그 단어가 든 지점만 보인다"`
    - `/지점` → 121곳 줄과 `성수카페거리`
    - `/지점 성수` → `성수카페거리`만
    - `/지점 없는곳` → 없다는 안내
-17. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"프로필 바꾸기는 넘긴 항목만 승인 없이 바꾸고 바뀐 항목을 알린다"`
+17. [x] `[NEW]` `tests/test_assistant_tools.py` — `"프로필 바꾸기는 넘긴 항목만 승인 없이 바꾸고 바뀐 항목을 알린다"`
    - 사는 곳만 → 사는 곳만 바뀌고 차 여부·아이는 그대로
    - 차 여부 거짓 → 차 없음
    - 아무 항목도 없음 → `바꿀 항목이 없습니다.`, 그대로
-18. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"프로필이 없으면 프로필 바꾸기는 프로필 없음을 돌려주고 저장하지 않는다"`
-19. [ ] `[NEW]` `tests/test_agent.py` — 프롬프트 테스트에 `update_profile`, `근처 지점` 경우를 더한다
-20. [ ] `[NEW]` `tests/test_chat.py` — 진행 줄 테스트에 `update_profile` 경우를 더한다
+18. [x] `[NEW]` `tests/test_assistant_tools.py` — `"프로필이 없으면 프로필 바꾸기는 프로필 없음을 돌려주고 저장하지 않는다"`
+19. [x] `[NEW]` `tests/test_agent.py` — 프롬프트 테스트에 `update_profile`, `근처 지점` 경우를 더한다
+20. [x] `[NEW]` `tests/test_chat.py` — 진행 줄 테스트에 `update_profile` 경우를 더한다
 
 ### 수동 확인
 

@@ -1,0 +1,29 @@
+# 붐비지 않는 후보가 둘이면 두 곳을 함께 묻고, 부모가 고른 한 곳만 출발 알림이 온다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "추천 고르기"
+candidates = ["서울숲", "어린이대공원"]
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[[steps]]
+now = "2026-12-19 08:00"
+run = "recommend"
+expect = ["출발 알림"]
+called = ["check_crowd"]
+
+[[steps]]
+now = "2026-12-19 08:05"
+answer = "등록"
+place = "어린이대공원"
+rest = "이번엔 패스"
+expect = ["답변", "추천"]
+
+[[steps]]
+now = "2026-12-19 12:00"
+tick = true
+notified = ["어린이대공원"]

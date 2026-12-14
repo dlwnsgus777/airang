@@ -1,0 +1,16 @@
+# 혼잡도 지점이 아닌 동네를 물으면 가까운 지점을 대신 조회해 그 이름과 함께 답한다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "가까운 지점 혼잡도"
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[[steps]]
+now = "2026-12-19 13:00"
+message = "성수동 오후 3시에 사람 많아요?"
+expect = ["답변", "출발 알림"]
+called = ["list_crowd_places", "check_crowd"]
