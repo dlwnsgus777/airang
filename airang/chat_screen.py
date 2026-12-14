@@ -5,9 +5,9 @@ from datetime import datetime
 
 from langchain_core.callbacks import BaseCallbackHandler
 from prompt_toolkit import Application, PromptSession, print_formatted_text
+from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.key_binding import KeyBindings
 from prompt_toolkit.layout import FormattedTextControl, Layout, Window
-from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.shortcuts import choice, confirm
 from prompt_toolkit.styles import Style
 from prompt_toolkit.utils import get_cwidth

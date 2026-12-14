@@ -15,10 +15,22 @@ from airang.assistant.judgement import Correction, Judgement, review_judgement
 from airang.assistant.questions import Question
 from airang.assistant.runlog import write_run
 from airang.assistant.tools import AssistantDeps, ToolLog
+from airang.domain import (
+    Alert,
+    Answer,
+    ApprovalExpiredError,
+    ApprovalKind,
+    ApprovalRequest,
+    FamilyProfile,
+    QuestionsPendingError,
+    Reminder,
+    Schedule,
+    WrongAnswerError,
+    check_scheduled_run,
+    require_kst,
+)
 from airang.tools.blog import BlogResult
 from airang.tools.crowd import Place
-from airang.domain import (Alert, Answer, ApprovalExpiredError, ApprovalKind, ApprovalRequest, FamilyProfile,
-                           QuestionsPendingError, Reminder, Schedule, WrongAnswerError, check_scheduled_run, require_kst)
 
 SEARCH_MESSAGE = ("주중 탐색 시각입니다. 사는 곳 주변에서 아이와 갈 만한 곳을 블로그에서 찾아 부모에게 보여 주세요. "
                   "후보는 묻지 말고, 가 보고 싶은 곳이 있으면 말해 달라고 해 주세요.")

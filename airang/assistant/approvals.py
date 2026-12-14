@@ -6,11 +6,20 @@ from airang.assistant.agent import WEEKDAYS, review_context
 from airang.assistant.judgement import Action, Judgement, review_judgement
 from airang.assistant.questions import Question
 from airang.assistant.tools import AssistantDeps, ToolLog
+from airang.domain import (
+    ApprovalKind,
+    ApprovalRequest,
+    CandidateStatus,
+    SentRecommendation,
+    alert_key,
+    alert_time,
+    normalize_place_name,
+    parse_arrival,
+    weekend_of,
+)
+from airang.store import PausedCall
 from airang.tools.crowd import CrowdResult
 from airang.tools.weather import WeatherResult, WeatherStatus
-from airang.domain import (ApprovalKind, ApprovalRequest, CandidateStatus, SentRecommendation, alert_key, alert_time,
-                           normalize_place_name, parse_arrival, weekend_of)
-from airang.store import PausedCall
 
 SEARCH_NO_CANDIDATE = "정기 탐색에서는 후보를 묻지 않음"
 
@@ -128,6 +137,8 @@ def _arrival_weather(results: list[WeatherResult], arrival: datetime) -> Weather
 
 def _place_crowd(results: list[CrowdResult], place_name: str) -> CrowdResult | None:
     key = normalize_place_name(place_name)
-    names = lambda it: {normalize_place_name(it.place_name), normalize_place_name(it.official_name or "")} - {""}
+    def names(it):
+        return {normalize_place_name(it.place_name), normalize_place_name(it.official_name or "")} - {""}
+
     matched = [it for it in results if any(key in name or name in key for name in names(it))]
     return matched[-1] if matched else None

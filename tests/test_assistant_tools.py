@@ -16,7 +16,16 @@ from airang.assistant.tools import (
     build_tools,
 )
 from airang.config import Settings
-from airang.domain import KST, TIME_FORMAT_ERROR, Alert, ApprovalRequest, CandidateStatus, Child, FamilyProfile, Schedule
+from airang.domain import (
+    KST,
+    TIME_FORMAT_ERROR,
+    Alert,
+    ApprovalRequest,
+    CandidateStatus,
+    Child,
+    FamilyProfile,
+    Schedule,
+)
 from airang.store import Store
 from airang.tools.crowd import load_places
 from airang.tools.recorder import Recorder

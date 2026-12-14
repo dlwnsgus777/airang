@@ -127,7 +127,9 @@ def _scenario(app: Assistant | None, args, now: datetime) -> int:
     real = args.real is not None
     scenarios = [load_scenario(it) for it in args.files]
     work_root = settings.runs_dir / "scenarios" / f"{datetime.now(KST):%Y%m%d-%H%M%S}"
-    make_app = lambda scenario, work, llm_dir: scenario_app(settings, scenario, work, llm_dir, real)
+    def make_app(scenario, work, llm_dir):
+        return scenario_app(settings, scenario, work, llm_dir, real)
+
     outcomes = run_scenarios(scenarios, make_app, real=real, repeat=args.real or 1, record=args.record,
                              work_root=work_root)
     text = report(outcomes, settings.model, real)

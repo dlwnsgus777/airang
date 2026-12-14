@@ -3,16 +3,25 @@ from datetime import date, datetime
 import pytest
 from langchain_core.exceptions import ModelError, ModelRateLimitError
 from langchain_core.messages import AIMessage
+from prompt_toolkit.utils import get_cwidth
 
+from airang.assistant.questions import Question
 from airang.chat import HELP, ChatSession
 from airang.chat_screen import ToolProgress, ask_profile, question_card, welcome_lines
-from airang.assistant.questions import Question
-from airang.domain import ApprovalKind
 from airang.config import Settings
-from airang.domain import KST, TIME_FORMAT_ERROR, Alert, Answer, CandidateStatus, Child, Reminder, WrongAnswerError
-from prompt_toolkit.utils import get_cwidth
-from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
+from airang.domain import (
+    KST,
+    TIME_FORMAT_ERROR,
+    Alert,
+    Answer,
+    ApprovalKind,
+    CandidateStatus,
+    Child,
+    Reminder,
+    WrongAnswerError,
+)
 from tests.test_agent import FakeChatModel, _deps
+from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
 
 THREAD_ID = "20261209-2005-chat"
 

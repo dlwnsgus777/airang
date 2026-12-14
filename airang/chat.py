@@ -8,8 +8,15 @@ from prompt_toolkit.utils import get_cwidth
 from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, notice_message
 from airang.assistant.questions import Question, group_questions
 from airang.assistant.runner import Assistant, StepResult
-from airang.domain import (TIME_FORMAT_ERROR, Alert, Answer, DomainError, QuestionsPendingError, normalize_place_name,
-                           parse_arrival)
+from airang.domain import (
+    TIME_FORMAT_ERROR,
+    Alert,
+    Answer,
+    DomainError,
+    QuestionsPendingError,
+    normalize_place_name,
+    parse_arrival,
+)
 from airang.tools.blog import blog_lines
 
 PENDING_GUIDE = "먼저 답을 기다리는 질문에 답해 주세요."

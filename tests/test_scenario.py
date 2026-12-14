@@ -10,10 +10,20 @@ from airang.assistant.judgement import Action, Judgement
 from airang.assistant.questions import Question
 from airang.assistant.runner import StepResult
 from airang.config import Settings
-from airang.domain import KST, ApprovalKind, ApprovalRequest, Child
-from airang.domain import FamilyProfile
-from airang.scenario import (RunOutcome, Scenario, ScenarioError, Step, StepOutcome, action_labels, check_step,
-                             load_scenario, play, report, run_scenarios)
+from airang.domain import KST, ApprovalKind, ApprovalRequest, Child, FamilyProfile
+from airang.scenario import (
+    RunOutcome,
+    Scenario,
+    ScenarioError,
+    Step,
+    StepOutcome,
+    action_labels,
+    check_step,
+    load_scenario,
+    play,
+    report,
+    run_scenarios,
+)
 from airang.store import Store
 from tests.test_agent import FakeChatModel
 from tests.test_runner import LATER, NOW, PROFILE, _assistant, _departure, _final_judgement, _three_proposals
@@ -230,8 +240,10 @@ def test_재생하면_프로필을_넣고_시작_후보를_첫_단계_시각에_
 def test_재생하면_예약_실행_답_알림_확인을_차례로_내고_단계마다_행동_종류와_장소와_모델_사용량을_남긴다(tmp_path):
     # arrange
     models = []
-    start_responses = lambda: [_with_usage(_departure("서울숲"), USAGE["departure"]),
-                               _with_usage(_final_judgement(), USAGE["start_judgement"])]
+    def start_responses():
+        return [_with_usage(_departure("서울숲"), USAGE["departure"]),
+                _with_usage(_final_judgement(), USAGE["start_judgement"])]
+
     app = _assistant(tmp_path, _recording_model_for(models, start_responses))
     store = Store(tmp_path / "test.db")
     scenario = _scenario([
