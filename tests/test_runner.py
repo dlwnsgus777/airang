@@ -6,7 +6,8 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant, departure_lines
+from airang.assistant.approvals import departure_lines
+from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant
 from airang.assistant.tools import ToolLog
 from airang.tools.crowd import CrowdResult, CrowdStatus
 from airang.tools.weather import WeatherResult, WeatherStatus
