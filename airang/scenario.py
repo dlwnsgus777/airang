@@ -33,6 +33,7 @@ class Step:
     not_called: tuple[str, ...] = ()
     candidates: tuple[str, ...] | None = None
     notified: tuple[str, ...] = ()
+    rest: str | None = None
 
 
 @dataclass(frozen=True)
@@ -192,6 +193,9 @@ def _play_step(step: Step, app: Assistant, store: Store) -> StepOutcome:
             raise ScenarioError(f"답할 질문이 없습니다: {step.place}")
         for question in questions:
             results.append(app.answer(question.approval_id, Answer(step.value), step.now))
+        if step.rest is not None:
+            for question in app.open_questions(step.now):
+                results.append(app.answer(question.approval_id, Answer(step.rest), step.now))
     else:
         notified += [it.place_key for it in app.due_reminders(step.now)]
         notified += [it.text for it in app.due_alerts(step.now)]
@@ -234,11 +238,15 @@ def _step(row: dict) -> Step:
         raise ScenarioError(f"단계 입력은 {', '.join(INPUT_KINDS)} 중 하나여야 합니다: {row}")
     kind = kinds[0]
     value = "" if kind == "tick" else str(row[kind])
-    if kind == "answer" and value not in {it.value for it in Answer}:
+    answers = {it.value for it in Answer}
+    if kind == "answer" and value not in answers:
         raise ScenarioError(f"없는 답입니다: {value}")
+    rest = row.get("rest")
+    if rest is not None and rest not in answers:
+        raise ScenarioError(f"없는 답입니다: {rest}")
     if kind == "run" and value not in ("search", "recommend"):
         raise ScenarioError(f"없는 예약 실행입니다: {value}")
     candidates = row.get("candidates")
     return Step(parse_arrival(row["now"]), kind, value, row.get("place"), tuple(row.get("expect", ())),
                 tuple(row.get("avoid", ())), tuple(row.get("called", ())), tuple(row.get("not_called", ())),
-                tuple(candidates) if candidates is not None else None, tuple(row.get("notified", ())))
+                tuple(candidates) if candidates is not None else None, tuple(row.get("notified", ())), rest)

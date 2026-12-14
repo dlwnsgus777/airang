@@ -44,6 +44,7 @@ not_called = ["search_blog"]
 now = "2026-12-19 08:05"
 answer = "등록"
 place = "서울숲"
+rest = "이번엔 패스"
 expect = ["답변", "추천"]
 candidates = ["서울숲"]
 
@@ -100,7 +101,8 @@ def test_시나리오_파일은_프로필_시작_후보_단계의_입력과_시�
     assert (run.expect, run.avoid, run.called, run.not_called) == (
         ("출발 알림",), ("어린이대공원",), ("check_crowd",), ("search_blog",))
     assert run.candidates is None
-    assert (answer.kind, answer.value, answer.place) == ("answer", "등록", "서울숲")
+    assert (answer.kind, answer.value, answer.place, answer.rest) == ("answer", "등록", "서울숲", "이번엔 패스")
+    assert run.rest is None
     assert answer.expect == ("답변", "추천")
     assert answer.candidates == ("서울숲",)
     assert (message.kind, message.value) == ("message", "주말에 어디 갈까?")
@@ -114,6 +116,7 @@ def test_시나리오_파일은_프로필_시작_후보_단계의_입력과_시�
         pytest.param('now = "2026-12-19 08:00"', id="입력 없음"),
         pytest.param('now = "2026-12-19 08:00"\nmessage = "안녕"\nrun = "search"', id="message와 run 둘"),
         pytest.param('now = "2026-12-19 08:00"\nanswer = "좋아요"', id="없는 답"),
+        pytest.param('now = "2026-12-19 08:00"\nanswer = "추가"\nrest = "좋아요"', id="나머지에 없는 답"),
         pytest.param('now = "2026-12-19 08:00"\nrun = "weekly"', id="없는 예약 실행"),
     ],
 )
@@ -274,6 +277,26 @@ def test_답_단계는_place에_맞는_질문에만_답하고_맞는_질문이_�
     assert len(outcome.steps[2].failures) == 1
     assert outcome.steps[2].failures[0].startswith("오류: ")
     assert not outcome.passed
+
+
+def test_답_단계에_rest가_있으면_place에_맞는_질문에_답한_뒤_나머지_열린_질문에_rest_답을_한다(tmp_path):
+    # arrange
+    models = []
+    app = _assistant(tmp_path, _recording_model_for(models, lambda: [_three_proposals(), _final_judgement()]))
+    store = Store(tmp_path / "test.db")
+    scenario = _scenario([
+        Step(NOW, "message", "주말 계획 세워 줘"),
+        Step(LATER, "answer", "추가", place="서울숲", rest="이번엔 패스"),
+    ])
+
+    # act
+    outcome = play(scenario, "기본", app, store)
+
+    # assert
+    assert outcome.passed
+    assert app.open_questions(LATER) == []
+    assert [it.name for it in store.list_recommendable(LATER)] == ["서울숲"]
+    assert {"어린이대공원은 이번엔 패스", "국립중앙박물관은 이번엔 패스"} <= set(store.list_memories())
 
 
 def _approved_candidate(store, name, now):

@@ -7,7 +7,7 @@ from langchain_core.tools import BaseTool, tool
 
 from airang.assistant.judgement import Evidence
 from airang.config import Settings
-from airang.domain import (KST, VISIT_BLOCK, Alert, ApprovalKind, FamilyProfile, Reminder, alert_key,
+from airang.domain import (KST, VISIT_BLOCK, Alert, Answer, ApprovalKind, FamilyProfile, Reminder, alert_key,
                            normalize_place_name, weekend_of)
 from airang.store import Store
 from airang.tools.blog import BlogResult, BlogSort, BlogStatus, search_blog
@@ -215,9 +215,23 @@ def build_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseTo
         deps.store.save_candidate(candidate)
         return f"{candidate.name}은 {at + VISIT_BLOCK:%Y-%m-%d}까지 추천하지 않습니다."
 
+    @tool
+    def mark_never_again(place_name: str) -> str:
+        """부모가 다시 보지 않겠다고 한 장소를 남긴다. 그 장소는 다시 묻거나 추천하지 않는다. 승인 없이 바로 남긴다."""
+        candidate = deps.store.get_candidate(place_name) or deps.store.propose(place_name, "부모")
+        candidate.never_again()
+        deps.store.save_candidate(candidate)
+        deps.store.add_memory(f"{candidate.name}은 {Answer.NEVER}", now)
+        return f"{candidate.name}은 다시 묻거나 추천하지 않습니다."
+
+    @tool
+    def list_crowd_places() -> str:
+        """혼잡도를 조회할 수 있는 서울 실시간 도시데이터 지점 이름을 모두 돌려준다."""
+        return ", ".join(it.name for it in deps.places)
+
     return [get_family_profile, list_memories, list_candidates, check_crowd, check_weather, search_blog_posts,
             propose_candidate, schedule_departure, schedule_alert, stop_alert, save_memory, mark_weekend_busy,
-            mark_visited]
+            mark_visited, mark_never_again, list_crowd_places]
 
 
 def _with_ages(query: str, profile: FamilyProfile | None, now: datetime) -> str:

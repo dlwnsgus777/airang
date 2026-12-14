@@ -5,7 +5,9 @@ from datetime import datetime
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.exceptions import ModelError, ModelRateLimitError
-from prompt_toolkit import PromptSession, print_formatted_text
+from prompt_toolkit import Application, PromptSession, print_formatted_text
+from prompt_toolkit.key_binding import KeyBindings
+from prompt_toolkit.layout import FormattedTextControl, Layout, Window
 from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.shortcuts import choice, confirm
 from prompt_toolkit.styles import Style
@@ -15,7 +17,7 @@ from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, notice_message
 from airang.assistant.runner import Assistant, Question, StepResult
 from airang.assistant.tools import TIME_FORMAT_ERROR, parse_arrival
 from airang.config import Settings
-from airang.domain import KST, Alert, Answer, Child, DomainError, FamilyProfile, QuestionsPendingError
+from airang.domain import KST, Alert, Answer, ApprovalKind, Child, DomainError, FamilyProfile, QuestionsPendingError
 from airang.tools.blog import blog_lines
 
 TOOL_LABELS = {
@@ -24,7 +26,11 @@ TOOL_LABELS = {
     "propose_candidate": "후보 추가", "schedule_departure": "출발 알림 등록", "save_memory": "기억 저장",
     "mark_weekend_busy": "바쁜 주말 저장", "mark_visited": "다녀온 곳 저장",
     "schedule_alert": "일정 알림 등록", "stop_alert": "일정 알림 멈춤",
+    "mark_never_again": "다시 보지 않기 저장", "list_crowd_places": "혼잡도 지점 확인",
 }
+# 같은 종류 질문이 둘 이상이면 목록으로 묻는다: (종류, 여러 곳 고르기, 고른 곳의 답)
+LIST_KINDS = ((ApprovalKind.CANDIDATE_ADD, True, Answer.ADD), (ApprovalKind.DEPARTURE, False, Answer.REGISTER))
+PENDING_GUIDE = "먼저 답을 기다리는 질문에 답해 주세요."
 NOTICE_GUIDE = "알림장을 붙여 넣고 빈 줄에서 Enter를 누르세요."
 HELP = "\n".join([
     "/now YYYY-MM-DD HH:MM  지금 시각을 바꾼다",
@@ -66,12 +72,14 @@ class ToolProgress(BaseCallbackHandler):
 
 class ChatSession:
     def __init__(self, app: Assistant, thread_id: str, now: datetime,
-                 show: Callable[[str], None], ask: Callable[[Question, bool], Answer | None]):
+                 show: Callable[[str], None], ask: Callable[[Question, bool], Answer | None],
+                 pick: Callable[[list[Question], bool, bool], list[Question] | None]):
         self._app = app
         self._thread_id = thread_id
         self.now = now
         self._show = show
         self._ask = ask
+        self._pick = pick
         self._notice: list[str] | None = None
 
     def handle(self, line: str) -> bool:
@@ -123,8 +131,7 @@ class ChatSession:
         questions = self._app.open_questions(self.now)
         if not questions:
             self._show("답을 기다리는 질문이 없습니다.")
-        for it in questions:
-            self._answer(it, later=True)
+        self._answer_all(questions, later=True)
 
     def _move_now(self, text: str) -> None:
         try:
@@ -147,10 +154,9 @@ class ChatSession:
     def _say(self, line: str) -> None:
         try:
             self._step(self._app.say(line, self.now, self._thread_id), later=False)
-        except QuestionsPendingError as error:
-            self._show(str(error))
-            for it in self._app.open_questions(self.now, self._thread_id):
-                self._answer(it, later=False)
+        except QuestionsPendingError:
+            self._show(PENDING_GUIDE)
+            self._answer_all(self._app.open_questions(self.now, self._thread_id), later=False)
         except DomainError as error:
             self._show(str(error))
 
@@ -165,7 +171,22 @@ class ChatSession:
             self._show(f"멈춘 이유: {result.stopped_reason}")
         if not result.completed:
             self._show(f"미완료: {result.incomplete_reason}")
-        for it in result.questions:
+        self._answer_all(list(result.questions), later)
+
+    def _answer_all(self, questions: list[Question], later: bool) -> None:
+        rest = list(questions)
+        for kind, many, yes in LIST_KINDS:
+            same = [it for it in questions if it.kind == kind]
+            if len(same) < 2:
+                continue
+            rest = [it for it in rest if it.kind != kind]
+            chosen = self._pick(same, many, later)
+            if chosen is None:
+                continue
+            for it in same:
+                answer = yes if it in chosen else Answer.PASS
+                self._step(self._app.answer(it.approval_id, answer, self.now), later)
+        for it in rest:
             self._answer(it, later)
 
     def _answer(self, question: Question, later: bool) -> None:
@@ -176,7 +197,8 @@ class ChatSession:
 
 def welcome_lines(profile: FamilyProfile | None, settings: Settings, now: datetime,
                   open_count: int) -> list[tuple[str, str]]:
-    status = [TAGLINE, "", _profile_line(profile, now), _mode_line(settings),
+    status = [TAGLINE, "", _profile_line(profile, now),
+              *(["재생 모드(녹화된 응답)"] if settings.mode == "replay" else []),
               f"지금 {now:%Y-%m-%d}({WEEKDAYS[now.weekday()]}) {now:%H:%M} · 열린 질문 {open_count}개"]
     lines = [("class:bunny", it) for it in BUNNY] + [("", "")]
     lines += [("", it) for it in _box(status)] + [("", "")]
@@ -200,7 +222,7 @@ def alert_line(alert: Alert) -> str:
 
 def question_card(question: Question) -> str:
     body = [question.place_name] + [wrapped for it in question.message.split("\n") for wrapped in _wrap(it)]
-    title = f"╭─ 질문 {question.approval_id} · {question.kind}"
+    title = f"╭─ {question.kind}"
     if question.source is not None:
         title += f" · {SOURCE_LABELS.get(question.source, question.source)}"
     return "\n".join([title, *(f"│ {it}" for it in body), "╰─"])
@@ -214,7 +236,7 @@ def run_chat(settings: Settings, now: datetime | None) -> int:
     LOG.propagate = False
     app = build_app(settings, callbacks=[ToolProgress(_show_hint)])
     start = now or datetime.now(KST)
-    session = ChatSession(app, app.new_thread_id(start, "chat"), start, print, _choose)
+    session = ChatSession(app, app.new_thread_id(start, "chat"), start, print, _choose, _pick)
     prompt = PromptSession()
     if app.profile() is None:
         print("처음 오셨네요. 맞춤 추천을 위해 가족 정보를 먼저 알려 주세요.")
@@ -242,6 +264,63 @@ def _choose(question: Question, later: bool) -> Answer | None:
         except KeyboardInterrupt:
             if later:
                 return None
+
+
+def _pick(questions: list[Question], many: bool, later: bool) -> list[Question] | None:
+    for it in questions:
+        print(question_card(it))
+    if not many:
+        options = [(index, it.place_name) for index, it in enumerate(questions)] + [(-1, "[고르지 않음]")]
+        if later:
+            options.append((None, "[나중에]"))
+        while True:
+            try:
+                index = choice("한 곳을 고르세요. 나머지는 [이번엔 패스]입니다.", options=options)
+            except KeyboardInterrupt:
+                if later:
+                    return None
+                continue
+            if index is None:
+                return None
+            return [] if index < 0 else [questions[index]]
+    return _check_list(questions, later)
+
+
+def _check_list(questions: list[Question], later: bool) -> list[Question] | None:
+    state = {"at": 0, "checked": set()}
+    bindings = KeyBindings()
+
+    @bindings.add("up")
+    def _(event):
+        state["at"] = max(0, state["at"] - 1)
+
+    @bindings.add("down")
+    def _(event):
+        state["at"] = min(len(questions) - 1, state["at"] + 1)
+
+    @bindings.add("space")
+    def _(event):
+        state["checked"] ^= {state["at"]}
+
+    @bindings.add("enter")
+    def _(event):
+        event.app.exit(result=[it for index, it in enumerate(questions) if index in state["checked"]])
+
+    @bindings.add("c-c")
+    def _(event):
+        if later:
+            event.app.exit(result=None)
+
+    def lines():
+        guide = "스페이스로 고르고 Enter로 확정합니다. 고르지 않은 곳은 [이번엔 패스]입니다."
+        rows = [("", guide + (" Ctrl+C는 [나중에]입니다." if later else "") + "\n")]
+        for index, it in enumerate(questions):
+            mark = "[x]" if index in state["checked"] else "[ ]"
+            rows.append(("reverse" if index == state["at"] else "", f"{mark} {it.place_name}\n"))
+        return rows
+
+    layout = Layout(Window(FormattedTextControl(lines), height=len(questions) + 1))
+    return Application(layout=layout, key_bindings=bindings, full_screen=False).run()
 
 
 def _summary(error: Exception) -> str:
@@ -277,12 +356,6 @@ def _profile_line(profile: FamilyProfile | None, now: datetime) -> str:
     ages = ", ".join(f"{it.age(now.date()).years}세 {it.age(now.date()).months}개월" for it in profile.children)
     car = "차 있음" if profile.has_car else "차 없음"
     return f"아이 {ages} · {profile.region} · {car}"
-
-
-def _mode_line(settings: Settings) -> str:
-    mode = f"실제({settings.model})" if settings.mode == "real" else "재생(녹화된 응답)"
-    has_naver = settings.naver_client_id is not None and settings.naver_client_secret is not None
-    return f"모드 {mode} · 네이버 키 {'있음' if has_naver else '없음'}"
 
 
 def _box(lines: list[str]) -> list[str]:

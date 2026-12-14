@@ -265,6 +265,32 @@ def test_다녀온_곳_도구는_후보가_없으면_출처_부모로_후보를_
     assert [it.name for it in store.list_askable(datetime(2027, 1, 11, 0, 0, tzinfo=KST))] == ["서울숲"]
 
 
+@pytest.mark.parametrize("before", ["후보", "처음 듣는 장소", "이미 다시 보지 않기"])
+def test_부모가_다시_보지_않겠다고_한_장소는_승인_없이_다시_보지_않기가_되고_기억에_남는다(tmp_path, before):
+    tools, store, _ = _tools(tmp_path)
+    if before == "후보":
+        _added(store, "서울숲")
+    elif before == "이미 다시 보지 않기":
+        _added(store, "서울숲", lambda it: it.never_again())
+
+    result = tools["mark_never_again"].invoke({"place_name": "서울숲"})
+
+    assert result == "서울숲은 다시 묻거나 추천하지 않습니다."
+    assert store.get_candidate("서울숲").status == CandidateStatus.NEVER
+    assert store.list_recommendable(NOW) == []
+    assert "서울숲은 다시 보지 않기" in store.list_memories()
+
+
+def test_혼잡도_지점_목록은_조회할_수_있는_지점_이름을_모두_돌려준다(tmp_path):
+    tools, _, _ = _tools(tmp_path)
+
+    names = tools["list_crowd_places"].invoke({}).split(", ")
+
+    assert names == [it.name for it in load_places()]
+    assert len(names) == 121
+    assert {"성수카페거리", "서울숲공원"} <= set(names)
+
+
 def _alert_args(due_date):
     return {"text": "체육복", "due_date": due_date, "weekly": False, "message": "체육복 챙기라고 알려 드릴까요?"}
 

@@ -29,7 +29,7 @@ def _reply(message):
          "id": "call_judgement"}])
 
 
-def _session(tmp_path, model_for=None, ask=None):
+def _session(tmp_path, model_for=None, ask=None, pick=None):
     shown = []
 
     def no_model(thread_id, step):
@@ -38,8 +38,11 @@ def _session(tmp_path, model_for=None, ask=None):
     def no_question(question, later):
         raise AssertionError("질문을 물으면 안 된다")
 
+    def no_list(questions, many, later):
+        raise AssertionError("목록으로 물으면 안 된다")
+
     app = _assistant(tmp_path, model_for or no_model)
-    return ChatSession(app, THREAD_ID, NOW, shown.append, ask or no_question), shown
+    return ChatSession(app, THREAD_ID, NOW, shown.append, ask or no_question, pick or no_list), shown
 
 
 def _proposing_model_for(thread_id, step):
@@ -116,9 +119,12 @@ def test_help는_명령_목록을_보여_준다(tmp_path):
     ("search_blog_posts", "· 블로그 검색 중…"),
     ("schedule_alert", "· 일정 알림 등록 중…"),
     ("stop_alert", "· 일정 알림 멈춤 중…"),
+    ("mark_never_again", "· 다시 보지 않기 저장 중…"),
+    ("list_crowd_places", "· 혼잡도 지점 확인 중…"),
     ("unknown_tool", "· unknown_tool 중…"),
 ], ids=["표에 있는 도구는 한국어 이름", "일정 알림 등록 도구는 한국어 이름",
-        "일정 알림 멈춤 도구는 한국어 이름", "표에 없는 도구는 도구 이름 그대로"])
+        "일정 알림 멈춤 도구는 한국어 이름", "다시 보지 않기 도구는 한국어 이름",
+        "혼잡도 지점 목록 도구는 한국어 이름", "표에 없는 도구는 도구 이름 그대로"])
 def test_비서가_도구를_실행하면_진행_줄을_보여_준다(tool_name, line):
     shown = []
 
@@ -148,10 +154,110 @@ def test_대화_질문이_남은_채_문장을_입력하면_먼저_답하라고_
     kept = session.handle("다른 곳도 알려 줘")
 
     assert kept is True
-    assert f"먼저 [질문 {first.approval_id}]에 답해 주세요." in shown
+    assert "먼저 답을 기다리는 질문에 답해 주세요." in shown
     assert [(question.approval_id, later) for question, later in asked] == \
         [(first.approval_id, False), (first.approval_id, False)]
     assert _deps(tmp_path).store.get_candidate("서울숲").status == CandidateStatus.PROPOSED
+
+
+def _calls(*calls):
+    return AIMessage(content="", tool_calls=[{**it, "id": f"call_{index}"} for index, it in enumerate(calls)])
+
+
+def _proposal_call(place_name):
+    return {"name": "propose_candidate",
+            "args": {"place_name": place_name, "source": "부모", "message": f"{place_name}을 후보에 넣을까요?"}}
+
+
+def _departure_call(place_name):
+    return {"name": "schedule_departure",
+            "args": {"place_name": place_name, "arrival": "2026-12-12 10:00", "departure_at": "2026-12-12 09:20",
+                     "message": f"토요일 10시에 {place_name} 어때요?", "evidence": [{"place": place_name}]}}
+
+
+def _turn_model_for(*calls):
+    def model_for(thread_id, step):
+        if step in ("turn-1", "start"):
+            return FakeChatModel(responses=[_calls(*calls)])
+        return FakeChatModel(responses=[_reply("답을 반영했어요.")])
+
+    return model_for
+
+
+def _picking(*chosen):
+    picked = []
+    queue = list(chosen)
+
+    def pick(questions, many, later):
+        picked.append((sorted(it.place_name for it in questions), many, later))
+        names = queue.pop(0)
+        return None if names is None else [it for it in questions if it.place_name in names]
+
+    return pick, picked
+
+
+def test_후보_질문이_둘_이상이면_목록에서_고른_곳은_추가하고_나머지는_이번엔_패스한다(tmp_path):
+    pick, picked = _picking(["서울숲"])
+    session, shown = _session(tmp_path, _turn_model_for(_proposal_call("서울숲"), _proposal_call("어린이대공원")),
+                              pick=pick)
+
+    session.handle("서울숲이랑 어린이대공원 후보에 넣어 줘")
+
+    store = _deps(tmp_path).store
+    assert picked == [(["서울숲", "어린이대공원"], True, False)]
+    assert store.get_candidate("서울숲").status == CandidateStatus.ADDED
+    assert store.get_candidate("어린이대공원").status == CandidateStatus.PROPOSED
+    assert "어린이대공원은 이번엔 패스" in store.list_memories()
+    assert _assistant(tmp_path).open_questions(NOW) == []
+
+
+@pytest.mark.parametrize(("chosen", "registered"), [
+    (["어린이대공원"], ["어린이대공원"]),
+    ([], []),
+], ids=["한 곳을 고르면 그곳만 등록", "고르지 않으면 모두 이번엔 패스"])
+def test_출발_알림_질문이_둘_이상이면_한_곳만_골라_등록하고_나머지는_이번엔_패스하며_고르지_않으면_모두_이번엔_패스한다(
+        tmp_path, chosen, registered):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    pick, picked = _picking(chosen)
+    session, shown = _session(tmp_path, _turn_model_for(_departure_call("서울숲"), _departure_call("어린이대공원")),
+                              pick=pick)
+
+    session.handle("/run recommend")
+
+    store = _deps(tmp_path).store
+    assert picked == [(["서울숲", "어린이대공원"], False, True)]
+    assert [it.place_key for it in store.list_scheduled_reminders()] == registered
+    assert "서울숲은 이번엔 패스" in store.list_memories()
+    assert _assistant(tmp_path).open_questions(NOW) == []
+
+
+def test_같은_종류_질문이_하나뿐이면_목록_없이_카드로_묻는다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    asked = []
+
+    def ask(question, later):
+        asked.append((question, later))
+        return Answer.ADD if question.kind == ApprovalKind.CANDIDATE_ADD else Answer.REGISTER
+
+    session, shown = _session(tmp_path, _turn_model_for(_proposal_call("서울숲"), _departure_call("어린이대공원")),
+                              ask)
+
+    session.handle("서울숲 후보에 넣고 이번 주말 추천해 줘")
+
+    assert sorted(question.place_name for question, _ in asked) == ["서울숲", "어린이대공원"]
+    assert _assistant(tmp_path).open_questions(NOW) == []
+
+
+def test_목록에서_나중에를_고르면_그_질문들에_답하지_않고_남긴다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    pick, picked = _picking(None)
+    session, shown = _session(tmp_path, _turn_model_for(_departure_call("서울숲"), _departure_call("어린이대공원")),
+                              pick=pick)
+
+    session.handle("/run recommend")
+
+    assert sorted(it.place_name for it in _assistant(tmp_path).open_questions(NOW)) == ["서울숲", "어린이대공원"]
+    assert _deps(tmp_path).store.list_scheduled_reminders() == []
 
 
 def test_도메인_규칙에_어긋나면_그_문장을_보여_주고_대화를_계속한다(tmp_path):
@@ -321,16 +427,18 @@ def test_시작_화면은_랑이_그림과_이름과_가족_프로필과_실행_
     assert "(^.^)" in screen
     assert "아이랑" in screen
     assert "아이 5세 6개월 · 성남시 분당구 · 차 있음" in screen
-    assert "모드 실제(gpt-6-luna) · 네이버 키 있음" in screen
+    assert "모드" not in screen
+    assert "네이버 키" not in screen
     assert "지금 2026-12-09(수) 20:05 · 열린 질문 2개" in screen
     assert any("/help" in it for it in lines)
 
 
-def test_시작_화면은_재생_모드와_네이버_키가_없음을_알린다():
+def test_시작_화면은_재생_모드일_때만_재생_모드_줄을_보이고_네이버_키_여부는_보이지_않는다():
     lines = _welcome_text(PROFILE, Settings(AIRANG_MODE="replay"))
 
     screen = "\n".join(lines)
-    assert "모드 재생(녹화된 응답) · 네이버 키 없음" in screen
+    assert "재생 모드(녹화된 응답)" in screen
+    assert "네이버 키" not in screen
 
 
 def test_프로필이_없으면_시작_화면이_프로필_저장_명령을_안내한다():
@@ -392,13 +500,13 @@ def test_대화_화면에는_실행_기록_파일_경로를_보이지_않는다(
     assert shown == ["답이에요."]
 
 
-def test_질문_카드는_번호와_종류_제목_아래에_장소와_문장_줄을_테두리로_묶는다():
+def test_질문_카드는_번호_없이_종류_제목_아래에_장소와_문장_줄을_테두리로_묶는다():
     question = Question(4, ApprovalKind.DEPARTURE, "서울숲", "서울숲 어때요?\n출발 12/12(토) 09:20 → 도착 10:00")
 
     card = question_card(question)
 
     assert card.split("\n") == [
-        "╭─ 질문 4 · 출발 알림",
+        "╭─ 출발 알림",
         "│ 서울숲",
         "│ 서울숲 어때요?",
         "│ 출발 12/12(토) 09:20 → 도착 10:00",
@@ -407,8 +515,8 @@ def test_질문_카드는_번호와_종류_제목_아래에_장소와_문장_줄
 
 
 @pytest.mark.parametrize(("source", "title"), [
-    ("비서", "╭─ 질문 1 · 후보 추가 · 비서 제안"),
-    ("부모", "╭─ 질문 1 · 후보 추가 · 부모 요청"),
+    ("비서", "╭─ 후보 추가 · 비서 제안"),
+    ("부모", "╭─ 후보 추가 · 부모 요청"),
 ])
 def test_후보_추가_질문_카드_제목은_비서가_고른_곳인지_부모가_말한_곳인지_보인다(source, title):
     question = Question(1, ApprovalKind.CANDIDATE_ADD, "서울숲", "서울숲을 후보에 넣을까요?", source)
