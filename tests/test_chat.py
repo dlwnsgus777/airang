@@ -4,12 +4,11 @@ import pytest
 from langchain_core.exceptions import ModelError, ModelRateLimitError
 from langchain_core.messages import AIMessage
 
-from airang.assistant.tools import TIME_FORMAT_ERROR
 from airang.chat import HELP, ChatSession, ToolProgress, ask_profile, question_card, welcome_lines
 from airang.assistant.runner import Question
 from airang.domain import ApprovalKind
 from airang.config import Settings
-from airang.domain import KST, Alert, Answer, CandidateStatus, Child, Reminder, WrongAnswerError
+from airang.domain import KST, TIME_FORMAT_ERROR, Alert, Answer, CandidateStatus, Child, Reminder, WrongAnswerError
 from prompt_toolkit.utils import get_cwidth
 from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
 from tests.test_agent import FakeChatModel, _deps

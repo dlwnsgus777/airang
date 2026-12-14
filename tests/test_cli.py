@@ -6,6 +6,7 @@ from langchain_core.messages import AIMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang import cli
+from airang.app import CHECKPOINT_SERDE
 from airang.assistant.runner import Assistant, Question
 from airang.config import Settings
 from airang.domain import KST, Alert, ApprovalKind, ApprovalRequest, CandidateStatus, Child, Reminder, Schedule
@@ -254,7 +255,7 @@ def test_체크포인트는_비서_판단을_경고_없이_그대로_되살린�
     judgement = Judgement(action=Action.RECOMMEND, reason="한산하다", message="서울숲 어때요?", place="서울숲",
                           arrival_at="2026-12-12 10:00", evidence=[Evidence(place="서울숲", crowd_level="여유")])
 
-    restored = cli.CHECKPOINT_SERDE.loads_typed(cli.CHECKPOINT_SERDE.dumps_typed({"judgement": judgement}))
+    restored = CHECKPOINT_SERDE.loads_typed(CHECKPOINT_SERDE.dumps_typed({"judgement": judgement}))
 
     assert restored == {"judgement": judgement}
     assert "Deserializing unregistered type" not in caplog.text

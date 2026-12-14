@@ -7,15 +7,14 @@ from langchain_core.tools import BaseTool, tool
 
 from airang.assistant.judgement import Evidence
 from airang.config import Settings
-from airang.domain import (KST, VISIT_BLOCK, Alert, Answer, ApprovalKind, FamilyProfile, Reminder, alert_key,
-                           normalize_place_name, weekend_of)
+from airang.domain import (KST, TIME_FORMAT_ERROR, VISIT_BLOCK, Alert, Answer, ApprovalKind, FamilyProfile, Reminder,
+                           alert_key, normalize_place_name, parse_arrival, weekend_of)
 from airang.store import Store
 from airang.tools.blog import BlogResult, BlogSort, BlogStatus, search_blog
 from airang.tools.crowd import CrowdResult, CrowdStatus, Place, get_crowd
 from airang.tools.recorder import Recorder
 from airang.tools.weather import WeatherResult, get_weather
 
-TIME_FORMAT_ERROR = "시각 형식 오류: YYYY-MM-DD HH:MM으로 주세요"
 APPROVAL_TOOLS = ("propose_candidate", "schedule_departure", "schedule_alert")
 NOT_APPROVED = "승인되지 않은 요청이라 실행하지 않았습니다"
 DATE_FORMAT_ERROR = "날짜 형식 오류: YYYY-MM-DD로 주세요"
@@ -56,10 +55,6 @@ class ToolLog:
                     basis_time=datetime.fromisoformat(basis) if basis else None,
                     similar=tuple(data.get("similar") or ()), reason=data.get("reason")))
         return log
-
-
-def parse_arrival(text: str) -> datetime:
-    return datetime.strptime(text.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=KST)
 
 
 def _dump(result) -> str:

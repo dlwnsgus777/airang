@@ -13,12 +13,12 @@ from prompt_toolkit.shortcuts import choice, confirm
 from prompt_toolkit.styles import Style
 from prompt_toolkit.utils import get_cwidth
 
+from airang.app import build_app
 from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, notice_message
 from airang.assistant.runner import Assistant, Question, StepResult
-from airang.assistant.tools import TIME_FORMAT_ERROR, parse_arrival
 from airang.config import Settings
-from airang.domain import (KST, Alert, Answer, ApprovalKind, Child, DomainError, FamilyProfile, QuestionsPendingError,
-                           normalize_place_name)
+from airang.domain import (KST, TIME_FORMAT_ERROR, Alert, Answer, ApprovalKind, Child, DomainError, FamilyProfile,
+                           QuestionsPendingError, normalize_place_name, parse_arrival)
 from airang.tools.blog import blog_lines
 
 TOOL_LABELS = {
@@ -253,8 +253,6 @@ def question_card(question: Question) -> str:
 
 
 def run_chat(settings: Settings, now: datetime | None) -> int:
-    from airang.cli import build_app
-
     settings.runs_dir.mkdir(parents=True, exist_ok=True)
     LOG.addHandler(logging.FileHandler(settings.runs_dir / "chat-errors.log", encoding="utf-8"))
     LOG.propagate = False

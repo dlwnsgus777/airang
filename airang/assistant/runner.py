@@ -12,7 +12,7 @@ from langgraph.types import Command
 from airang.assistant.agent import WEEKDAYS, _context, build_agent, stopped_reason, user_text
 from airang.assistant.judgement import Action, Correction, Judgement, review_judgement
 from airang.assistant.runlog import write_run
-from airang.assistant.tools import AssistantDeps, ToolLog, parse_arrival
+from airang.assistant.tools import AssistantDeps, ToolLog
 from airang.tools.blog import BlogResult
 from airang.tools.crowd import CrowdResult, Place
 from airang.tools.weather import WeatherResult, WeatherStatus
@@ -20,7 +20,8 @@ from airang.domain import (Answer, ApprovalExpiredError, ApprovalKind, ApprovalR
                            Alert, alert_key, alert_time,
                            Schedule,
                            check_scheduled_run,
-                           QuestionsPendingError, SentRecommendation, WrongAnswerError, normalize_place_name, require_kst, weekend_of)
+                           QuestionsPendingError, SentRecommendation, WrongAnswerError, normalize_place_name, parse_arrival,
+                           require_kst, weekend_of)
 from airang.store import PausedCall
 
 SEARCH_MESSAGE = ("주중 탐색 시각입니다. 사는 곳 주변에서 아이와 갈 만한 곳을 블로그에서 찾아 부모에게 보여 주세요. "
