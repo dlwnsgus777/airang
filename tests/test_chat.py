@@ -5,7 +5,7 @@ from langchain_core.exceptions import ModelError, ModelRateLimitError
 from langchain_core.messages import AIMessage
 
 from airang.assistant.tools import TIME_FORMAT_ERROR
-from airang.chat import ChatSession, ToolProgress, ask_profile, question_card, welcome_lines
+from airang.chat import HELP, ChatSession, ToolProgress, ask_profile, question_card, welcome_lines
 from airang.assistant.runner import Question
 from airang.domain import ApprovalKind
 from airang.config import Settings
@@ -457,3 +457,120 @@ def test_모델_밖의_오류도_대화를_끝내지_않고_한_줄로_알리며
     assert keep_going is True
     assert shown == ["처리하지 못했습니다: Gemini 응답을 읽지 못함"]
     assert "긴 오류 내용" in caplog.text
+
+
+class RecordingChatModel(FakeChatModel):
+    received: list = []
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        self.received.append(list(messages))
+        return super()._generate(messages, stop, run_manager, **kwargs)
+
+
+@pytest.mark.parametrize("lines", [
+    ["내일 체육복", "금요일 낮잠 이불"],
+    ["내일 체육복\n금요일 낮잠 이불"],
+], ids=["줄을 하나씩 넣은 경우", "여러 줄이 한 번에 들어온 경우"])
+def test_알림장_명령_뒤_빈_줄까지_들어온_줄은_알림장_표시와_함께_한_메시지로_비서에게_간다(tmp_path, lines):
+    # arrange
+    models = []
+
+    def model_for(thread_id, step):
+        models.append(RecordingChatModel(responses=[_reply("알림장을 읽었어요.")]))
+        return models[-1]
+
+    session, shown = _session(tmp_path, model_for)
+
+    # act
+    session.handle("/알림장")
+    for it in lines:
+        session.handle(it)
+    session.handle("")
+
+    # assert
+    assert shown[0] == "알림장을 붙여 넣고 빈 줄에서 Enter를 누르세요."
+    assert len(models) == 1
+    assert str(models[0].received[0][-1].content).endswith("알림장:\n내일 체육복\n금요일 낮잠 이불")
+
+
+def test_알림장에_아무것도_넣지_않고_빈_줄을_누르면_비서를_부르지_않고_비어_있다고_알린다(tmp_path):
+    # arrange
+    steps = []
+
+    def model_for(thread_id, step):
+        steps.append(step)
+        return FakeChatModel(responses=[_reply("좋아요.")])
+
+    session, shown = _session(tmp_path, model_for)
+
+    # act
+    session.handle("/알림장")
+    session.handle("")
+    session.handle("이번 주말 어디 갈까?")
+
+    # assert
+    assert shown == ["알림장을 붙여 넣고 빈 줄에서 Enter를 누르세요.", "알림장이 비어 있습니다.", "좋아요."]
+    assert steps == ["turn-1"]
+
+
+def test_알림장을_모으는_중에도_quit은_대화를_끝낸다(tmp_path):
+    # arrange
+    session, _ = _session(tmp_path)
+    session.handle("/알림장")
+    session.handle("내일 체육복")
+
+    # act
+    kept = session.handle("/quit")
+
+    # assert
+    assert kept is False
+
+
+def _notice_alerts():
+    def alert(call_id, text, due_date, weekly):
+        args = {"text": text, "due_date": due_date, "weekly": weekly, "message": f"{text} 알림을 등록할까요?"}
+        return {"name": "schedule_alert", "args": args, "id": call_id}
+
+    return AIMessage(content="", tool_calls=[
+        alert("call_alert_1", "체육복", "2026-12-22", False),
+        alert("call_alert_2", "낮잠 이불", "2026-12-18", True)])
+
+
+def test_알림장에_날짜가_있는_항목이_둘이면_일정_알림_질문_두_개를_묻고_다_답하면_준비물_목록_답변이_보인다(tmp_path):
+    # arrange
+    steps = []
+    listed = "알림장 준비물이에요.\n- 체육복\n- 낮잠 이불\n- 개인 컵"
+
+    def model_for(thread_id, step):
+        steps.append(step)
+        if step == "turn-1":
+            return FakeChatModel(responses=[_notice_alerts()])
+        if step.startswith("answer-"):
+            return FakeChatModel(responses=[_reply(listed)])
+        raise AssertionError(f"부르면 안 되는 단계: {step}")
+
+    answers = {"체육복": Answer.REGISTER, "낮잠 이불": Answer.PASS}
+    asked = []
+
+    def ask(question, later):
+        asked.append(question)
+        return answers[question.place_name]
+
+    session, shown = _session(tmp_path, model_for, ask)
+
+    # act
+    for it in ["/알림장", "내일 체육복", "금요일 낮잠 이불 (매주)", "매일 개인 컵", ""]:
+        session.handle(it)
+
+    # assert
+    assert [it for it in steps if it.startswith("turn-")] == ["turn-1"]
+    assert sorted((it.kind, it.place_name) for it in asked) == [
+        (ApprovalKind.SCHEDULE_ALERT, "낮잠 이불"),
+        (ApprovalKind.SCHEDULE_ALERT, "체육복")]
+    assert shown[-1] == listed
+    assert [it.text for it in _deps(tmp_path).store.list_scheduled_alerts()] == ["체육복"]
+
+
+def test_help는_알림장_명령을_안내한다():
+    # assert
+    assert "/알림장" in HELP

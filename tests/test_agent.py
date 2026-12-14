@@ -8,7 +8,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
-from airang.assistant.agent import build_model, run_agent
+from airang.assistant.agent import build_model, notice_message, run_agent
 from airang.assistant.judgement import Action
 from airang.assistant.model import RecordedChatModel
 from airang.assistant.prompt import SYSTEM_PROMPT
@@ -250,6 +250,28 @@ def test_실제_모델은_실패한_호출을_한_번만_다시_시도해_한도
 def test_시스템_프롬프트는_일정_알림을_묻는_도구와_멈추는_도구를_안내한다():
     # arrange
     expected = ("schedule_alert", "stop_alert", "due_date", "alert_at", "weekly")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []
+
+
+def test_알림장_메시지는_앞뒤_빈칸을_뺀_알림장_앞에_알림장_표시_줄을_붙인다():
+    # arrange
+    text = "\n  내일 체육복\n금요일 낮잠 이불  \n"
+
+    # act
+    message = notice_message(text)
+
+    # assert
+    assert message == "알림장:\n내일 체육복\n금요일 낮잠 이불"
+
+
+def test_시스템_프롬프트는_알림장_표시로_시작하는_메시지에서_준비물_목록을_쓰고_날짜가_있는_항목만_일정_알림으로_묻게_안내한다():
+    # arrange
+    expected = ("알림장:", "목록", "schedule_alert", "날짜가 없는 항목")
 
     # act
     missing = [it for it in expected if it not in SYSTEM_PROMPT]
