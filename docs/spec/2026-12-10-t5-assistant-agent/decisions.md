@@ -31,7 +31,7 @@
 - 근거 — 코드가 고치므로 규칙이 항상 지켜진다. 모델 호출이 늘지 않고 재생 결과가 같다.
 - 연관 설계 — `review_judgement()`, `Correction` · plan.md Phase 2 스니핏, 4-5~4-8
 
-### Dec-4. 모델은 `gemini-3.5-flash`
+### Dec-4. 모델은 `gemini-3.5-flash` [SUPERSEDED by Dec-15]
 - 영향도: significant · 출처: ai-suggested
 - 문제 — 설정 기본값 `gemini-2.5-flash`는 새 키로 부르면 404 "no longer available to new users"가 난다(2026-12-10 직접 확인).
 - 옵션
@@ -141,3 +141,15 @@
 - 선택 — A
 - 근거 — 한 줄 변경으로 기존 `Store` 메서드와 테스트를 그대로 쓴다. 부모 한 사람이 쓰는 비서라 동시 쓰기가 드물다.
 - 연관 설계 — `airang/store.py` `Store.__init__` · plan.md 7-7 · T6 쓰기 도구
+
+### Dec-15. 모델을 OpenAI `gpt-6-luna`로 바꿈
+- 영향도: significant · 출처: user-suggested
+- 문제 — Gemini 무료 등급은 하루 요청 20회라 QA와 T10 반복 실행을 할 수 없다(2026-12-14 직접 확인). 유료로 바꾸려 했으나 Google 결제 계정의 국가가 미국으로 잡혀 한국 주소를 넣을 수 없었다.
+- 옵션
+  - (A) Gemini 유료 등급(3.6/3.8 Flash, 1M 토큰당 입력 $0.75, 출력 $3.75)
+  - (B) Claude Haiku 5.5(입력 $0.10, 출력 $0.50)
+  - (C) OpenAI `gpt-6-luna`(입력 $0.10, 출력 $0.50)
+- 선택 — C
+- 근거 — 사용자가 GPT로 정했고, 모델은 가장 가성비 좋은 것으로 골랐다. 목록의 OpenAI 저가 모델 중 가장 싸다. 바꾸는 곳은 `build_model()` 한 곳이다.
+- 연관 설계 — Dec-4 대체 · `airang/assistant/agent.py` `build_model()`, `airang/config.py` `Settings.openai_api_key`, `.env.example`
+- 변경 히스토리 — Dec-4 대체, 사용자 승인
