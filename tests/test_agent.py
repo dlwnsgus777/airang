@@ -282,7 +282,8 @@ def test_시스템_프롬프트는_알림장_표시로_시작하는_메시지에
 
 def test_시스템_프롬프트는_추천_여러_곳과_다시_보지_않기와_가까운_혼잡도_지점_규칙을_안내한다():
     # arrange
-    expected = ("2~3곳", "mark_never_again", "list_crowd_places", "혼잡도 정보 없음", "대신 조회한 지점")
+    expected = ("2~3곳", "mark_never_again", "list_crowd_places", "혼잡도 정보 없음", "대신 조회한 지점",
+                "근처 지점", "update_profile")
 
     # act
     missing = [it for it in expected if it not in SYSTEM_PROMPT]

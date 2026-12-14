@@ -1,5 +1,5 @@
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, time
 
 from langchain_core.messages import ToolMessage
@@ -19,6 +19,11 @@ TIME_FORMAT_ERROR = "시각 형식 오류: YYYY-MM-DD HH:MM으로 주세요"
 APPROVAL_TOOLS = ("propose_candidate", "schedule_departure", "schedule_alert")
 NOT_APPROVED = "승인되지 않은 요청이라 실행하지 않았습니다"
 DATE_FORMAT_ERROR = "날짜 형식 오류: YYYY-MM-DD로 주세요"
+PROFILE_CHANGED = {
+    "region": lambda value: f"사는 곳을 {value}로 바꿨습니다.",
+    "has_car": lambda value: f"{'차 있음' if value else '차 없음'}으로 바꿨습니다.",
+    "preference": lambda value: f"선호를 {value}로 바꿨습니다.",
+}
 
 
 @dataclass(frozen=True)
@@ -229,9 +234,28 @@ def build_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseTo
         """혼잡도를 조회할 수 있는 서울 실시간 도시데이터 지점 이름을 모두 돌려준다."""
         return ", ".join(it.name for it in deps.places)
 
+    @tool
+    def update_profile(region: str = "", has_car: bool | None = None, preference: str = "") -> str:
+        """부모가 이사했거나 차가 생기거나 없어졌거나 선호가 바뀌었다고 하면 가족 프로필을 바꾼다.
+        승인 없이 바로 바꾼다. 바꿀 항목만 넘긴다."""
+        profile = deps.store.get_profile()
+        if profile is None:
+            return "프로필 없음"
+        changes = {}
+        if region.strip():
+            changes["region"] = region.strip()
+        if has_car is not None:
+            changes["has_car"] = has_car
+        if preference.strip():
+            changes["preference"] = preference.strip()
+        if not changes:
+            return "바꿀 항목이 없습니다."
+        deps.store.save_profile(replace(profile, **changes))
+        return " ".join(PROFILE_CHANGED[key](value) for key, value in changes.items())
+
     return [get_family_profile, list_memories, list_candidates, check_crowd, check_weather, search_blog_posts,
             propose_candidate, schedule_departure, schedule_alert, stop_alert, save_memory, mark_weekend_busy,
-            mark_visited, mark_never_again, list_crowd_places]
+            mark_visited, mark_never_again, list_crowd_places, update_profile]
 
 
 def _with_ages(query: str, profile: FamilyProfile | None, now: datetime) -> str:

@@ -291,6 +291,31 @@ def test_혼잡도_지점_목록은_조회할_수_있는_지점_이름을_모두
     assert {"성수카페거리", "서울숲공원"} <= set(names)
 
 
+@pytest.mark.parametrize(("args", "region", "has_car", "result"), [
+    ({"region": "인천 연수구"}, "인천 연수구", True, "사는 곳을 인천 연수구로 바꿨습니다."),
+    ({"has_car": False}, "성남시 분당구", False, "차 없음으로 바꿨습니다."),
+    ({}, "성남시 분당구", True, "바꿀 항목이 없습니다."),
+], ids=["사는 곳만", "차 여부만", "아무 항목도 없음"])
+def test_프로필_바꾸기는_넘긴_항목만_승인_없이_바꾸고_바뀐_항목을_알린다(tmp_path, args, region, has_car, result):
+    tools, store, _ = _tools(tmp_path)
+    store.save_profile(PROFILE)
+
+    answer = tools["update_profile"].invoke(args)
+
+    profile = store.get_profile()
+    assert answer == result
+    assert (profile.region, profile.has_car, profile.children) == (region, has_car, PROFILE.children)
+
+
+def test_프로필이_없으면_프로필_바꾸기는_프로필_없음을_돌려주고_저장하지_않는다(tmp_path):
+    tools, store, _ = _tools(tmp_path)
+
+    answer = tools["update_profile"].invoke({"region": "인천 연수구"})
+
+    assert answer == "프로필 없음"
+    assert store.get_profile() is None
+
+
 def _alert_args(due_date):
     return {"text": "체육복", "due_date": due_date, "weekly": False, "message": "체육복 챙기라고 알려 드릴까요?"}
 

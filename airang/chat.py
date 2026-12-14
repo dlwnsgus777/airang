@@ -17,7 +17,8 @@ from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, notice_message
 from airang.assistant.runner import Assistant, Question, StepResult
 from airang.assistant.tools import TIME_FORMAT_ERROR, parse_arrival
 from airang.config import Settings
-from airang.domain import KST, Alert, Answer, ApprovalKind, Child, DomainError, FamilyProfile, QuestionsPendingError
+from airang.domain import (KST, Alert, Answer, ApprovalKind, Child, DomainError, FamilyProfile, QuestionsPendingError,
+                           normalize_place_name)
 from airang.tools.blog import blog_lines
 
 TOOL_LABELS = {
@@ -27,6 +28,7 @@ TOOL_LABELS = {
     "mark_weekend_busy": "바쁜 주말 저장", "mark_visited": "다녀온 곳 저장",
     "schedule_alert": "일정 알림 등록", "stop_alert": "일정 알림 멈춤",
     "mark_never_again": "다시 보지 않기 저장", "list_crowd_places": "혼잡도 지점 확인",
+    "update_profile": "가족 프로필 바꾸기",
 }
 # 같은 종류 질문이 둘 이상이면 목록으로 묻는다: (종류, 여러 곳 고르기, 고른 곳의 답)
 LIST_KINDS = ((ApprovalKind.CANDIDATE_ADD, True, Answer.ADD), (ApprovalKind.DEPARTURE, False, Answer.REGISTER))
@@ -38,6 +40,7 @@ HELP = "\n".join([
     "/run search|recommend  정기 실행을 돌린다",
     "/tick                  보낼 출발 알림을 확인한다",
     "/알림장                알림장을 붙여 넣어 준비물과 일정 알림을 받는다",
+    "/지점 [단어]           혼잡도를 볼 수 있는 곳을 본다",
     "/help                  명령 목록을 본다",
     "/quit                  대화를 끝낸다",
 ])
@@ -98,6 +101,8 @@ class ChatSession:
                 self._questions()
             elif line.startswith("/now "):
                 self._move_now(line.removeprefix("/now "))
+            elif line == "/지점" or line.startswith("/지점 "):
+                self._places(line.removeprefix("/지점").strip())
             elif line == "/tick":
                 self._tick()
             elif line in ("/run search", "/run recommend"):
@@ -132,6 +137,25 @@ class ChatSession:
         if not questions:
             self._show("답을 기다리는 질문이 없습니다.")
         self._answer_all(questions, later=True)
+
+    def _places(self, word: str) -> None:
+        key = normalize_place_name(word)
+        names = [it.name for it in self._app.crowd_places() if key in normalize_place_name(it.name)]
+        if not names:
+            self._show(f'"{word}"이 든 지점이 없습니다. /지점으로 전체 목록을 보세요.')
+            return
+        self._show(f"혼잡도를 볼 수 있는 곳 {len(names)}곳")
+        lines = [names[0]]
+        for name in names[1:]:
+            joined = f"{lines[-1]}, {name}"
+            # 다음 줄로 넘길 때 붙는 쉼표까지 한 줄 너비에 넣는다
+            if get_cwidth(joined) + 1 > CARD_WIDTH:
+                lines[-1] += ","
+                lines.append(name)
+            else:
+                lines[-1] = joined
+        for it in lines:
+            self._show(it)
 
     def _move_now(self, text: str) -> None:
         try:

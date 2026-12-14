@@ -56,11 +56,12 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|-----|---------|-----|
-| 1 | 카드 번호와 시작 화면 줄 | 4-1 통과, 4-0 통과 | todo |
-| 2 | 다시 보지 않기·지점 목록 도구 | 4-2 통과, 4-0 통과 | todo |
-| 3 | 고르는 목록 | 4-3 통과, 4-0 통과 | todo |
-| 4 | 시나리오 `rest` | 4-4 통과, 4-0 통과 | todo |
-| 5 | 프롬프트, 시나리오 재녹화, 결과 표 | 4-5 통과, 4-0 통과 | todo |
+| 1 | 카드 번호와 시작 화면 줄 | 4-1 통과, 4-0 통과 | done |
+| 2 | 다시 보지 않기·지점 목록 도구 | 4-2 통과, 4-0 통과 | done |
+| 3 | 고르는 목록 | 4-3 통과, 4-0 통과 | done |
+| 4 | 시나리오 `rest` | 4-4 통과, 4-0 통과 | done |
+| 5 | 프롬프트, 시나리오 재녹화, 결과 표 | 4-5 통과, 4-0 통과 | doing |
+| 6 | 지점 안내와 프로필 바꾸기 | 4-6 통과, 4-0 통과 | todo |
 
 정비 해당 없음 — 화면 함수, 도구, 시나리오 키를 더하는 것으로 들어간다.
 
@@ -160,7 +161,8 @@ def _answer_all(self, questions: list[Question], later: bool) -> None:
 |------|------|
 | `airang/assistant/prompt.py` | 추천 2~3곳, 다시 보지 않기, 지점 목록 규칙을 더한다. |
 | `fixtures/scenarios/*/scenario.toml` | 추천 답 단계에 `rest`를 넣고, 기억 장면의 다시 보지 않기를 대화로 바꾼다. |
-| `fixtures/scenarios/crowd-place/` | 신규. "성수동 오후에 사람 많아요?" 장면이다. |
+| `fixtures/scenarios/choice/` | 신규. 붐비지 않는 후보 두 곳 중 부모가 한 곳을 고르는 장면이다. |
+| `fixtures/scenarios/crowd-place/` | 신규. "성수동 오후 3시에 사람 많아요?" 장면이다. |
 | `docs/scenario-report.md` | 실제 모드 5회 결과로 바꾼다. |
 
 **프롬프트에 더하는 규칙**
@@ -176,6 +178,7 @@ check_crowd가 "혼잡도 정보 없음"을 돌려주면 list_crowd_places에서
 | 장면 | 바꾸는 것 |
 |------|-----------|
 | `action` | [등록] 단계에 `place = "서울숲"`, `rest = "이번엔 패스"` |
+| `choice` | 서울숲·어린이대공원 모두 오전 여유 → 추천 `expect` 출발 알림 → [등록] `place = "어린이대공원"`, `rest = "이번엔 패스"` → 12:00 `notified` 어린이대공원 |
 | `memory` | 12/19 추천에 모두 [이번엔 패스] → 12/20 "서울숲은 이제 다시 안 갈래요." `called` mark_never_again → 12/26 추천 `avoid` 서울숲·키즈카페 |
 | `crowd-place` | 토 13:00 "성수동 오후 3시에 사람 많아요?" → `답변`·`출발 알림`, `called` list_crowd_places·check_crowd |
 
@@ -184,6 +187,44 @@ check_crowd가 "혼잡도 정보 없음"을 돌려주면 list_crowd_places에서
 1. 프롬프트와 장면을 바꾼 뒤 `--real 5`로 돌려 실패 회차의 실행 기록을 읽는다.
 2. 모두 통과하면 `--real 1 --record`로 재생용 응답을 다시 저장한다.
 3. `docs/scenario-report.md`를 새 결과로 바꾼다.
+
+### Phase 6. 지점 안내와 프로필 바꾸기 (Dec-12, Dec-13, Dec-14)
+
+| 파일 | 역할 |
+|------|------|
+| `airang/chat.py` | `/지점 [단어]` 명령과 `HELP` 줄, `TOOL_LABELS`의 `update_profile`을 더한다. |
+| `airang/assistant/runner.py` | `Assistant.crowd_places()`가 지점 목록을 돌려준다. |
+| `airang/assistant/tools.py` | `update_profile` 도구를 더한다. |
+| `airang/assistant/prompt.py` | 지점 질문, 근처 지점 2~3곳, 프로필 바꾸기 규칙을 더한다. |
+
+**비즈니스 로직**
+
+1. `/지점`은 `혼잡도를 볼 수 있는 곳 121곳` 줄과 지점 이름을 쉼표로 이어 보인다. 한 줄은 `CARD_WIDTH`를 넘지 않는다.
+2. `/지점 성수`는 띄어쓰기를 무시하고 `성수`가 든 지점만 보인다. 없으면 `"성수"가 든 지점이 없습니다. /지점으로 전체 목록을 보세요.`를 보인다.
+3. `update_profile(region, has_car, preference)`는 넘긴 항목만 바꾼다. 빈 문자열과 `None`은 그대로 둔다.
+4. 프로필이 없으면 `프로필 없음`을 돌려주고 아무것도 저장하지 않는다.
+5. 결과는 바뀐 항목을 적은 한 문장이다. 예: `사는 곳을 인천 연수구로 바꿨습니다.`
+
+```python
+@tool
+def update_profile(region: str = "", has_car: bool | None = None, preference: str = "") -> str:
+    """부모가 이사했거나 차가 생기거나 없어졌거나 선호가 바뀌었다고 하면 가족 프로필을 바꾼다. 승인 없이 바로 바꾼다.
+    바꿀 항목만 넘긴다."""
+    profile = deps.store.get_profile()
+    if profile is None:
+        return "프로필 없음"
+    changes = {}
+    if region.strip():
+        changes["region"] = region.strip()
+    if has_car is not None:
+        changes["has_car"] = has_car
+    if preference.strip():
+        changes["preference"] = preference.strip()
+    if not changes:
+        return "바꿀 항목이 없습니다."
+    deps.store.save_profile(replace(profile, **changes))
+    return " ".join(PROFILE_CHANGED[key](value) for key, value in changes.items())
+```
 
 ---
 
@@ -195,36 +236,50 @@ check_crowd가 "혼잡도 정보 없음"을 돌려주면 list_crowd_places에서
 
 ### 4-1. Phase 1 카드 번호와 시작 화면 줄
 
-2. [ ] `[NEW]` `tests/test_chat.py` — `"질문 카드 제목에는 번호 없이 질문 종류와 출처가 보인다"`
-3. [ ] `[NEW]` `tests/test_chat.py` — `"시작 화면은 재생 모드일 때만 재생 모드 줄을 보이고 네이버 키 여부는 보이지 않는다"`
+2. [x] `[NEW]` `tests/test_chat.py` — `"질문 카드는 번호 없이 종류 제목 아래에 장소와 문장 줄을 테두리로 묶는다"`. 후보 카드 제목 테스트의 기대값에서도 번호를 뺀다
+3. [x] `[NEW]` `tests/test_chat.py` — `"시작 화면은 재생 모드일 때만 재생 모드 줄을 보이고 네이버 키 여부는 보이지 않는다"`
    - 실제 모드 → `재생 모드`도 `네이버 키`도 없다
    - 재생 모드 → `재생 모드(녹화된 응답)`이 있다
-3-1. [ ] `[REGRESSION]` `tests/test_chat.py` — 답을 기다리는 질문 테스트의 안내 기대값을 `먼저 답을 기다리는 질문에 답해 주세요.`로 바꾼다
+3-1. [x] `[REGRESSION]` `tests/test_chat.py` — 답을 기다리는 질문 테스트의 안내 기대값을 `먼저 답을 기다리는 질문에 답해 주세요.`로 바꾼다
 
 ### 4-2. Phase 2 다시 보지 않기·지점 목록 도구
 
-4. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"부모가 다시 보지 않겠다고 한 장소는 승인 없이 다시 보지 않기가 되고 기억에 남는다"`
+4. [x] `[NEW]` `tests/test_assistant_tools.py` — `"부모가 다시 보지 않겠다고 한 장소는 승인 없이 다시 보지 않기가 되고 기억에 남는다"`
    - 후보인 장소, 처음 듣는 장소, 이미 다시 보지 않기인 장소 → 모두 다시 보지 않기, 추천할 수 있는 후보에서 빠진다
-5. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"혼잡도 지점 목록은 조회할 수 있는 지점 이름을 모두 돌려준다"`
-6. [ ] `[NEW]` `tests/test_chat.py` — 진행 줄 테스트에 두 도구의 한국어 이름 경우를 더한다
+5. [x] `[NEW]` `tests/test_assistant_tools.py` — `"혼잡도 지점 목록은 조회할 수 있는 지점 이름을 모두 돌려준다"`
+6. [x] `[NEW]` `tests/test_chat.py` — 진행 줄 테스트에 두 도구의 한국어 이름 경우를 더한다
 
 ### 4-3. Phase 3 고르는 목록
 
-7. [ ] `[NEW]` `tests/test_chat.py` — `"후보 질문이 둘 이상이면 목록에서 고른 곳은 추가하고 나머지는 이번엔 패스한다"`
-8. [ ] `[NEW]` `tests/test_chat.py` — `"출발 알림 질문이 둘 이상이면 한 곳만 골라 등록하고 나머지는 이번엔 패스하며 고르지 않으면 모두 이번엔 패스한다"`
-9. [ ] `[NEW]` `tests/test_chat.py` — `"같은 종류 질문이 하나뿐이면 목록 없이 카드로 묻는다"`
-10. [ ] `[NEW]` `tests/test_chat.py` — `"목록에서 나중에를 고르면 그 질문들에 답하지 않고 남긴다"`
+7. [x] `[NEW]` `tests/test_chat.py` — `"후보 질문이 둘 이상이면 목록에서 고른 곳은 추가하고 나머지는 이번엔 패스한다"`
+8. [x] `[NEW]` `tests/test_chat.py` — `"출발 알림 질문이 둘 이상이면 한 곳만 골라 등록하고 나머지는 이번엔 패스하며 고르지 않으면 모두 이번엔 패스한다"`
+9. [x] `[NEW]` `tests/test_chat.py` — `"같은 종류 질문이 하나뿐이면 목록 없이 카드로 묻는다"`
+10. [x] `[NEW]` `tests/test_chat.py` — `"목록에서 나중에를 고르면 그 질문들에 답하지 않고 남긴다"`
 
 ### 4-4. Phase 4 시나리오 `rest`
 
-11. [ ] `[NEW]` `tests/test_scenario.py` — `"답 단계에 rest가 있으면 place에 맞는 질문에 답한 뒤 나머지 열린 질문에 rest 답을 한다"`
-12. [ ] `[NEW]` `tests/test_scenario.py` — 형식 오류 테스트에 `rest = "좋아요"` 경우를 더한다
+11. [x] `[NEW]` `tests/test_scenario.py` — `"답 단계에 rest가 있으면 place에 맞는 질문에 답한 뒤 나머지 열린 질문에 rest 답을 한다"`
+12. [x] `[NEW]` `tests/test_scenario.py` — 형식 오류 테스트에 `rest = "좋아요"` 경우를 더한다
 
 ### 4-5. Phase 5 프롬프트, 시나리오 재녹화, 결과 표
 
-13. [ ] `[NEW]` `tests/test_agent.py` — `"시스템 프롬프트는 추천 여러 곳, 다시 보지 않기, 가까운 혼잡도 지점 규칙을 안내한다"`
-14. [ ] `[REGRESSION]` `tests/test_scenarios.py` — 다시 저장한 장면 10개가 키 없이 재생하면 모두 통과한다
+13. [x] `[NEW]` `tests/test_agent.py` — `"시스템 프롬프트는 추천 여러 곳, 다시 보지 않기, 가까운 혼잡도 지점 규칙을 안내한다"`
+14. [ ] `[REGRESSION]` `tests/test_scenarios.py` — 다시 저장한 장면 11개가 키 없이 재생하면 모두 통과한다
 15. [ ] `docs/scenario-report.md`가 새 실제 모드 5회 결과다
+
+### 4-6. Phase 6 지점 안내와 프로필 바꾸기
+
+16. [ ] `[NEW]` `tests/test_chat.py` — `"지점 명령은 혼잡도를 볼 수 있는 곳을 모두 보이고 단어를 붙이면 그 단어가 든 지점만 보인다"`
+   - `/지점` → 121곳 줄과 `성수카페거리`
+   - `/지점 성수` → `성수카페거리`만
+   - `/지점 없는곳` → 없다는 안내
+17. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"프로필 바꾸기는 넘긴 항목만 승인 없이 바꾸고 바뀐 항목을 알린다"`
+   - 사는 곳만 → 사는 곳만 바뀌고 차 여부·아이는 그대로
+   - 차 여부 거짓 → 차 없음
+   - 아무 항목도 없음 → `바꿀 항목이 없습니다.`, 그대로
+18. [ ] `[NEW]` `tests/test_assistant_tools.py` — `"프로필이 없으면 프로필 바꾸기는 프로필 없음을 돌려주고 저장하지 않는다"`
+19. [ ] `[NEW]` `tests/test_agent.py` — 프롬프트 테스트에 `update_profile`, `근처 지점` 경우를 더한다
+20. [ ] `[NEW]` `tests/test_chat.py` — 진행 줄 테스트에 `update_profile` 경우를 더한다
 
 ### 수동 확인
 
@@ -243,6 +298,8 @@ check_crowd가 "혼잡도 정보 없음"을 돌려주면 list_crowd_places에서
 #### 대화
 
 - [ ] "서울숲은 이제 다시 안 갈래요."를 보내면 `· 다시 보지 않기 저장 중…`이 보이고, 다음 추천에 서울숲이 나오지 않는다.
+- [ ] "나 인천 연수구로 이사했어"를 보내면 `· 가족 프로필 바꾸기 중…`이 보이고, 다시 띄운 시작 화면의 사는 곳이 `인천 연수구`다.
+- [ ] `/지점 성수`를 입력하면 `성수카페거리`가 보인다.
 - [ ] "성수동 오후에 사람 많아요?"를 보내면 가까운 지점(예: 성수카페거리)의 혼잡도와 그 지점 이름을 알려 준다.
 
 ---

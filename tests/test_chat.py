@@ -106,13 +106,31 @@ def test_모르는_명령은_도움말을_안내한다(tmp_path, line):
     assert shown == ["모르는 명령입니다. /help를 입력해 보세요."]
 
 
+def test_지점_명령은_혼잡도를_볼_수_있는_곳을_모두_보이고_단어를_붙이면_그_단어가_든_지점만_보인다(tmp_path):
+    session, shown = _session(tmp_path)
+
+    session.handle("/지점")
+    every = list(shown)
+    shown.clear()
+    session.handle("/지점 성수")
+    some = list(shown)
+    shown.clear()
+    session.handle("/지점 없는곳")
+
+    assert every[0] == "혼잡도를 볼 수 있는 곳 121곳"
+    assert "성수카페거리" in ", ".join(every[1:])
+    assert all(get_cwidth(it) <= 42 for it in every[1:])
+    assert some == ["혼잡도를 볼 수 있는 곳 1곳", "성수카페거리"]
+    assert shown == ['"없는곳"이 든 지점이 없습니다. /지점으로 전체 목록을 보세요.']
+
+
 def test_help는_명령_목록을_보여_준다(tmp_path):
     session, shown = _session(tmp_path)
 
     session.handle("/help")
 
     text = "\n".join(shown)
-    assert all(it in text for it in ("/now", "/questions", "/run", "/tick", "/help", "/quit"))
+    assert all(it in text for it in ("/now", "/questions", "/run", "/tick", "/지점", "/help", "/quit"))
 
 
 @pytest.mark.parametrize(("tool_name", "line"), [
@@ -121,10 +139,11 @@ def test_help는_명령_목록을_보여_준다(tmp_path):
     ("stop_alert", "· 일정 알림 멈춤 중…"),
     ("mark_never_again", "· 다시 보지 않기 저장 중…"),
     ("list_crowd_places", "· 혼잡도 지점 확인 중…"),
+    ("update_profile", "· 가족 프로필 바꾸기 중…"),
     ("unknown_tool", "· unknown_tool 중…"),
 ], ids=["표에 있는 도구는 한국어 이름", "일정 알림 등록 도구는 한국어 이름",
         "일정 알림 멈춤 도구는 한국어 이름", "다시 보지 않기 도구는 한국어 이름",
-        "혼잡도 지점 목록 도구는 한국어 이름", "표에 없는 도구는 도구 이름 그대로"])
+        "혼잡도 지점 목록 도구는 한국어 이름", "프로필 바꾸기 도구는 한국어 이름", "표에 없는 도구는 도구 이름 그대로"])
 def test_비서가_도구를_실행하면_진행_줄을_보여_준다(tool_name, line):
     shown = []
 
