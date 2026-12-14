@@ -227,6 +227,20 @@ def test_출발_시각이_지난_추천은_질문으로_보이지_않고_비서�
     assert "출발 시각이 이미 지났습니다" in _tool_results(result)
 
 
+@pytest.mark.parametrize("departure_at, arrival", [
+    ("12/19 09:20", "2026-12-12 10:00"),
+    ("2026-12-12 09:20", "12/19 10:00"),
+], ids=["출발 시각 형식 오류", "도착 시각 형식 오류"])
+def test_시각_형식이_틀린_추천은_질문으로_보이지_않고_비서에게_형식_오류를_돌려준다(tmp_path, departure_at, arrival):
+    _deps(tmp_path).store.save_profile(PROFILE)
+
+    result = _start(tmp_path, _departure("서울숲", departure_at=departure_at, arrival=arrival))
+
+    assert result.questions == ()
+    assert "코드 검사로 묻지 않음: 날짜·시각 형식 오류" in _tool_results(result)
+    assert result.judgement.message == "세 곳을 후보에 넣었어요."
+
+
 def test_혼잡도_도구_결과_없이_혼잡도_근거를_단_추천은_혼잡도_정보가_없다는_문장을_붙여_묻는다(tmp_path):
     _deps(tmp_path).store.save_profile(PROFILE)
 

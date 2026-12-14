@@ -78,16 +78,19 @@ class ApprovalChecker:
 
     def _departure(self, args, state, now: datetime) -> tuple[str | None, ApprovalRequest | None, str]:
         place_name = args["place_name"]
+        try:
+            departure_at = parse_arrival(args["departure_at"])
+            arrival = parse_arrival(args["arrival"])
+        except ValueError:
+            return "날짜·시각 형식 오류", None, ""
         judgement = Judgement(action=Action.RECOMMEND, reason="", message=args["message"], place=place_name,
                               arrival_at=args["arrival"], evidence=args.get("evidence") or [])
         log = ToolLog.from_messages(state["messages"])
         reviewed, corrections = review_judgement(judgement, review_context(judgement, now, self._deps, log))
         if reviewed.action != Action.RECOMMEND:
             return corrections[0].detail, None, ""
-        departure_at = parse_arrival(args["departure_at"])
         if departure_at < now:
             return "출발 시각이 이미 지났습니다", None, ""
-        arrival = parse_arrival(args["arrival"])
         self._deps.store.record_recommendation(
             SentRecommendation(weekend_of(arrival.date()), normalize_place_name(place_name), arrival.time()))
         message = "\n".join([reviewed.message, *departure_lines(place_name, departure_at, arrival, log)])

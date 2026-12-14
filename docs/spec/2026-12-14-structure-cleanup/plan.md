@@ -295,7 +295,7 @@ deps.store.save_reminder(Reminder.schedule(approval))
 
 #### 출발 시각 형식
 
-5. [ ] `[NEW]` `tests/test_runner.py` — `"출발 시각 형식이 틀린 추천은 묻지 않고 비서에게 형식 오류를 알린다"`
+5. [x] `[NEW]` `tests/test_runner.py` — `"출발 시각 형식이 틀린 추천은 묻지 않고 비서에게 형식 오류를 알린다"`
    - `departure_at = "12/19 09:20"` → 질문 없음, 비서에게 `코드 검사로 묻지 않음: 날짜·시각 형식 오류`, 판단은 그대로 나온다
 
 #### 출발 알림 중복
