@@ -20,7 +20,6 @@ from airang.domain import (
     Answer,
     ApprovalExpiredError,
     ApprovalKind,
-    ApprovalRequest,
     FamilyProfile,
     QuestionNotFoundError,
     QuestionsPendingError,
@@ -110,7 +109,7 @@ class Assistant:
         result = self._settle(agent, config, state, now, before=before, thread_id=paused.thread_id, step=step)
         result = replace(result, blog_results=tuple(log.blog))
         if answer == Answer.REGISTER:
-            if approval.kind == ApprovalKind.DEPARTURE and not self._reminder_saved(approval):
+            if approval.kind == ApprovalKind.DEPARTURE and not store.has_reminder_for_approval(approval):
                 result = replace(result, completed=False, incomplete_reason=REMINDER_MISSING)
             elif approval.kind == ApprovalKind.SCHEDULE_ALERT and not store.has_alert_for_approval(approval.id):
                 result = replace(result, completed=False, incomplete_reason=ALERT_MISSING)
@@ -193,10 +192,6 @@ class Assistant:
         approval = store.find_approved(ApprovalKind.DEPARTURE, place_key)
         paused = store.get_paused_call(approval.id) if approval is not None else None
         return paused.place_name if paused is not None else place_key
-
-    def _reminder_saved(self, approval: ApprovalRequest) -> bool:
-        return any(it.place_key == approval.target and it.departure_at == approval.expires_at
-                   for it in self._deps.store.list_scheduled_reminders())
 
     def _send(self, message: str, now: datetime, thread_id: str, step: str, before: int,
               ask_candidates: bool = True) -> StepResult:
