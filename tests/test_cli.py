@@ -1,14 +1,14 @@
 import sqlite3
-from datetime import datetime, time
+from datetime import date, datetime, time
 
 import pytest
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang import cli
-from airang.assistant.runner import Assistant
+from airang.assistant.runner import Assistant, Question
 from airang.config import Settings
-from airang.domain import KST, ApprovalRequest, CandidateStatus, Child, Reminder, Schedule
+from airang.domain import KST, Alert, ApprovalKind, ApprovalRequest, CandidateStatus, Child, Reminder, Schedule
 from airang.store import Store
 from tests.test_agent import FakeChatModel, _deps
 
@@ -150,6 +150,44 @@ def test_tick_명령은_출발_시각이_된_출발_알림을_출력한다(tmp_p
 
     assert code == 0
     assert "[출발 알림] 서울숲 — 12-12 10:20 출발" in capsys.readouterr().out
+
+
+def _scheduled_alert(tmp_path, text, due_date, notify_at, weekly):
+    _store(tmp_path).save_alert(Alert(text=text, due_date=due_date, notify_at=notify_at, weekly=weekly, approval_id=1))
+
+
+def test_tick은_출발_알림_다음에_시각이_된_일정_알림을_내용과_알림_시각으로_보이고_매주_알림에는_매주를_붙인다(tmp_path, capsys):
+    # arrange
+    _store(tmp_path).save_reminder(Reminder("서울숲", datetime(2026, 12, 21, 20, 0, tzinfo=KST)))
+    _scheduled_alert(tmp_path, "체육복", date(2026, 12, 22), datetime(2026, 12, 21, 20, 0, tzinfo=KST), weekly=False)
+    _scheduled_alert(tmp_path, "낮잠 이불", date(2026, 12, 18), datetime(2026, 12, 17, 20, 0, tzinfo=KST), weekly=True)
+
+    # act
+    code = cli.main(["tick", "--now", "2026-12-21 20:00"], _app(tmp_path))
+
+    # assert
+    assert code == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "[출발 알림] 서울숲 — 12-21 20:00 출발",
+        "[일정 알림] 낮잠 이불 — 12-17 20:00 (매주)",
+        "[일정 알림] 체육복 — 12-21 20:00",
+    ]
+
+
+@pytest.mark.parametrize("kind, buttons", [
+    (ApprovalKind.CANDIDATE_ADD, "(추가/패스/다시보지않기)"),
+    (ApprovalKind.DEPARTURE, "(등록/패스/다시보지않기)"),
+    (ApprovalKind.SCHEDULE_ALERT, "(등록/패스)"),
+], ids=["후보 추가", "출발 알림", "일정 알림"])
+def test_질문_줄은_그_질문에_누를_수_있는_버튼만_안내한다(capsys, kind, buttons):
+    # arrange
+    question = Question(approval_id=1, kind=kind, place_name="체육복", message="챙길까요?")
+
+    # act
+    cli._print_question(question)
+
+    # assert
+    assert capsys.readouterr().out == f"[질문 1] 체육복 — 챙길까요? {buttons}\n"
 
 
 def test_모델은_실행_단계마다_다른_기록_폴더를_쓴다(tmp_path):

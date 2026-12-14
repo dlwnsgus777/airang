@@ -4,6 +4,8 @@ import pytest
 
 from airang.domain import (
     KST,
+    Alert,
+    AlertStatus,
     ApprovalKind,
     ApprovalRequest,
     Candidate,
@@ -15,6 +17,7 @@ from airang.domain import (
     ReminderStatus,
     Schedule,
     SentRecommendation,
+    alert_key,
 )
 from airang.store import PausedCall, Store
 
@@ -215,3 +218,105 @@ def test_승인된_요청이_여럿이면_번호가_가장_큰_요청을_찾는�
     result = store.find_approved(ApprovalKind.CANDIDATE_ADD, "서울숲")
 
     assert result == latest
+
+
+def _saved_alert(store, text="체육복", notify_at=datetime(2026, 12, 21, 20, 0, tzinfo=KST),
+                 status=AlertStatus.SCHEDULED, weekly=False, approval_id=1):
+    alert = Alert(text=text, due_date=notify_at.date(), notify_at=notify_at, weekly=weekly,
+                  approval_id=approval_id, status=status)
+    store.save_alert(alert)
+    return alert
+
+
+def test_예약된_일정_알림만_알림_시각_순서로_조회되고_보냄과_멈춤_알림은_빠진다(store):
+    # arrange
+    _saved_alert(store, "도시락", datetime(2026, 12, 22, 7, 30, tzinfo=KST), approval_id=1)
+    _saved_alert(store, "체육복", datetime(2026, 12, 21, 20, 0, tzinfo=KST), approval_id=2)
+    _saved_alert(store, "우산", datetime(2026, 12, 20, 20, 0, tzinfo=KST), AlertStatus.SENT, approval_id=3)
+    _saved_alert(store, "색연필", datetime(2026, 12, 19, 20, 0, tzinfo=KST), AlertStatus.STOPPED, approval_id=4)
+
+    # act
+    alerts = store.list_scheduled_alerts()
+
+    # assert
+    assert [it.text for it in alerts] == ["체육복", "도시락"]
+
+
+def test_일정_알림은_내용_보내는_날짜_알림_시각_매주_여부_승인_번호가_그대로_저장된다(tmp_path):
+    # arrange
+    path = tmp_path / "test.db"
+    alert = Alert(text="체육복 챙기기", due_date=date(2026, 12, 18),
+                  notify_at=datetime(2026, 12, 17, 20, 0, tzinfo=KST), weekly=True, approval_id=7)
+
+    # act
+    Store(path).save_alert(alert)
+
+    # assert
+    assert alert.id is not None
+    assert Store(path).list_scheduled_alerts() == [alert]
+
+
+def test_저장한_일정_알림을_다시_저장하면_새로_생기지_않고_갱신된다(store):
+    # arrange
+    alert = _saved_alert(store, weekly=True)
+    alert.notify_at = datetime(2026, 12, 28, 20, 0, tzinfo=KST)
+
+    # act
+    store.save_alert(alert)
+
+    # assert
+    assert store.list_scheduled_alerts() == [alert]
+
+
+def test_승인_번호로_일정_알림을_이미_등록했는지_알_수_있다(store):
+    # arrange
+    _saved_alert(store, approval_id=3)
+    before = store.has_alert_for_approval(7)
+    _saved_alert(store, approval_id=7)
+
+    # act
+    after = store.has_alert_for_approval(7)
+
+    # assert
+    assert (before, after) == (False, True)
+
+
+@pytest.mark.parametrize(
+    ("status", "due_date", "expected"),
+    [
+        (AlertStatus.SCHEDULED, date(2026, 12, 21), True),
+        (AlertStatus.STOPPED, date(2026, 12, 21), False),
+        (AlertStatus.SCHEDULED, date(2026, 12, 28), False),
+    ],
+    ids=["예약된 알림은 있다", "멈춘 알림은 없다", "보내는 날짜가 다르면 없다"],
+)
+def test_같은_알림_키의_예약된_일정_알림이_있는지_알_수_있다(store, status, due_date, expected):
+    # arrange
+    _saved_alert(store, "체육복 챙기기", datetime(2026, 12, 21, 20, 0, tzinfo=KST), status)
+
+    # act
+    found = store.has_scheduled_alert(alert_key("체육복챙기기", due_date))
+
+    # assert
+    assert found is expected
+
+
+@pytest.mark.parametrize(
+    ("checked_at", "expected"),
+    [
+        (datetime(2026, 12, 21, 19, 59, tzinfo=KST), True),
+        (datetime(2026, 12, 21, 20, 0, tzinfo=KST), False),
+    ],
+    ids=["알림 시각 전에는 대기 중", "알림 시각부터는 대기 아님"],
+)
+def test_답을_기다리는_일정_알림_질문이_있으면_다시_묻지_않고_알림_시각이_지나면_다시_묻는다(store, checked_at, expected):
+    # arrange
+    due_date = date(2026, 12, 22)
+    store.save_approval(ApprovalRequest.for_alert(
+        "체육복", due_date, datetime(2026, 12, 21, 20, 0, tzinfo=KST), NOW))
+
+    # act
+    pending = store.has_pending_question(alert_key("체육복", due_date), checked_at, ApprovalKind.SCHEDULE_ALERT)
+
+    # assert
+    assert pending is expected

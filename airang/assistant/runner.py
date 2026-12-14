@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from langchain.agents.middleware.types import AgentState
@@ -17,6 +17,7 @@ from airang.tools.blog import BlogResult
 from airang.tools.crowd import CrowdResult
 from airang.tools.weather import WeatherResult, WeatherStatus
 from airang.domain import (Answer, ApprovalExpiredError, ApprovalKind, ApprovalRequest, CandidateStatus, FamilyProfile, Reminder,
+                           Alert, alert_key, alert_time,
                            Schedule,
                            check_scheduled_run,
                            QuestionsPendingError, SentRecommendation, WrongAnswerError, normalize_place_name, require_kst, weekend_of)
@@ -28,6 +29,7 @@ SEARCH_NO_CANDIDATE = "정기 탐색에서는 후보를 묻지 않음"
 RECOMMEND_MESSAGE = "토요일 추천 시각입니다. 후보의 도착 시각 혼잡도와 날씨를 보고 추천하거나 보류하거나 침묵해 주세요."
 EXPIRED_DEPARTURE = "이미 지난 시각입니다."
 REMINDER_MISSING = "추천을 승인했는데 출발 알림이 등록되지 않았습니다."
+ALERT_MISSING = "일정 알림 등록을 승인했는데 알림이 등록되지 않았습니다."
 
 
 @dataclass(frozen=True)
@@ -91,11 +93,11 @@ class Assistant:
         try:
             approval.approve(now) if answer.approves else approval.reject(now)
         except ApprovalExpiredError:
-            if approval.kind == ApprovalKind.DEPARTURE:
+            if approval.kind in (ApprovalKind.DEPARTURE, ApprovalKind.SCHEDULE_ALERT):
                 raise ApprovalExpiredError(EXPIRED_DEPARTURE)
             raise
         store.save_approval(approval)
-        if not answer.approves:
+        if not answer.approves and approval.kind != ApprovalKind.SCHEDULE_ALERT:
             self._apply_rejection(paused.place_name, answer, now)
         step = f"answer-{approval_id}"
         log = ToolLog()
@@ -106,8 +108,11 @@ class Assistant:
         state = agent.invoke(Command(resume={paused.interrupt_id: decision}), config)
         result = self._settle(agent, config, state, now, before=before, thread_id=paused.thread_id, step=step)
         result = replace(result, blog_results=tuple(log.blog))
-        if answer == Answer.REGISTER and not self._reminder_saved(approval):
-            result = replace(result, completed=False, incomplete_reason=REMINDER_MISSING)
+        if answer == Answer.REGISTER:
+            if approval.kind == ApprovalKind.DEPARTURE and not self._reminder_saved(approval):
+                result = replace(result, completed=False, incomplete_reason=REMINDER_MISSING)
+            elif approval.kind == ApprovalKind.SCHEDULE_ALERT and not store.has_alert_for_approval(approval.id):
+                result = replace(result, completed=False, incomplete_reason=ALERT_MISSING)
         return self._recorded(result, now, f"[{answer}] {paused.place_name}")
 
     def scheduled(self, kind: str, now: datetime) -> StepResult:
@@ -146,6 +151,16 @@ class Assistant:
             candidate.mark_visited(it.departure_at)
             store.save_candidate(candidate)
         return due
+
+    def due_alerts(self, now: datetime) -> list[Alert]:
+        now = require_kst(now)
+        store = self._deps.store
+        due = [it for it in store.list_scheduled_alerts() if it.notify_at <= now]
+        shown = [replace(it) for it in due]
+        for it in due:
+            it.fire(now)
+            store.save_alert(it)
+        return shown
 
     def profile(self) -> FamilyProfile | None:
         return self._deps.store.get_profile()
@@ -236,12 +251,17 @@ class Assistant:
     def _check_question(self, interrupt, state, now: datetime, thread_id: str,
                         ask_candidates: bool) -> tuple[str | None, Question | None]:
         args = interrupt.value["args"]
-        place_name = args["place_name"]
-        if interrupt.value["name"] == "schedule_departure":
+        name = interrupt.value["name"]
+        if name == "schedule_alert":
+            place_name = args["text"]
+            reason, approval, message = self._alert_approval(args, now)
+        elif name == "schedule_departure":
+            place_name = args["place_name"]
             reason, approval, message = self._departure_approval(args, state, now)
         elif not ask_candidates:
             return SEARCH_NO_CANDIDATE, None
         else:
+            place_name = args["place_name"]
             reason, approval, message = self._candidate_approval(args, now, state["messages"])
         if reason is not None:
             return reason, None
@@ -249,6 +269,26 @@ class Assistant:
         store.save_approval(approval)
         store.save_paused_call(PausedCall(approval.id, thread_id, interrupt.id, place_name, message))
         return None, Question(approval.id, approval.kind, place_name, message, self._source(approval))
+
+    def _alert_approval(self, args, now: datetime) -> tuple[str | None, ApprovalRequest | None, str]:
+        store = self._deps.store
+        try:
+            due_date = date.fromisoformat(args["due_date"])
+            alert_at = parse_arrival(args["alert_at"]) if args.get("alert_at") else None
+        except ValueError:
+            return "날짜·시각 형식 오류", None, ""
+        weekly = bool(args.get("weekly"))
+        notify_at = alert_time(due_date, weekly, alert_at, now)
+        if notify_at is None:
+            return "이미 지난 시각", None, ""
+        key = alert_key(args["text"], due_date)
+        if store.has_pending_question(key, now, ApprovalKind.SCHEDULE_ALERT):
+            return "이미 답을 기다리는 알림", None, ""
+        if store.has_scheduled_alert(key):
+            return "이미 등록된 알림", None, ""
+        line = f"알림 {notify_at:%m/%d}({WEEKDAYS[notify_at.weekday()]}) {notify_at:%H:%M}" + (" · 매주" if weekly else "")
+        return None, ApprovalRequest.for_alert(args["text"], due_date, notify_at, now), \
+            "\n".join([args["message"], line])
 
     def _departure_approval(self, args, state, now: datetime) -> tuple[str | None, ApprovalRequest | None, str]:
         place_name = args["place_name"]

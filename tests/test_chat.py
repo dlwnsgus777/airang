@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 from langchain_core.exceptions import ModelError, ModelRateLimitError
@@ -9,7 +9,7 @@ from airang.chat import ChatSession, ToolProgress, ask_profile, question_card, w
 from airang.assistant.runner import Question
 from airang.domain import ApprovalKind
 from airang.config import Settings
-from airang.domain import KST, Answer, CandidateStatus, Child, Reminder, WrongAnswerError
+from airang.domain import KST, Alert, Answer, CandidateStatus, Child, Reminder, WrongAnswerError
 from prompt_toolkit.utils import get_cwidth
 from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
 from tests.test_agent import FakeChatModel, _deps
@@ -218,7 +218,7 @@ def _scheduled_departure(tmp_path):
 
 
 @pytest.mark.parametrize(("now_text", "line"), [
-    ("2026-12-19 10:19", "보낼 출발 알림이 없습니다."),
+    ("2026-12-19 10:19", "보낼 알림이 없습니다."),
     ("2026-12-19 10:20", "[출발 알림] 서울숲 — 12-19 10:20 출발"),
 ], ids=["출발 시각 전이면 보낼 알림이 없다", "출발 시각이 되면 알림 줄을 보여 준다"])
 def test_tick은_now로_옮긴_시각으로_보낼_출발_알림을_판단한다(tmp_path, now_text, line):
@@ -230,6 +230,31 @@ def test_tick은_now로_옮긴_시각으로_보낼_출발_알림을_판단한다
 
     assert kept is True
     assert shown[-1] == line
+
+
+def _scheduled_alert(tmp_path):
+    _deps(tmp_path).store.save_alert(Alert(text="체육복", due_date=date(2026, 12, 22),
+                                           notify_at=datetime(2026, 12, 21, 20, 0, tzinfo=KST),
+                                           weekly=False, approval_id=1))
+
+
+@pytest.mark.parametrize(("now_text", "lines"), [
+    ("2026-12-21 19:59", ["보낼 알림이 없습니다."]),
+    ("2026-12-21 20:00", ["[일정 알림] 체육복 — 12-21 20:00"]),
+], ids=["알림 시각 전이면 보낼 알림이 없다", "알림 시각이 되면 일정 알림 줄을 보여 준다"])
+def test_chat의_tick은_시각이_된_일정_알림을_보이고_보낼_알림이_하나도_없으면_없다고_알린다(tmp_path, now_text, lines):
+    # arrange
+    _scheduled_alert(tmp_path)
+    session, shown = _session(tmp_path)
+    session.handle(f"/now {now_text}")
+    before = len(shown)
+
+    # act
+    kept = session.handle("/tick")
+
+    # assert
+    assert kept is True
+    assert shown[before:] == lines
 
 
 def test_now는_세션_시각을_바꾸고_요일과_함께_보여_준다(tmp_path):

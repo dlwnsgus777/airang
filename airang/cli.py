@@ -9,15 +9,16 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from airang.assistant.agent import WEEKDAYS, build_model
 from airang.assistant.runner import Assistant, StepResult
 from airang.assistant.tools import AssistantDeps, parse_arrival
-from airang.chat import run_chat
+from airang.chat import alert_line, run_chat
 from airang.config import Settings, load_settings
-from airang.domain import KST, Answer, ApprovalKind, Child, DomainError, FamilyProfile, Schedule
+from airang.domain import KST, Answer, Child, DomainError, FamilyProfile, Schedule
 from airang.store import Store
 from airang.tools.blog import blog_lines
 from airang.tools.crowd import load_places
 from airang.tools.recorder import Recorder
 
 ANSWER_WORDS = {"추가": Answer.ADD, "등록": Answer.REGISTER, "패스": Answer.PASS, "다시보지않기": Answer.NEVER}
+ANSWER_LABELS = {it: word for word, it in ANSWER_WORDS.items()}
 
 
 def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
@@ -101,6 +102,8 @@ def _questions(app: Assistant, args, now: datetime) -> int:
 def _tick(app: Assistant, args, now: datetime) -> int:
     for it in app.due_reminders(now):
         print(f"[출발 알림] {it.place_key} — {it.departure_at:%m-%d %H:%M} 출발")
+    for it in app.due_alerts(now):
+        print(alert_line(it))
     return 0
 
 
@@ -126,8 +129,8 @@ def _print_step(result: StepResult) -> None:
 
 
 def _print_question(question) -> None:
-    first = "등록" if question.kind == ApprovalKind.DEPARTURE else "추가"
-    print(f"[질문 {question.approval_id}] {question.place_name} — {question.message} ({first}/패스/다시보지않기)")
+    buttons = "/".join(ANSWER_LABELS[it] for it in Answer if it.fits(question.kind))
+    print(f"[질문 {question.approval_id}] {question.place_name} — {question.message} ({buttons})")
 
 
 COMMANDS = {"profile": _profile, "schedule": _schedule, "message": _message, "run": _run, "answer": _answer,

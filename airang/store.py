@@ -4,6 +4,8 @@ from datetime import date, datetime, time
 from pathlib import Path
 
 from airang.domain import (
+    Alert,
+    AlertStatus,
     ApprovalKind,
     ApprovalRequest,
     ApprovalStatus,
@@ -15,6 +17,7 @@ from airang.domain import (
     ReminderStatus,
     Schedule,
     SentRecommendation,
+    alert_key,
     normalize_place_name,
 )
 
@@ -48,6 +51,10 @@ CREATE TABLE IF NOT EXISTS sent_recommendations (weekend TEXT NOT NULL, place_ke
 CREATE TABLE IF NOT EXISTS paused_calls (
     approval_id INTEGER PRIMARY KEY, thread_id TEXT NOT NULL, interrupt_id TEXT NOT NULL,
     place_name TEXT NOT NULL, message TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, due_date TEXT NOT NULL,
+    notify_at TEXT NOT NULL, weekly INTEGER NOT NULL, approval_id INTEGER NOT NULL, status TEXT NOT NULL
 );
 """
 
@@ -146,13 +153,42 @@ class Store:
         pairs = [(self._to_approval(it), self._to_paused_call(it)) for it in rows]
         return [(approval, call) for approval, call in pairs if approval.is_pending(now)]
 
-    def has_pending_question(self, name: str, now: datetime) -> bool:
+    def has_pending_question(self, name: str, now: datetime,
+                             kind: ApprovalKind = ApprovalKind.CANDIDATE_ADD) -> bool:
+        target = name if kind == ApprovalKind.SCHEDULE_ALERT else normalize_place_name(name)
         rows = self._conn.execute(
             "SELECT * FROM approvals WHERE kind = ? AND target = ? AND status = ?",
-            (ApprovalKind.CANDIDATE_ADD.value, normalize_place_name(name), ApprovalStatus.PENDING.value),
+            (kind.value, target, ApprovalStatus.PENDING.value),
         ).fetchall()
         approvals = [self._to_approval(it) for it in rows]
         return any(it.is_pending(now) for it in approvals)
+
+    def save_alert(self, alert: Alert) -> None:
+        values = (alert.text, alert.due_date.isoformat(), alert.notify_at.isoformat(), int(alert.weekly),
+                  alert.approval_id, alert.status.value)
+        if alert.id is None:
+            cursor = self._conn.execute(
+                "INSERT INTO alerts (text, due_date, notify_at, weekly, approval_id, status) "
+                "VALUES (?, ?, ?, ?, ?, ?)", values)
+            alert.id = cursor.lastrowid
+        else:
+            self._conn.execute(
+                "UPDATE alerts SET text = ?, due_date = ?, notify_at = ?, weekly = ?, approval_id = ?, status = ? "
+                "WHERE id = ?", (*values, alert.id))
+        self._conn.commit()
+
+    def list_scheduled_alerts(self) -> list[Alert]:
+        rows = self._conn.execute(
+            "SELECT * FROM alerts WHERE status = ? ORDER BY notify_at, id", (AlertStatus.SCHEDULED.value,)
+        ).fetchall()
+        return [self._to_alert(it) for it in rows]
+
+    def has_alert_for_approval(self, approval_id: int) -> bool:
+        return self._conn.execute(
+            "SELECT 1 FROM alerts WHERE approval_id = ?", (approval_id,)).fetchone() is not None
+
+    def has_scheduled_alert(self, key: str) -> bool:
+        return any(alert_key(it.text, it.due_date) == key for it in self.list_scheduled_alerts())
 
     def find_approved(self, kind: ApprovalKind, target: str) -> ApprovalRequest | None:
         row = self._conn.execute(
@@ -309,4 +345,15 @@ class Store:
             interrupt_id=row["interrupt_id"],
             place_name=row["place_name"],
             message=row["message"],
+        )
+
+    def _to_alert(self, row: sqlite3.Row) -> Alert:
+        return Alert(
+            text=row["text"],
+            due_date=date.fromisoformat(row["due_date"]),
+            notify_at=datetime.fromisoformat(row["notify_at"]),
+            weekly=bool(row["weekly"]),
+            approval_id=row["approval_id"],
+            status=AlertStatus(row["status"]),
+            id=row["id"],
         )

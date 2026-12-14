@@ -13,6 +13,9 @@ from airang.config import (
 KST = ZoneInfo("Asia/Seoul")
 SATURDAY = 5
 VISIT_BLOCK = timedelta(days=30)
+EVENING_BEFORE = time(20, 0)
+SAME_MORNING = time(7, 30)
+WEEK = timedelta(days=7)
 
 
 class DomainError(Exception):
@@ -36,6 +39,28 @@ def require_kst(moment: datetime) -> datetime:
 
 def normalize_place_name(name: str) -> str:
     return "".join(name.split())
+
+
+def alert_time(due_date: date, weekly: bool, alert_at: datetime | None, now: datetime) -> datetime | None:
+    now = require_kst(now)
+    if alert_at is not None:
+        # 부모가 말한 시각이 지났으면 등록하지 않는다
+        alert_at = require_kst(alert_at)
+        return alert_at if alert_at > now else None
+    evening = datetime.combine(due_date - timedelta(days=1), EVENING_BEFORE, KST)
+    if weekly:
+        # 매주 알림은 언제나 전날 저녁에 온다
+        while evening <= now:
+            evening += WEEK
+        return evening
+    if evening > now:
+        return evening
+    morning = datetime.combine(due_date, SAME_MORNING, KST)
+    return morning if morning > now else None
+
+
+def alert_key(text: str, due_date: date) -> str:
+    return f"{normalize_place_name(text)}@{due_date.isoformat()}"
 
 
 @dataclass(frozen=True)
@@ -110,6 +135,7 @@ class CandidateStatus(StrEnum):
 class ApprovalKind(StrEnum):
     CANDIDATE_ADD = "후보 추가"
     DEPARTURE = "출발 알림"
+    SCHEDULE_ALERT = "일정 알림"
 
 
 class ApprovalStatus(StrEnum):
@@ -128,7 +154,9 @@ class Answer(StrEnum):
         if self == Answer.ADD:
             return kind == ApprovalKind.CANDIDATE_ADD
         if self == Answer.REGISTER:
-            return kind == ApprovalKind.DEPARTURE
+            return kind in (ApprovalKind.DEPARTURE, ApprovalKind.SCHEDULE_ALERT)
+        if self == Answer.NEVER:
+            return kind != ApprovalKind.SCHEDULE_ALERT
         return True
 
     @property
@@ -153,6 +181,10 @@ class ApprovalRequest:
     @classmethod
     def for_departure(cls, place_name: str, departure_at: datetime, now: datetime) -> "ApprovalRequest":
         return cls(ApprovalKind.DEPARTURE, normalize_place_name(place_name), require_kst(now), require_kst(departure_at))
+
+    @classmethod
+    def for_alert(cls, text: str, due_date: date, notify_at: datetime, now: datetime) -> "ApprovalRequest":
+        return cls(ApprovalKind.SCHEDULE_ALERT, alert_key(text, due_date), require_kst(now), require_kst(notify_at))
 
     def is_pending(self, now: datetime) -> bool:
         return self.status == ApprovalStatus.PENDING and require_kst(now) < self.expires_at
@@ -225,6 +257,39 @@ class Candidate:
 
     def _is_passed(self, now: datetime) -> bool:
         return self.passed_until is not None and require_kst(now) < self.passed_until
+
+
+class AlertStatus(StrEnum):
+    SCHEDULED = "예약됨"
+    SENT = "보냄"
+    STOPPED = "멈춤"
+
+
+@dataclass
+class Alert:
+    text: str
+    due_date: date
+    notify_at: datetime
+    weekly: bool
+    approval_id: int
+    status: AlertStatus = AlertStatus.SCHEDULED
+    id: int | None = None
+
+    @classmethod
+    def schedule(cls, approval: ApprovalRequest, text: str, due_date: date, weekly: bool) -> "Alert":
+        approval.ensure_approved_for(ApprovalKind.SCHEDULE_ALERT, alert_key(text, due_date))
+        return cls(text=text, due_date=due_date, notify_at=approval.expires_at, weekly=weekly,
+                   approval_id=approval.id)
+
+    def fire(self, now: datetime) -> None:
+        if not self.weekly:
+            self.status = AlertStatus.SENT
+            return
+        while self.notify_at <= now:
+            self.notify_at += WEEK
+
+    def stop(self) -> None:
+        self.status = AlertStatus.STOPPED
 
 
 class ReminderStatus(StrEnum):

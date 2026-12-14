@@ -11,8 +11,8 @@ from airang.assistant.tools import ToolLog
 from airang.tools.crowd import CrowdResult, CrowdStatus
 from airang.tools.weather import WeatherResult, WeatherStatus
 from airang.config import Settings
-from airang.domain import (KST, Answer, ApprovalExpiredError, ApprovalRequest, ApprovalStatus, CandidateStatus,
-                           Child, FamilyProfile, QuestionsPendingError, Reminder, ReminderStatus, Schedule,
+from airang.domain import (KST, Alert, Answer, ApprovalExpiredError, ApprovalKind, ApprovalRequest, ApprovalStatus,
+                           CandidateStatus, Child, FamilyProfile, QuestionsPendingError, Reminder, ReminderStatus, Schedule,
                            WrongAnswerError,
                            check_weekend_recommendation, weekend_of)
 from airang.store import Store
@@ -768,3 +768,223 @@ def test_출발_알림_근거_줄은_도착_시각의_날씨와_그_장소의_�
 ], ids=["확인 불가", "조회 안 함"])
 def test_출발_알림_근거_줄은_확인_불가_이유를_보이고_조회하지_않은_항목은_뺀다(log, expected):
     assert departure_lines("서울숲", DEPARTURE, ARRIVAL, log) == expected
+
+
+def _alert(text="체육복", due_date="2026-12-22", weekly=False, alert_at=None):
+    args = {"text": text, "due_date": due_date, "weekly": weekly, "message": f"{text} 알림을 등록할까요?"}
+    if alert_at is not None:
+        args["alert_at"] = alert_at
+    return AIMessage(content="", tool_calls=[{"name": "schedule_alert", "args": args, "id": "call_alert"}])
+
+
+@pytest.mark.parametrize("due_date, weekly, alert_at, line", [
+    ("2026-12-22", False, None, "알림 12/21(월) 20:00"),
+    ("2026-12-18", True, None, "알림 12/17(목) 20:00 · 매주"),
+    ("2026-12-22", False, "2026-12-22 07:00", "알림 12/22(화) 07:00"),
+], ids=["한 번 알림", "매주 알림", "부모가 말한 시각"])
+def test_일정_알림_도구를_부르면_멈추고_비서_문장_아래에_알림_시각_줄을_붙인_일정_알림_질문을_만든다(tmp_path, due_date,
+                                                                          weekly, alert_at, line):
+    # act
+    result = _start(tmp_path, _alert(due_date=due_date, weekly=weekly, alert_at=alert_at))
+
+    # assert
+    [question] = result.questions
+    lines = question.message.split("\n")
+    assert question.kind == ApprovalKind.SCHEDULE_ALERT
+    assert question.place_name == "체육복"
+    assert lines[0] == "체육복 알림을 등록할까요?"
+    assert lines[-1] == line
+
+
+def _nothing(tmp_path):
+    pass
+
+
+def _alert_pending(tmp_path):
+    _start(tmp_path, _alert(), thread_id="thread-0")
+
+
+def _alert_scheduled(tmp_path):
+    store = _deps(tmp_path).store
+    approval = ApprovalRequest.for_alert("체육복", date(2026, 12, 22), datetime(2026, 12, 21, 20, 0, tzinfo=KST), NOW)
+    store.save_approval(approval)
+    approval.approve(NOW)
+    store.save_approval(approval)
+    store.save_alert(Alert.schedule(approval, "체육복", date(2026, 12, 22), False))
+
+
+@pytest.mark.parametrize("arrange, due_date, alert_at, reason", [
+    (_nothing, "2026-12-09", None, "이미 지난 시각"),
+    (_nothing, "2026-12-22", "2026-12-09 20:00", "이미 지난 시각"),
+    (_alert_pending, "2026-12-22", None, "이미 답을 기다리는 알림"),
+    (_alert_scheduled, "2026-12-22", None, "이미 등록된 알림"),
+    (_nothing, "다음주", None, "날짜·시각 형식 오류"),
+    (_nothing, "2026-12-22", "내일 아침", "날짜·시각 형식 오류"),
+], ids=["지난 시각", "부모가 말한 시각이 지남", "대기 중", "예약됨", "형식 오류", "알림 시각 형식 오류"])
+def test_알림_시각이_이미_지났거나_같은_알림을_기다리는_중이거나_이미_등록된_일정_알림은_묻지_않는다(tmp_path, arrange,
+                                                                            due_date, alert_at, reason):
+    # arrange
+    arrange(tmp_path)
+
+    # act
+    result = _start(tmp_path, _alert(due_date=due_date, alert_at=alert_at))
+
+    # assert
+    assert result.questions == ()
+    assert f"코드 검사로 묻지 않음: {reason}" in _tool_results(result)
+
+
+ALERT_AT = datetime(2026, 12, 21, 20, 0, tzinfo=KST)
+
+
+def _alert_question(tmp_path):
+    def model_for(thread_id, step):
+        if step == "start":
+            return FakeChatModel(responses=[_alert(), _final_judgement()])
+        return FakeChatModel(responses=[_final_judgement()])
+
+    assistant = _assistant(tmp_path, model_for)
+    return assistant, assistant.start("체육복 챙기라고 알려 줘", NOW, "thread-1").questions[0]
+
+
+def test_일정_알림_질문에_등록하면_질문_때_정한_알림_시각으로_일정_알림이_저장된다(tmp_path):
+    # arrange
+    assistant, question = _alert_question(tmp_path)
+
+    # act
+    assistant.answer(question.approval_id, Answer.REGISTER, LATER)
+
+    # assert
+    [alert] = _deps(tmp_path).store.list_scheduled_alerts()
+    assert (alert.text, alert.notify_at) == ("체육복", ALERT_AT)
+
+
+def test_일정_알림_질문에_이번엔_패스하면_알림이_저장되지_않고_장소_후보와_기억도_생기지_않는다(tmp_path):
+    # arrange
+    assistant, question = _alert_question(tmp_path)
+
+    # act
+    assistant.answer(question.approval_id, Answer.PASS, LATER)
+
+    # assert
+    store = _deps(tmp_path).store
+    assert store.list_scheduled_alerts() == []
+    assert store.get_candidate("체육복") is None
+    assert store.list_memories() == []
+
+
+def test_알림_시각이_지난_뒤_일정_알림_질문에_등록하면_실행하지_않고_이미_지난_시각이라고_알린다(tmp_path):
+    # arrange
+    assistant, question = _alert_question(tmp_path)
+
+    # act
+    with pytest.raises(ApprovalExpiredError, match="^이미 지난 시각입니다.$"):
+        assistant.answer(question.approval_id, Answer.REGISTER, ALERT_AT)
+
+    # assert
+    assert _deps(tmp_path).store.list_scheduled_alerts() == []
+
+
+@pytest.mark.parametrize("saves_alert, completed, reason", [
+    (True, True, None),
+    (False, False, "일정 알림 등록을 승인했는데 알림이 등록되지 않았습니다."),
+], ids=["일정 알림이 저장되면 완료다", "일정 알림이 저장되지 않으면 미완료다"])
+def test_일정_알림_등록을_승인했는데_알림이_저장되지_않으면_그_단계는_미완료다(tmp_path, monkeypatch, saves_alert, completed,
+                                                         reason):
+    # arrange
+    assistant, question = _alert_question(tmp_path)
+    if not saves_alert:
+        monkeypatch.setattr(Store, "save_alert", lambda self, alert: None)
+
+    # act
+    result = assistant.answer(question.approval_id, Answer.REGISTER, LATER)
+
+    # assert
+    assert (result.completed, result.incomplete_reason) == (completed, reason)
+
+
+def test_일정_알림_질문에는_다시_보지_않기_버튼을_받지_않는다(tmp_path):
+    # arrange
+    assistant, question = _alert_question(tmp_path)
+
+    # act
+    with pytest.raises(WrongAnswerError):
+        assistant.answer(question.approval_id, Answer.NEVER, LATER)
+
+    # assert
+    assert _deps(tmp_path).store.get_approval(question.approval_id).status == ApprovalStatus.PENDING
+
+
+FIRE_AT = datetime(2026, 12, 17, 20, 0, tzinfo=KST)
+
+
+def _scheduled_alert(tmp_path, weekly=False):
+    store = _deps(tmp_path).store
+    approval = ApprovalRequest.for_alert("체육복", date(2026, 12, 18), FIRE_AT, NOW)
+    store.save_approval(approval)
+    approval.approve(NOW)
+    store.save_approval(approval)
+    alert = Alert.schedule(approval, "체육복", date(2026, 12, 18), weekly)
+    store.save_alert(alert)
+    return store, alert
+
+
+def test_일정_알림은_알림_시각_전에는_나오지_않고_시각이_되면_한_번만_나온다(tmp_path):
+    # arrange
+    _scheduled_alert(tmp_path)
+    assistant = _assistant(tmp_path)
+
+    # act
+    before = assistant.due_alerts(datetime(2026, 12, 17, 19, 59, tzinfo=KST))
+    first = assistant.due_alerts(FIRE_AT)
+    second = assistant.due_alerts(FIRE_AT)
+
+    # assert
+    assert before == []
+    assert [(it.text, it.notify_at) for it in first] == [("체육복", FIRE_AT)]
+    assert second == []
+
+
+def test_매주_일정_알림은_보낸_뒤_다음_주_같은_시각에_다시_나온다(tmp_path):
+    # arrange
+    _scheduled_alert(tmp_path, weekly=True)
+    assistant = _assistant(tmp_path)
+    next_week = datetime(2026, 12, 24, 20, 0, tzinfo=KST)
+
+    # act
+    first = assistant.due_alerts(FIRE_AT)
+    again = assistant.due_alerts(FIRE_AT)
+    next_time = assistant.due_alerts(next_week)
+
+    # assert
+    assert [(it.text, it.notify_at) for it in first] == [("체육복", FIRE_AT)]
+    assert again == []
+    assert [(it.text, it.notify_at) for it in next_time] == [("체육복", next_week)]
+
+
+def test_일정_알림을_보내도_장소_후보와_다녀온_곳은_바뀌지_않고_알림_끔_상태에서도_나온다(tmp_path):
+    # arrange
+    store, _ = _scheduled_alert(tmp_path)
+    store.save_schedule(Schedule(notifications_on=False))
+    assistant = _assistant(tmp_path)
+
+    # act
+    shown = assistant.due_alerts(FIRE_AT)
+
+    # assert
+    assert [it.text for it in shown] == ["체육복"]
+    assert store.get_candidate("체육복") is None
+
+
+def test_멈춘_일정_알림은_알림_시각이_지나도_나오지_않는다(tmp_path):
+    # arrange
+    store, alert = _scheduled_alert(tmp_path, weekly=True)
+    alert.stop()
+    store.save_alert(alert)
+    assistant = _assistant(tmp_path)
+
+    # act
+    shown = assistant.due_alerts(datetime(2026, 12, 24, 20, 0, tzinfo=KST))
+
+    # assert
+    assert shown == []

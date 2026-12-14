@@ -7,8 +7,8 @@ from langchain_core.tools import BaseTool, tool
 
 from airang.assistant.judgement import Evidence
 from airang.config import Settings
-from airang.domain import (KST, VISIT_BLOCK, ApprovalKind, FamilyProfile, Reminder, normalize_place_name,
-                           weekend_of)
+from airang.domain import (KST, VISIT_BLOCK, Alert, ApprovalKind, FamilyProfile, Reminder, alert_key,
+                           normalize_place_name, weekend_of)
 from airang.store import Store
 from airang.tools.blog import BlogResult, BlogSort, BlogStatus, search_blog
 from airang.tools.crowd import CrowdResult, CrowdStatus, Place, get_crowd
@@ -16,7 +16,7 @@ from airang.tools.recorder import Recorder
 from airang.tools.weather import WeatherResult, get_weather
 
 TIME_FORMAT_ERROR = "시각 형식 오류: YYYY-MM-DD HH:MM으로 주세요"
-APPROVAL_TOOLS = ("propose_candidate", "schedule_departure")
+APPROVAL_TOOLS = ("propose_candidate", "schedule_departure", "schedule_alert")
 NOT_APPROVED = "승인되지 않은 요청이라 실행하지 않았습니다"
 DATE_FORMAT_ERROR = "날짜 형식 오류: YYYY-MM-DD로 주세요"
 
@@ -152,6 +152,42 @@ def build_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseTo
         return f"{place_name} 출발 알림을 {approval.expires_at:%m-%d %H:%M}에 등록했습니다."
 
     @tool
+    def schedule_alert(text: str, due_date: str, weekly: bool, message: str, alert_at: str = "") -> str:
+        """어린이집·유치원 일정이나 준비물 알림을 등록하자고 묻는다. 부모가 [등록]을 눌러야 등록된다.
+        text는 챙길 것(예: 체육복), due_date는 보내는 날 'YYYY-MM-DD', weekly는 매주 반복 여부다.
+        alert_at은 부모가 알림 시각을 말했을 때만 'YYYY-MM-DD HH:MM'으로 적는다. 비우면 전날 20:00이다.
+        message는 부모에게 보일 질문 문장이다."""
+        try:
+            day = date.fromisoformat(due_date)
+        except ValueError:
+            return DATE_FORMAT_ERROR
+        approval = deps.store.find_approved(ApprovalKind.SCHEDULE_ALERT, alert_key(text, day))
+        if approval is None:
+            return NOT_APPROVED
+        # 같은 승인으로 두 번 등록하지 않는다
+        if deps.store.has_alert_for_approval(approval.id):
+            return f"{text} 알림은 이미 등록했습니다."
+        alert = Alert.schedule(approval, text, day, weekly)
+        deps.store.save_alert(alert)
+        return f"{text} 알림을 {alert.notify_at:%m-%d %H:%M}에 등록했습니다." + (" 매주 반복합니다." if weekly else "")
+
+    @tool
+    def stop_alert(text: str) -> str:
+        """부모가 그만 챙겨도 된다고 한 일정 알림을 멈춘다. 승인 없이 바로 멈춘다."""
+        key = normalize_place_name(text)
+        matched = [it for it in deps.store.list_scheduled_alerts()
+                   if key in normalize_place_name(it.text) or normalize_place_name(it.text) in key]
+        if not matched:
+            return "등록된 알림 중 맞는 것이 없습니다."
+        # 둘 이상이면 다른 알림을 잘못 멈출 수 있어 고르지 않는다
+        if len(matched) > 1:
+            return "어느 알림인지 부모에게 물어보세요: " + ", ".join(it.text for it in matched)
+        alert = matched[0]
+        alert.stop()
+        deps.store.save_alert(alert)
+        return f"{alert.text} 알림을 멈췄습니다."
+
+    @tool
     def save_memory(text: str) -> str:
         """부모가 말한 조건이나 취향을 한 문장으로 기억에 남긴다."""
         deps.store.add_memory(text, now)
@@ -180,7 +216,8 @@ def build_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseTo
         return f"{candidate.name}은 {at + VISIT_BLOCK:%Y-%m-%d}까지 추천하지 않습니다."
 
     return [get_family_profile, list_memories, list_candidates, check_crowd, check_weather, search_blog_posts,
-            propose_candidate, schedule_departure, save_memory, mark_weekend_busy, mark_visited]
+            propose_candidate, schedule_departure, schedule_alert, stop_alert, save_memory, mark_weekend_busy,
+            mark_visited]
 
 
 def _with_ages(query: str, profile: FamilyProfile | None, now: datetime) -> str:
