@@ -317,7 +317,7 @@ deps.store.save_reminder(Reminder.schedule(approval))
 
 #### cli
 
-- [ ] `uv run python -m airang.cli answer 9999 등록`이 `없는 질문입니다: 9999`를 보이고 1로 끝난다.
+- [ ] `uv run python -m airang.cli answer 9999=등록`이 `없는 질문입니다: 9999`를 보이고 1로 끝난다.
 
 ---
 
