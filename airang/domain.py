@@ -9,6 +9,7 @@ VISIT_BLOCK = timedelta(days=30)
 EVENING_BEFORE = time(20, 0)
 SAME_MORNING = time(7, 30)
 WEEK = timedelta(days=7)
+WEEKDAYS = "월화수목금토일"
 # 기본 예약 시각. 요일은 월요일=0 (datetime.weekday 기준)
 DEFAULT_SEARCH_WEEKDAY = 2  # 수요일
 DEFAULT_SEARCH_TIME = time(20, 0)

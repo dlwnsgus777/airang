@@ -14,9 +14,8 @@ from airang.assistant.model import RecordedChatModel
 from airang.assistant.prompt import SYSTEM_PROMPT
 from airang.assistant.tools import APPROVAL_TOOLS, AssistantDeps, ToolLog, build_tools
 from airang.config import Settings
-from airang.domain import parse_arrival, require_kst, weekend_of
+from airang.domain import WEEKDAYS, parse_arrival, require_kst, weekend_of
 
-WEEKDAYS = "월화수목금토일"
 LIMIT_REACHED = "모델 호출 상한 도달"
 
 
