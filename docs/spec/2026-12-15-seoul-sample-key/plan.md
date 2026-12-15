@@ -69,8 +69,8 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|-----|---------|-----|
-| 1 | 서울시 키가 없을 때 광화문·덕수궁을 `sample` 키로 조회 | 4-1 통과 | todo |
-| 2 | `.env.example`에 키 안내 | 4-2 확인 | todo |
+| 1 | 서울시 키가 없을 때 광화문·덕수궁을 `sample` 키로 조회 | 4-1 통과 | done |
+| 2 | `.env.example`에 키 안내 | 4-2 확인 | done |
 
 정비 해당 없음 — `get_crowd`에서 URL을 만드는 자리의 키 선택만 바꾸면 된다.
 
@@ -155,22 +155,22 @@ def get_crowd(place_name: str, arrival: datetime, places: tuple[Place, ...],
 ### 4-1. Phase 1
 
 #### 키가 없을 때의 장소별 조회
-1. [ ] `[NEW]` `tests/test_crowd.py` — `"실제 모드에 키가 없으면 광화문·덕수궁은 sample 키로 서울 API를 불러 혼잡도를 돌려준다"`
+1. [x] `[NEW]` `tests/test_crowd.py` — `"실제 모드에 키가 없으면 광화문·덕수궁은 sample 키로 서울 API를 불러 혼잡도를 돌려준다"`
    - 요청 URL → `http://openapi.seoul.go.kr:8088/sample/json/citydata_ppltn/1/5/광화문·덕수궁`
    - 결과 상태 → `CrowdStatus.FORECAST`
-2. [ ] `[REGRESSION]` `tests/test_crowd.py` `test_실제_모드는_키와_공식_이름으로_서울_API를_부른다` — `"실제 모드는 키와 공식 이름으로 서울 API를 부른다"`
+2. [x] `[REGRESSION]` `tests/test_crowd.py` `test_실제_모드는_키와_공식_이름으로_서울_API를_부른다` — `"실제 모드는 키와 공식 이름으로 서울 API를 부른다"`
    - 키 `test-key`, 광화문·덕수궁 → 요청 URL에 `test-key`가 들어가고 `sample`은 들어가지 않는다.
-3. [ ] `[NEW]` `tests/test_crowd.py` — 기존 `test_실제_모드에_키가_없으면_서울_API를_부르지_않는다`의 장소를 서울숲공원으로 바꾼다 — `"실제 모드에 키가 없으면 광화문·덕수궁이 아닌 곳은 서울 API를 부르지 않는다"` (Dec-3)
+3. [x] `[NEW]` `tests/test_crowd.py` — 기존 `test_실제_모드에_키가_없으면_서울_API를_부르지_않는다`의 장소를 서울숲공원으로 바꾼다 — `"실제 모드에 키가 없으면 광화문·덕수궁이 아닌 곳은 서울 API를 부르지 않는다"` (Dec-3)
    - 서울숲공원 → 요청 0건
-4. [ ] `[NEW]` `tests/test_crowd.py` — 파라미터 테스트의 "키 없음" 경우를 서울숲공원 테스트로 옮긴다 — `"키가 없어 조회하지 못한 곳은 광화문·덕수궁만 조회된다는 사유로 확인 불가를 돌려준다"` (Dec-3)
+4. [x] `[NEW]` `tests/test_crowd.py` — 파라미터 테스트의 "키 없음" 경우를 서울숲공원 테스트로 옮긴다 — `"키가 없어 조회하지 못한 곳은 광화문·덕수궁만 조회된다는 사유로 확인 불가를 돌려준다"` (Dec-3)
    - 서울숲공원 → `CrowdResult("서울숲공원", UNAVAILABLE, "서울숲공원", reason="SEOUL_API_KEY 없음 — 키 없이는 광화문·덕수궁만 조회됩니다")`
-5. [ ] `[REGRESSION]` `tests/test_crowd.py` `test_혼잡도를_받지_못하면_확인_불가와_키가_들어가지_않은_정해진_이유를_돌려준다` — 남은 경우의 사유에 `test-key`가 들어가지 않는다.
-6. [ ] `[REGRESSION]` 전체 테스트 — `LANGSMITH_TRACING=false uv run pytest -q`와 `uv run ruff check`가 통과한다.
+5. [x] `[REGRESSION]` `tests/test_crowd.py` `test_혼잡도를_받지_못하면_확인_불가와_키가_들어가지_않은_정해진_이유를_돌려준다` — 남은 경우의 사유에 `test-key`가 들어가지 않는다.
+6. [x] `[REGRESSION]` 전체 테스트 — `LANGSMITH_TRACING=false uv run pytest -q`와 `uv run ruff check`가 통과한다.
 
 ### 4-2. Phase 2
 
 #### 키 안내
-7. [ ] `.env.example`의 키마다 필수·선택과 비울 때의 동작이 한 줄씩 있다.
+7. [x] `.env.example`의 키마다 필수·선택과 비울 때의 동작이 한 줄씩 있다.
 
 ### 수동 확인
 
