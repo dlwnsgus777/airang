@@ -314,3 +314,15 @@ def test_시스템_프롬프트는_혼잡도를_확인할_수_없어도_이동_�
     # assert
     assert missing == []
     assert blocking is False
+
+
+def test_시스템_프롬프트는_가까운_지점_혼잡도를_부모가_혼잡도를_물었을_때만_다시_조회하고_추천할_때는_조회하지_않게_안내한다():
+    # arrange
+    expected = ("부모가 어떤 곳의 혼잡도를 물었는데 check_crowd가 \"혼잡도 정보 없음\"을 돌려주면",
+                "추천할 때는 가까운 지점을 다시 조회하지 않는다")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []
