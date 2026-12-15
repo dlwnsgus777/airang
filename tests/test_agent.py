@@ -350,3 +350,15 @@ def test_시스템_프롬프트는_매일처럼_날짜가_없는_알림장_항�
 
     # assert
     assert missing == []
+
+
+def test_시스템_프롬프트는_추천_문장에_카드가_보여_주는_날씨_혼잡도_시각과_버튼에_있는_등록_질문을_다시_쓰지_않게_안내한다():
+    # arrange
+    expected = ("기온, 강수확률, 혼잡도 단계도 문장에 쓰지 않는다",
+                "등록할지 묻는 말은 문장에 쓰지 않는다. 버튼이 따로 있다")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []
