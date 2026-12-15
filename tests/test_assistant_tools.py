@@ -532,16 +532,16 @@ def _searched_query(tmp_path, query, children=None):
     return requests[0].url.params["query"], log.blog[0].query
 
 
-def test_블로그_검색어에는_프로필의_아이_나이가_만_나이로_붙는다(tmp_path):
+def test_블로그_검색어_앞에는_프로필의_아이_나이가_만_나이로_붙는다(tmp_path):
     sent, shown = _searched_query(tmp_path, "판교 키즈카페", children=(Child(2022, 3), Child(2024, 7)))
 
-    assert sent == "판교 키즈카페 4살 2살"
-    assert shown == "판교 키즈카페 4살 2살"
+    assert sent == "4살 2살 판교 키즈카페"
+    assert shown == "4살 2살 판교 키즈카페"
 
 
 @pytest.mark.parametrize("query, children, sent", [
-    ("서울숲", (Child(2022, 3), Child(2022, 6)), "서울숲 4살"),
-    ("서울숲", (Child(2026, 4),), "서울숲 8개월"),
+    ("서울숲", (Child(2022, 3), Child(2022, 6)), "4살 서울숲"),
+    ("서울숲", (Child(2026, 4),), "8개월 서울숲"),
     ("서울숲 4살", (Child(2022, 3),), "서울숲 4살"),
     ("서울숲", None, "서울숲"),
 ], ids=["같은 나이는 한 번", "한 살 전은 개월", "검색어에 이미 있는 나이", "프로필 없음"])
