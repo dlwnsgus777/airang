@@ -331,7 +331,7 @@ def test_시스템_프롬프트는_가까운_지점_혼잡도를_부모가_혼�
 def test_시스템_프롬프트는_지역을_말하며_갈_곳을_물으면_블로그_글도_함께_보여_주게_안내한다():
     # arrange
     expected = ("부모가 지역을 말하며 갈 만한 곳을 물으면 search_blog_posts로 그 지역 글을 함께 보여 준다",
-                "검색어는 지역 이름 뒤에 \"아이랑 가볼만한 곳\"을 붙인다")
+                "검색어는 지역 이름 뒤에 \"아이와 가볼만한 곳\"을 붙인다. 예: 동두천 아이와 가볼만한 곳")
 
     # act
     missing = [it for it in expected if it not in SYSTEM_PROMPT]
