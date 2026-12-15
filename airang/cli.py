@@ -43,7 +43,8 @@ def scenario_app(settings: Settings, scenario: Scenario, work: Path, llm_dir: Pa
 
 
 def _profile(app: Assistant, args, now: datetime) -> int:
-    children = tuple(Child(birth_year=int(it[:4]), birth_month=int(it[5:7])) for it in args.child)
+    # --child는 2022-03 또는 2022-03:지우처럼 생년월 뒤에 이름을 붙인다
+    children = tuple(Child(birth_year=int(it[:4]), birth_month=int(it[5:7]), name=it[8:].strip()) for it in args.child)
     app.save_profile(FamilyProfile(chat_id=0, children=children, region=args.region, has_car=args.car,
                                    preference=args.preference))
     return 0

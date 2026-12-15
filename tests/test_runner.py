@@ -1119,3 +1119,19 @@ def test_할_일_확인은_때가_된_알림이나_돌_차례인_예약이_있�
     first, second = assistant.has_due(now), assistant.has_due(now)
 
     assert (first, second) == (expected, expected)
+
+
+@pytest.mark.parametrize(("children", "text", "asked"), [
+    ((Child(2021, 6, "지우"),), "체육복", False),
+    ((Child(2021, 6, "지우"),), "지우 체육복", True),
+    ((Child(2021, 6, "지우"), Child(2024, 3, "서준")), "서준 체육복", True),
+    ((Child(2021, 6),), "체육복", True),
+], ids=["이름 없이 쓰면 묻지 않는다", "이름을 붙이면 묻는다", "둘 중 한 아이 이름", "이름이 저장되지 않은 프로필"])
+def test_아이_이름이_저장된_프로필이면_일정_알림_항목_앞에_아이_이름이_있어야_묻는다(tmp_path, children, text, asked):
+    _deps(tmp_path).store.save_profile(FamilyProfile(chat_id=1, children=children, region="성동구", has_car=True))
+
+    result = _start(tmp_path, _alert(text=text))
+
+    assert (len(result.questions) == 1) is asked
+    if not asked:
+        assert "코드 검사로 묻지 않음: 아이 이름 없음" in _tool_results(result)

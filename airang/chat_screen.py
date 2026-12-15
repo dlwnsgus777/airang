@@ -3,7 +3,7 @@ import re
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from langchain_core.callbacks import BaseCallbackHandler
@@ -46,6 +46,7 @@ CHECK_INTERVAL = 30
 COMMANDS_HINT = "/run search 수요일 탐색 · /questions 열린 질문 · /help 명령 · /quit 종료"
 BIRTH_MONTH = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
 BIRTH_MONTH_ERROR = "생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요."
+NAME_ERROR = "아이 이름을 적어 주세요. 예: 지우"
 REGION_ERROR = "사는 곳을 적어 주세요. 예: 성동구"
 SOURCE_LABELS = {"부모": "부모 요청", "비서": "비서 제안"}
 WELCOME_STYLE = Style.from_dict({"bunny": "#ff87af", "name": "#5fd787 bold", "hint": "#8a8a8a"})
@@ -75,6 +76,7 @@ def ask_profile(text: Callable[[str], str], yes_no: Callable[[str], bool],
                 show: Callable[[str], None]) -> FamilyProfile:
     while not (children := _children(text("아이가 태어난 해와 달 (여럿이면 쉼표로, 예: 2022-03, 2024-07): "))):
         show(BIRTH_MONTH_ERROR)
+    children = tuple(replace(it, name=_child_name(it, text, show)) for it in children)
     while not (region := text("사는 곳 (예: 성동구): ").strip()):
         show(REGION_ERROR)
     has_car = yes_no("차가 있나요?")
@@ -235,12 +237,22 @@ def _children(text: str) -> tuple[Child, ...]:
     return tuple(Child(int(it[1]), int(it[2])) for it in births)
 
 
+def _child_name(child: Child, text: Callable[[str], str], show: Callable[[str], None]) -> str:
+    while not (name := text(f"{child.birth_year}-{child.birth_month:02d}생 아이 이름: ").strip()):
+        show(NAME_ERROR)
+    return name
+
+
 def _profile_line(profile: FamilyProfile | None, now: datetime) -> str:
     if profile is None:
         return "프로필 없음 — uv run python -m airang.cli profile로 먼저 저장해 주세요"
-    ages = ", ".join(f"{it.age(now.date()).years}세 {it.age(now.date()).months}개월" for it in profile.children)
+    ages = [f"{it.age(now.date()).years}세 {it.age(now.date()).months}개월" for it in profile.children]
     car = "차 있음" if profile.has_car else "차 없음"
-    return f"아이 {ages} · {profile.region} · {car}"
+    if all(it.name for it in profile.children):
+        children = ", ".join(f"{it.name} {age}" for it, age in zip(profile.children, ages, strict=True))
+    else:
+        children = "아이 " + ", ".join(ages)
+    return f"{children} · {profile.region} · {car}"
 
 
 def _box(lines: list[str]) -> list[str]:

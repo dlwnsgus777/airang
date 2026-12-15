@@ -362,3 +362,11 @@ def test_시스템_프롬프트는_추천_문장에_카드가_보여_주는_날�
 
     # assert
     assert missing == []
+
+
+def test_시스템_프롬프트는_일정_알림_항목_앞에_아이_이름을_붙이고_누구_일정인지_모르면_묻게_안내한다():
+    expected = ("schedule_alert의 text 앞에 그 아이 이름을 붙인다", "누구 일정인지 모르면")
+
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    assert missing == []

@@ -576,3 +576,12 @@ def test_블로그_검색어_앞에는_프로필의_아이_나이가_만_나이�
 ], ids=["같은 나이는 한 번", "한 살 전은 개월", "검색어에 이미 있는 나이", "프로필 없음"])
 def test_블로그_검색어의_나이는_겹치지_않게_붙고_프로필이_없으면_검색어를_그대로_쓴다(tmp_path, query, children, sent):
     assert _searched_query(tmp_path, query, children)[0] == sent
+
+
+def test_프로필_도구는_아이마다_이름과_나이를_돌려준다(tmp_path):
+    tools, store, _ = _tools(tmp_path)
+    store.save_profile(FamilyProfile(chat_id=1, children=(Child(2021, 6, "지우"),), region="성동구", has_car=True))
+
+    result = json.loads(tools["get_family_profile"].invoke({}))
+
+    assert result["아이"] == [{"이름": "지우", "나이": "5세 6개월"}]

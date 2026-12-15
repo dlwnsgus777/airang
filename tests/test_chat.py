@@ -17,6 +17,7 @@ from airang.domain import (
     ApprovalKind,
     CandidateStatus,
     Child,
+    FamilyProfile,
     Reminder,
     WrongAnswerError,
 )
@@ -552,27 +553,30 @@ def _scripted(texts, car):
     return text, lambda prompt: car, asked
 
 
-def test_프로필_입력은_아이_생년월과_사는_곳과_차_여부를_물어_가족_프로필을_만든다():
-    text, yes_no, _ = _scripted(["2022-03, 2024-07", "  성동구 "], car=True)
+def test_프로필_입력은_아이_생년월과_이름과_사는_곳과_차_여부를_물어_가족_프로필을_만든다():
+    text, yes_no, asked = _scripted(["2022-03, 2024-07", " 지우 ", "서준", "  성동구 "], car=True)
     shown = []
 
     profile = ask_profile(text, yes_no, shown.append)
 
-    assert profile.children == (Child(2022, 3), Child(2024, 7))
+    assert profile.children == (Child(2022, 3, "지우"), Child(2024, 7, "서준"))
+    assert asked[1:3] == ["2022-03생 아이 이름: ", "2024-07생 아이 이름: "]
     assert profile.region == "성동구"
     assert profile.has_car is True
 
 
-def test_프로필_입력은_형식이_틀린_생년월과_빈_사는_곳을_다시_묻는다():
-    text, yes_no, asked = _scripted(["2022-13", "2022-03, 2024/07", "", "2022-12", "", "성동구"], car=False)
+def test_프로필_입력은_형식이_틀린_생년월과_빈_이름과_빈_사는_곳을_다시_묻는다():
+    text, yes_no, asked = _scripted(["2022-13", "2022-03, 2024/07", "", "2022-12", "", "지우", "", "성동구"],
+                                    car=False)
     shown = []
 
     profile = ask_profile(text, yes_no, shown.append)
 
-    assert profile.children == (Child(2022, 12),)
+    assert profile.children == (Child(2022, 12, "지우"),)
     assert profile.has_car is False
-    assert len(asked) == 6
+    assert len(asked) == 8
     assert shown.count("생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요.") == 3
+    assert shown.count("아이 이름을 적어 주세요. 예: 지우") == 1
     assert shown.count("사는 곳을 적어 주세요. 예: 성동구") == 1
 
 
@@ -823,3 +827,12 @@ def test_일정_알림은_보내는_날을_알림_날짜에서_가까운_말로_
                   weekly=weekly, approval_id=1)
 
     assert schedule_alert_lines(alert) == lines
+
+
+def test_시작_화면은_아이_이름이_있으면_아이_대신_이름으로_나이를_보여_준다():
+    profile = FamilyProfile(chat_id=0, children=(Child(2021, 6, "지우"), Child(2024, 3, "서준")),
+                            region="성남시 분당구", has_car=True)
+
+    screen = "\n".join(_welcome_text(profile, Settings(AIRANG_MODE="real")))
+
+    assert "지우 5세 6개월, 서준 2세 9개월 · 성남시 분당구 · 차 있음" in screen

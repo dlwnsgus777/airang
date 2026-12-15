@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS profile (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     chat_id INTEGER NOT NULL, region TEXT NOT NULL, has_car INTEGER NOT NULL, preference TEXT
 );
-CREATE TABLE IF NOT EXISTS children (birth_year INTEGER NOT NULL, birth_month INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS children (birth_year INTEGER NOT NULL, birth_month INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS schedule (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     search_weekday INTEGER NOT NULL, search_time TEXT NOT NULL,
@@ -75,6 +75,11 @@ class Store:
         self._path = path
         self._local = threading.local()
         self._conn.executescript(SCHEMA)
+        # 아이 이름 칸이 생기기 전에 만든 저장소에도 칸을 더한다
+        columns = [it["name"] for it in self._conn.execute("PRAGMA table_info(children)")]
+        if "name" not in columns:
+            self._conn.execute("ALTER TABLE children ADD COLUMN name TEXT NOT NULL DEFAULT ''")
+            self._conn.commit()
 
     def propose(self, name: str, source: str) -> Candidate:
         existing = self.get_candidate(name)
@@ -209,8 +214,8 @@ class Store:
         )
         self._conn.execute("DELETE FROM children")
         self._conn.executemany(
-            "INSERT INTO children (birth_year, birth_month) VALUES (?, ?)",
-            [(it.birth_year, it.birth_month) for it in profile.children],
+            "INSERT INTO children (birth_year, birth_month, name) VALUES (?, ?, ?)",
+            [(it.birth_year, it.birth_month, it.name) for it in profile.children],
         )
         self._conn.commit()
 
@@ -221,7 +226,7 @@ class Store:
         children = self._conn.execute("SELECT * FROM children ORDER BY rowid").fetchall()
         return FamilyProfile(
             chat_id=row["chat_id"],
-            children=tuple(Child(birth_year=it["birth_year"], birth_month=it["birth_month"]) for it in children),
+            children=tuple(Child(birth_year=it["birth_year"], birth_month=it["birth_month"], name=it["name"]) for it in children),
             region=row["region"],
             has_car=bool(row["has_car"]),
             preference=row["preference"],

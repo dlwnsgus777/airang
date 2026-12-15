@@ -80,6 +80,7 @@ class Age:
 class Child:
     birth_year: int
     birth_month: int
+    name: str = ""
 
     def age(self, today: date) -> Age:
         total = (today.year - self.birth_year) * 12 + (today.month - self.birth_month)

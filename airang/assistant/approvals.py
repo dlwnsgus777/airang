@@ -67,6 +67,11 @@ class ApprovalChecker:
         notify_at = alert_time(due_date, weekly, alert_at, now)
         if notify_at is None:
             return "이미 지난 시각", None, ""
+        profile = store.get_profile()
+        names = [it.name for it in profile.children if it.name] if profile else []
+        # 아이 이름이 저장돼 있으면 누구 것인지 알 수 있게 항목 앞에 이름이 있어야 한다
+        if names and not any(args["text"].strip().startswith(it) for it in names):
+            return f"아이 이름 없음: text 앞에 아이 이름을 붙인다({', '.join(names)})", None, ""
         key = alert_key(args["text"], due_date)
         if store.has_pending_question(key, now, ApprovalKind.SCHEDULE_ALERT):
             return "이미 답을 기다리는 알림", None, ""
