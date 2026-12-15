@@ -61,7 +61,7 @@ def read_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseToo
     @tool
     def search_blog_posts(query: str) -> str:
         """네이버 블로그를 검색해 결과를 부모에게 바로 보여 준다. 비서에게는 보여 준 글 수만 돌아온다.
-        검색어 뒤에는 프로필의 아이 나이가 자동으로 붙는다.
+        검색어 앞에는 프로필의 아이 나이가 자동으로 붙는다.
         검색어와 가장 잘 맞는 글 하나를 보여 준다."""
         result = search_blog(_with_ages(query, deps.store.get_profile(), now),
                              BlogSort.RELEVANCE, deps.recorder, deps.settings)
@@ -87,4 +87,4 @@ def _with_ages(query: str, profile: FamilyProfile | None, now: datetime) -> str:
     ages = [it.age(now.date()) for it in profile.children]
     words = dict.fromkeys(f"{it.years}살" if it.years else f"{it.months}개월" for it in ages)
     missing = [it for it in words if it not in query.split()]
-    return " ".join([query, *missing])
+    return " ".join([*missing, query])

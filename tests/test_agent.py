@@ -331,7 +331,7 @@ def test_시스템_프롬프트는_가까운_지점_혼잡도를_부모가_혼�
 def test_시스템_프롬프트는_지역을_말하며_갈_곳을_물으면_블로그_글도_함께_보여_주게_안내한다():
     # arrange
     expected = ("부모가 지역을 말하며 갈 만한 곳을 물으면 search_blog_posts로 그 지역 글을 함께 보여 준다",
-                "검색어는 지역 이름 뒤에 \"아이와 가볼만한 곳\"을 붙인다. 예: 동두천 아이와 가볼만한 곳")
+                "검색어는 \"아이와 {지역} 가볼만한 곳\"으로 쓴다. 예: 아이와 동두천 가볼만한 곳")
 
     # act
     missing = [it for it in expected if it not in SYSTEM_PROMPT]
@@ -344,6 +344,18 @@ def test_시스템_프롬프트는_매일처럼_날짜가_없는_알림장_항�
     # arrange
     expected = ("\"매일\"처럼 날짜나 요일이 정해지지 않은 항목도 날짜가 없는 항목이다",
                 "부모가 그만 챙겨도 된다고 말하지 않은 알림은 stop_alert로 멈추지 않는다")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []
+
+
+def test_시스템_프롬프트는_추천_문장에_카드가_보여_주는_날씨_혼잡도_시각과_버튼에_있는_등록_질문을_다시_쓰지_않게_안내한다():
+    # arrange
+    expected = ("기온, 강수확률, 혼잡도 단계도 문장에 쓰지 않는다",
+                "등록할지 묻는 말은 문장에 쓰지 않는다. 버튼이 따로 있다")
 
     # act
     missing = [it for it in expected if it not in SYSTEM_PROMPT]
