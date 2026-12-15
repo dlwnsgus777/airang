@@ -1071,3 +1071,51 @@ def test_멈춘_일정_알림은_알림_시각이_지나도_나오지_않는다(
 
     # assert
     assert shown == []
+
+
+@pytest.mark.parametrize(("now", "expected"), [
+    (datetime(2026, 12, 12, 8, 0, tzinfo=KST), ["recommend"]),
+    (datetime(2026, 12, 12, 9, 0, tzinfo=KST), ["recommend"]),
+    (datetime(2026, 12, 12, 9, 1, tzinfo=KST), []),
+    (datetime(2026, 12, 12, 7, 59, tzinfo=KST), []),
+    (datetime(2026, 12, 9, 20, 30, tzinfo=KST), ["search"]),
+], ids=["예약 시각", "1시간 뒤", "1시간 1분 뒤", "1분 전", "탐색 예약 30분 뒤"])
+def test_예약_시각이_지나고_1시간_안이면_그_종류가_돌_차례가_된다(tmp_path, now, expected):
+    assistant = _assistant(tmp_path)
+
+    assert assistant.due_runs(now) == expected
+
+
+def test_한_번_돈_예약은_다시_켜도_돌지_않고_다음_주_같은_시각에_다시_돈다(tmp_path):
+    assistant = _assistant(tmp_path)
+    assistant.due_runs(RECOMMEND_AT)
+
+    again = _assistant(tmp_path).due_runs(RECOMMEND_AT.replace(minute=30))
+    next_week = _assistant(tmp_path).due_runs(datetime(2026, 12, 19, 8, 0, tzinfo=KST))
+
+    assert (again, next_week) == ([], ["recommend"])
+
+
+def test_바꾼_추천_요일과_시각으로_돌_차례를_정한다(tmp_path):
+    _deps(tmp_path).store.save_schedule(Schedule(recommend_weekday=6, recommend_time=time(9, 0)))
+    assistant = _assistant(tmp_path)
+
+    saturday = assistant.due_runs(RECOMMEND_AT)
+    sunday = assistant.due_runs(datetime(2026, 12, 13, 9, 0, tzinfo=KST))
+
+    assert (saturday, sunday) == ([], ["recommend"])
+
+
+@pytest.mark.parametrize(("arrange", "now", "expected"), [
+    (_nothing, datetime(2026, 12, 21, 19, 0, tzinfo=KST), False),
+    (_alert_scheduled, datetime(2026, 12, 21, 20, 0, tzinfo=KST), True),
+    (_nothing, RECOMMEND_AT, True),
+], ids=["할 일 없음", "때가 된 일정 알림", "돌 차례인 추천"])
+def test_할_일_확인은_때가_된_알림이나_돌_차례인_예약이_있으면_참이고_기록을_남기지_않는다(tmp_path, arrange, now,
+                                                                     expected):
+    arrange(tmp_path)
+    assistant = _assistant(tmp_path)
+
+    first, second = assistant.has_due(now), assistant.has_due(now)
+
+    assert (first, second) == (expected, expected)

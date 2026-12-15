@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS reminders (
 );
 CREATE TABLE IF NOT EXISTS memories (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS busy_weekends (weekend TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS scheduled_runs (kind TEXT PRIMARY KEY, ran_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sent_recommendations (weekend TEXT NOT NULL, place_key TEXT NOT NULL, arrival TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS paused_calls (
     approval_id INTEGER PRIMARY KEY, thread_id TEXT NOT NULL, interrupt_id TEXT NOT NULL,
@@ -250,6 +251,14 @@ class Store:
             recommend_time=time.fromisoformat(row["recommend_time"]),
             notifications_on=bool(row["notifications_on"]),
         )
+
+    def get_last_run(self, kind: str) -> datetime | None:
+        row = self._conn.execute("SELECT ran_at FROM scheduled_runs WHERE kind = ?", (kind,)).fetchone()
+        return datetime.fromisoformat(row["ran_at"]) if row else None
+
+    def save_last_run(self, kind: str, at: datetime) -> None:
+        self._conn.execute("INSERT OR REPLACE INTO scheduled_runs (kind, ran_at) VALUES (?, ?)", (kind, at.isoformat()))
+        self._conn.commit()
 
     def get_approval(self, approval_id: int) -> ApprovalRequest | None:
         row = self._conn.execute("SELECT * FROM approvals WHERE id = ?", (approval_id,)).fetchone()
