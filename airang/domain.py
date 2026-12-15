@@ -9,6 +9,9 @@ VISIT_BLOCK = timedelta(days=30)
 EVENING_BEFORE = time(20, 0)
 SAME_MORNING = time(7, 30)
 WEEK = timedelta(days=7)
+WEEKDAYS = "월화수목금토일"
+# 예약 시각이 이만큼 넘게 지나면 그 예약은 돌리지 않는다
+RUN_GRACE = timedelta(hours=1)
 # 기본 예약 시각. 요일은 월요일=0 (datetime.weekday 기준)
 DEFAULT_SEARCH_WEEKDAY = 2  # 수요일
 DEFAULT_SEARCH_TIME = time(20, 0)
@@ -77,6 +80,7 @@ class Age:
 class Child:
     birth_year: int
     birth_month: int
+    name: str = ""
 
     def age(self, today: date) -> Age:
         total = (today.year - self.birth_year) * 12 + (today.month - self.birth_month)
@@ -113,6 +117,17 @@ class Schedule:
         if candidate <= now:
             candidate += timedelta(days=7)
         return candidate
+
+    def latest_runs(self, now: datetime) -> dict[str, datetime]:
+        now = require_kst(now)
+        return {"search": _latest_slot(self.search_weekday, self.search_time, now),
+                "recommend": _latest_slot(self.recommend_weekday, self.recommend_time, now)}
+
+
+def _latest_slot(weekday: int, clock: time, now: datetime) -> datetime:
+    days_back = (now.weekday() - weekday) % 7
+    slot = datetime.combine(now.date() - timedelta(days=days_back), clock, KST)
+    return slot - WEEK if slot > now else slot
 
 
 @dataclass(frozen=True)

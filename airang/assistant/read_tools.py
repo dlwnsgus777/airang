@@ -14,12 +14,13 @@ from airang.tools.weather import get_weather
 def read_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseTool]:
     @tool
     def get_family_profile() -> str:
-        """가족 프로필을 돌려준다. 아이 나이, 사는 곳, 차 여부, 선호가 들어 있다. 없으면 '프로필 없음'."""
+        """가족 프로필을 돌려준다. 아이마다 이름과 나이, 사는 곳, 차 여부, 선호가 들어 있다. 없으면 '프로필 없음'."""
         profile = deps.store.get_profile()
         if profile is None:
             return "프로필 없음"
-        ages = [f"{it.age(now.date()).years}세 {it.age(now.date()).months}개월" for it in profile.children]
-        return json.dumps({"아이 나이": ages, "사는 곳": profile.region, "차 있음": profile.has_car,
+        children = [{"이름": it.name, "나이": f"{it.age(now.date()).years}세 {it.age(now.date()).months}개월"}
+                    for it in profile.children]
+        return json.dumps({"아이": children, "사는 곳": profile.region, "차 있음": profile.has_car,
                            "선호": profile.preference}, ensure_ascii=False)
 
     @tool

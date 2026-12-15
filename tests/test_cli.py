@@ -44,12 +44,16 @@ def _store(tmp_path):
     return Store(tmp_path / "test.db")
 
 
-def test_profile_명령은_아이_사는_곳_차_여부를_프로필로_저장한다(tmp_path):
-    code = cli.main(["profile", "--child", "2021-05", "--region", "성남시", "--car"], _app(tmp_path))
+@pytest.mark.parametrize(("child", "expected"), [
+    ("2021-05", Child(birth_year=2021, birth_month=5)),
+    ("2021-05:지우", Child(birth_year=2021, birth_month=5, name="지우")),
+], ids=["이름 없이", "생년월 뒤에 이름"])
+def test_profile_명령은_아이_사는_곳_차_여부를_프로필로_저장한다(tmp_path, child, expected):
+    code = cli.main(["profile", "--child", child, "--region", "성남시", "--car"], _app(tmp_path))
 
     profile = _store(tmp_path).get_profile()
     assert code == 0
-    assert profile.children == (Child(birth_year=2021, birth_month=5),)
+    assert profile.children == (expected,)
     assert profile.region == "성남시"
     assert profile.has_car is True
 

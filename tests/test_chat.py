@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from langchain_core.exceptions import ModelError, ModelRateLimitError
@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage
 from prompt_toolkit.utils import get_cwidth
 
 from airang.assistant.questions import Question
-from airang.chat import HELP, ChatSession
+from airang.chat import HELP, ChatSession, departure_alert_lines, schedule_alert_lines
 from airang.chat_screen import ToolProgress, ask_profile, question_card, welcome_lines
 from airang.config import Settings
 from airang.domain import (
@@ -17,9 +17,11 @@ from airang.domain import (
     ApprovalKind,
     CandidateStatus,
     Child,
+    FamilyProfile,
     Reminder,
     WrongAnswerError,
 )
+from airang.tools.crowd import CrowdResult, CrowdStatus
 from tests.test_agent import FakeChatModel, _deps
 from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
 
@@ -149,10 +151,12 @@ def test_help는_명령_목록을_보여_준다(tmp_path):
     ("mark_never_again", "· 다시 보지 않기 저장 중…"),
     ("list_crowd_places", "· 혼잡도 지점 확인 중…"),
     ("update_profile", "· 가족 프로필 바꾸기 중…"),
+    ("update_recommend_time", "· 추천 시각 바꾸기 중…"),
     ("unknown_tool", "· unknown_tool 중…"),
 ], ids=["표에 있는 도구는 한국어 이름", "일정 알림 등록 도구는 한국어 이름",
         "일정 알림 멈춤 도구는 한국어 이름", "다시 보지 않기 도구는 한국어 이름",
-        "혼잡도 지점 목록 도구는 한국어 이름", "프로필 바꾸기 도구는 한국어 이름", "표에 없는 도구는 도구 이름 그대로"])
+        "혼잡도 지점 목록 도구는 한국어 이름", "프로필 바꾸기 도구는 한국어 이름",
+        "추천 시각 바꾸기 도구는 한국어 이름", "표에 없는 도구는 도구 이름 그대로"])
 def test_비서가_도구를_실행하면_진행_줄을_보여_준다(tool_name, line):
     shown = []
 
@@ -378,19 +382,48 @@ def _scheduled_departure(tmp_path):
         Reminder("서울숲", datetime(2026, 12, 19, 10, 20, tzinfo=KST)))
 
 
-@pytest.mark.parametrize(("now_text", "line"), [
-    ("2026-12-19 10:19", "보낼 알림이 없습니다."),
-    ("2026-12-19 10:20", "[출발 알림] 서울숲 — 12-19 10:20 출발"),
-], ids=["출발 시각 전이면 보낼 알림이 없다", "출발 시각이 되면 알림 줄을 보여 준다"])
-def test_tick은_now로_옮긴_시각으로_보낼_출발_알림을_판단한다(tmp_path, now_text, line):
+@pytest.mark.parametrize(("now_text", "lines"), [
+    ("2026-12-19 10:19", ["보낼 알림이 없습니다."]),
+    ("2026-12-19 10:20", ["[출발 알림]", "오늘은 서울숲에 가는 날이에요. 10:20에 출발하세요.",
+                          "지금 사람이 얼마나 있는지는 확인하지 못했어요."]),
+], ids=["출발 시각 전이면 보낼 알림이 없다", "출발 시각이 되면 알림을 보여 준다"])
+def test_tick은_now로_옮긴_시각으로_보낼_출발_알림을_판단한다(tmp_path, now_text, lines):
     _scheduled_departure(tmp_path)
     session, shown = _session(tmp_path)
     session.handle(f"/now {now_text}")
+    before = len(shown)
 
     kept = session.handle("/tick")
 
     assert kept is True
-    assert shown[-1] == line
+    assert shown[before:] == lines
+
+
+def test_출발_알림은_그_장소의_지금_사람_수를_문장으로_알린다(tmp_path):
+    _deps(tmp_path).store.save_reminder(Reminder("광화문·덕수궁", datetime(2026, 12, 10, 9, 40, tzinfo=KST)))
+    session, shown = _session(tmp_path)
+    session.handle("/now 2026-12-10 09:40")
+    before = len(shown)
+
+    session.handle("/tick")
+
+    assert shown[before:] == ["[출발 알림]", "오늘은 광화문·덕수궁에 가는 날이에요. 09:40에 출발하세요.",
+                              "지금 광화문·덕수궁은 사람이 적당해요."]
+
+
+@pytest.mark.parametrize(("place", "level", "line"), [
+    ("서울숲", "여유", "지금 서울숲은 한산해요."),
+    ("서울숲", "보통", "지금 서울숲은 사람이 적당해요."),
+    ("서울숲", "약간 붐빔", "지금 서울숲은 사람이 조금 많아요."),
+    ("서울숲", "붐빔", "지금 서울숲은 사람이 많아요."),
+    ("코엑스", "보통", "지금 코엑스는 사람이 적당해요."),
+], ids=["여유", "보통", "약간 붐빔", "붐빔", "받침 없는 이름"])
+def test_출발_알림의_사람_수_문장은_혼잡도_단계마다_다르다(place, level, line):
+    crowd = CrowdResult(place, CrowdStatus.CURRENT_BEFORE_FORECAST, place, level)
+
+    lines = departure_alert_lines(Reminder(place, datetime(2026, 12, 19, 9, 30, tzinfo=KST)), crowd)
+
+    assert lines[-1] == line
 
 
 def _scheduled_alert(tmp_path):
@@ -401,7 +434,7 @@ def _scheduled_alert(tmp_path):
 
 @pytest.mark.parametrize(("now_text", "lines"), [
     ("2026-12-21 19:59", ["보낼 알림이 없습니다."]),
-    ("2026-12-21 20:00", ["[일정 알림] 체육복 — 12-21 20:00"]),
+    ("2026-12-21 20:00", ["[일정 알림]", "내일(12/22 화) 체육복 잊지 마세요."]),
 ], ids=["알림 시각 전이면 보낼 알림이 없다", "알림 시각이 되면 일정 알림 줄을 보여 준다"])
 def test_chat의_tick은_시각이_된_일정_알림을_보이고_보낼_알림이_하나도_없으면_없다고_알린다(tmp_path, now_text, lines):
     # arrange
@@ -520,27 +553,30 @@ def _scripted(texts, car):
     return text, lambda prompt: car, asked
 
 
-def test_프로필_입력은_아이_생년월과_사는_곳과_차_여부를_물어_가족_프로필을_만든다():
-    text, yes_no, _ = _scripted(["2022-03, 2024-07", "  성동구 "], car=True)
+def test_프로필_입력은_아이_생년월과_이름과_사는_곳과_차_여부를_물어_가족_프로필을_만든다():
+    text, yes_no, asked = _scripted(["2022-03, 2024-07", " 지우 ", "서준", "  성동구 "], car=True)
     shown = []
 
     profile = ask_profile(text, yes_no, shown.append)
 
-    assert profile.children == (Child(2022, 3), Child(2024, 7))
+    assert profile.children == (Child(2022, 3, "지우"), Child(2024, 7, "서준"))
+    assert asked[1:3] == ["2022-03생 아이 이름: ", "2024-07생 아이 이름: "]
     assert profile.region == "성동구"
     assert profile.has_car is True
 
 
-def test_프로필_입력은_형식이_틀린_생년월과_빈_사는_곳을_다시_묻는다():
-    text, yes_no, asked = _scripted(["2022-13", "2022-03, 2024/07", "", "2022-12", "", "성동구"], car=False)
+def test_프로필_입력은_형식이_틀린_생년월과_빈_이름과_빈_사는_곳을_다시_묻는다():
+    text, yes_no, asked = _scripted(["2022-13", "2022-03, 2024/07", "", "2022-12", "", "지우", "", "성동구"],
+                                    car=False)
     shown = []
 
     profile = ask_profile(text, yes_no, shown.append)
 
-    assert profile.children == (Child(2022, 12),)
+    assert profile.children == (Child(2022, 12, "지우"),)
     assert profile.has_car is False
-    assert len(asked) == 6
+    assert len(asked) == 8
     assert shown.count("생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요.") == 3
+    assert shown.count("아이 이름을 적어 주세요. 예: 지우") == 1
     assert shown.count("사는 곳을 적어 주세요. 예: 성동구") == 1
 
 
@@ -737,3 +773,66 @@ def test_알림장에_날짜가_있는_항목이_둘이면_일정_알림_질문_
 def test_help는_알림장_명령을_안내한다():
     # assert
     assert "/알림장" in HELP
+
+
+def test_시계를_넘기면_지금이_흐르고_now로_옮긴_시각부터_다시_흐른다(tmp_path):
+    real = [datetime(2026, 12, 15, 18, 0, tzinfo=KST)]
+    session = ChatSession(_assistant(tmp_path), THREAD_ID, real[0], [].append, None, None, clock=lambda: real[0])
+
+    real[0] += timedelta(minutes=5)
+    flowed = session.now
+    session.handle("/now 2026-12-19 07:59")
+    real[0] += timedelta(minutes=1)
+
+    assert (flowed, session.now) == (datetime(2026, 12, 15, 18, 5, tzinfo=KST),
+                                     datetime(2026, 12, 19, 8, 0, tzinfo=KST))
+
+
+@pytest.mark.parametrize(("now_text", "lines"), [
+    ("2026-12-21 19:59", []),
+    ("2026-12-21 20:00", ["[일정 알림]", "내일(12/22 화) 체육복 잊지 마세요."]),
+], ids=["할 일이 없으면 아무것도 출력하지 않는다", "때가 된 일정 알림 줄을 보여 준다"])
+def test_자동_확인은_때가_된_알림만_보여_주고_할_일이_없으면_아무것도_출력하지_않는다(tmp_path, now_text, lines):
+    _scheduled_alert(tmp_path)
+    session, shown = _session(tmp_path)
+    session.handle(f"/now {now_text}")
+    before = len(shown)
+
+    session.check_due()
+
+    assert shown[before:] == lines
+
+
+def test_자동_확인은_돌_차례인_추천을_한_번만_돌려_나중에를_더한_카드로_묻는다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    ask, asked = _asking(Answer.REGISTER)
+    session, shown = _session(tmp_path, _turn_model_for(_departure_call("서울숲")), ask)
+    session.handle("/now 2026-12-12 08:00")
+
+    session.check_due()
+    session.check_due()
+
+    assert [(question.place_name, later) for question, later in asked] == [("서울숲", True)]
+    assert [it.place_key for it in _deps(tmp_path).store.list_scheduled_reminders()] == ["서울숲"]
+
+
+@pytest.mark.parametrize(("due_date", "weekly", "lines"), [
+    (date(2026, 12, 22), False, ["[일정 알림]", "내일(12/22 화) 체육복 잊지 마세요."]),
+    (date(2026, 12, 21), False, ["[일정 알림]", "오늘(12/21 월) 체육복 잊지 마세요."]),
+    (date(2026, 12, 24), False, ["[일정 알림]", "12/24(목) 체육복 잊지 마세요."]),
+    (date(2026, 12, 22), True, ["[일정 알림]", "내일(12/22 화) 체육복 잊지 마세요.", "매주 화요일 일정이라 매주 알려 드려요."]),
+], ids=["다음 날 보내는 것", "당일 보내는 것", "며칠 뒤 보내는 것", "매주 보내는 것"])
+def test_일정_알림은_보내는_날을_알림_날짜에서_가까운_말로_알리고_매주면_요일을_덧붙인다(due_date, weekly, lines):
+    alert = Alert(text="체육복", due_date=due_date, notify_at=datetime(2026, 12, 21, 20, 0, tzinfo=KST),
+                  weekly=weekly, approval_id=1)
+
+    assert schedule_alert_lines(alert) == lines
+
+
+def test_시작_화면은_아이_이름이_있으면_아이_대신_이름으로_나이를_보여_준다():
+    profile = FamilyProfile(chat_id=0, children=(Child(2021, 6, "지우"), Child(2024, 3, "서준")),
+                            region="성남시 분당구", has_car=True)
+
+    screen = "\n".join(_welcome_text(profile, Settings(AIRANG_MODE="real")))
+
+    assert "지우 5세 6개월, 서준 2세 9개월 · 성남시 분당구 · 차 있음" in screen

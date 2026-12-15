@@ -279,10 +279,10 @@ def test_시스템_프롬프트는_알림장_표시로_시작하는_메시지에
     assert missing == []
 
 
-def test_시스템_프롬프트는_추천_여러_곳과_다시_보지_않기와_가까운_혼잡도_지점_규칙을_안내한다():
+def test_시스템_프롬프트는_추천_여러_곳과_다시_보지_않기와_가까운_혼잡도_지점과_추천_시각_바꾸기_규칙을_안내한다():
     # arrange
-    expected = ("2~3곳", "mark_never_again", "list_crowd_places", "혼잡도 정보 없음", "대신 조회한 지점",
-                "근처 지점", "update_profile")
+    expected = ("항상 2~3곳", "덜 맞는 곳도 빼지 않고", "mark_never_again", "list_crowd_places", "혼잡도 정보 없음", "대신 조회한 지점",
+                "근처 지점", "update_profile", "update_recommend_time")
 
     # act
     missing = [it for it in expected if it not in SYSTEM_PROMPT]
@@ -293,7 +293,7 @@ def test_시스템_프롬프트는_추천_여러_곳과_다시_보지_않기와_
 
 def test_시스템_프롬프트는_장소와_도착_시각을_준_출발_추천_요청을_후보로_묻지_않고_혼잡도부터_확인하게_하고_가운뎃점으로_이어진_이름을_장소_하나로_보게_안내한다():
     # arrange
-    expected = ("후보에 없어도 후보로 묻지 않는다", "check_crowd로 혼잡도를 먼저 확인", "혼잡도가 \"붐빔\"이면 추천하지 않는다", "\"·\"로 이어져 있으면", "공식 이름", "후보로 넣을 곳은 propose_candidate로 묻는다", "\"약간 붐빔\"인 곳은 더 나은 곳이 없으면 추천한다")
+    expected = ("후보에 없어도 후보로 묻지 않는다", "check_crowd로 혼잡도를 먼저 확인", "혼잡도가 \"붐빔\"이면 추천하지 않는다", "\"·\"로 이어져 있으면", "공식 이름", "후보로 넣을 곳은 propose_candidate로 묻는다", "\"약간 붐빔\"인 곳은 추천 문장에 그 점을 적는다")
 
     # act
     missing = [it for it in expected if it not in SYSTEM_PROMPT]
@@ -361,4 +361,12 @@ def test_시스템_프롬프트는_추천_문장에_카드가_보여_주는_날�
     missing = [it for it in expected if it not in SYSTEM_PROMPT]
 
     # assert
+    assert missing == []
+
+
+def test_시스템_프롬프트는_일정_알림_항목_앞에_아이_이름을_붙이고_누구_일정인지_모르면_묻게_안내한다():
+    expected = ("schedule_alert의 text 앞에 그 아이 이름을 붙인다", "누구 일정인지 모르면")
+
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
     assert missing == []

@@ -14,10 +14,12 @@ from airang.domain import (
     Answer,
     DomainError,
     QuestionsPendingError,
+    Reminder,
     normalize_place_name,
     parse_arrival,
 )
 from airang.tools.blog import blog_lines
+from airang.tools.crowd import CrowdResult, CrowdStatus
 
 PENDING_GUIDE = "먼저 답을 기다리는 질문에 답해 주세요."
 NOTICE_GUIDE = "알림장을 붙여 넣고 빈 줄에서 Enter를 누르세요."
@@ -33,16 +35,22 @@ HELP = "\n".join([
 ])
 LOG = logging.getLogger(__name__)
 CARD_WIDTH = 42
+CROWD_SENTENCES = {"여유": "한산해요", "보통": "사람이 적당해요", "약간 붐빔": "사람이 조금 많아요", "붐빔": "사람이 많아요"}
+NO_LEVEL = (CrowdStatus.NOT_COVERED, CrowdStatus.UNAVAILABLE)
 RATE_LIMIT_MESSAGE = "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."
 
 
 class ChatSession:
     def __init__(self, app: Assistant, thread_id: str, now: datetime,
                  show: Callable[[str], None], ask: Callable[[Question, bool], Answer | None],
-                 pick: Callable[[list[Question], bool, bool], list[Question] | None]):
+                 pick: Callable[[list[Question], bool, bool], list[Question] | None],
+                 clock: Callable[[], datetime] | None = None):
         self._app = app
         self._thread_id = thread_id
-        self.now = now
+        # 시계를 받으면 "지금"이 실제 시간처럼 흐른다. 안 받으면 /now로만 바뀐다
+        self._clock = clock
+        self._fixed_now = now
+        self._offset = now - clock() if clock else None
         self._show = show
         self._ask = ask
         self._pick = pick
@@ -83,6 +91,32 @@ class ChatSession:
             LOG.exception("대화 처리 실패: %s", line)
             self._show(f"처리하지 못했습니다: {_summary(error)}")
         return True
+
+    @property
+    def now(self) -> datetime:
+        return self._clock() + self._offset if self._clock else self._fixed_now
+
+    @now.setter
+    def now(self, value: datetime) -> None:
+        if self._clock:
+            self._offset = value - self._clock()
+        else:
+            self._fixed_now = value
+
+    def check_due(self) -> None:
+        """chat이 켜져 있는 동안 때가 된 알림과 돌 차례인 예약 실행을 명령 없이 처리한다."""
+        try:
+            self._show_due_alerts()
+            for kind in self._app.due_runs(self.now):
+                self._step(self._app.scheduled(kind, self.now), later=True)
+        except ModelRateLimitError:
+            self._show(RATE_LIMIT_MESSAGE)
+        except ModelError as error:
+            LOG.exception("예약 실행 중 모델 호출 실패")
+            self._show(f"비서를 부르지 못했습니다: {_summary(error)}")
+        except Exception as error:
+            LOG.exception("예약 실행 실패")
+            self._show(f"처리하지 못했습니다: {_summary(error)}")
 
     def _collect(self, line: str) -> None:
         if line:
@@ -129,14 +163,19 @@ class ChatSession:
             self._show(f"지금: {self.now:%Y-%m-%d %H:%M} ({WEEKDAYS[self.now.weekday()]})")
 
     def _tick(self) -> None:
+        if not self._show_due_alerts():
+            self._show("보낼 알림이 없습니다.")
+
+    def _show_due_alerts(self) -> bool:
         reminders = self._app.due_reminders(self.now)
         alerts = self._app.due_alerts(self.now)
-        if not reminders and not alerts:
-            self._show("보낼 알림이 없습니다.")
         for it in reminders:
-            self._show(f"[출발 알림] {it.place_key} — {it.departure_at:%m-%d %H:%M} 출발")
+            for line in departure_alert_lines(it, self._app.crowd_now(it.place_key, self.now)):
+                self._show(line)
         for it in alerts:
-            self._show(alert_line(it))
+            for line in schedule_alert_lines(it):
+                self._show(line)
+        return bool(reminders or alerts)
 
     def _say(self, line: str) -> None:
         try:
@@ -185,6 +224,23 @@ class ChatSession:
         self._step(result, later)
 
 
+def departure_alert_lines(reminder: Reminder, crowd: CrowdResult) -> list[str]:
+    place = reminder.place_key
+    sentence = CROWD_SENTENCES.get(crowd.level) if crowd.status not in NO_LEVEL else None
+    now_line = f"지금 {place}{_topic(place)} {sentence}." if sentence else "지금 사람이 얼마나 있는지는 확인하지 못했어요."
+    return ["[출발 알림]", f"오늘은 {place}에 가는 날이에요. {reminder.departure_at:%H:%M}에 출발하세요.", now_line]
+
+
+def schedule_alert_lines(alert: Alert) -> list[str]:
+    day = f"{alert.due_date:%m/%d} {WEEKDAYS[alert.due_date.weekday()]}"
+    gap = (alert.due_date - alert.notify_at.date()).days
+    when = {0: f"오늘({day})", 1: f"내일({day})"}.get(gap, f"{alert.due_date:%m/%d}({WEEKDAYS[alert.due_date.weekday()]})")
+    lines = ["[일정 알림]", f"{when} {alert.text} 잊지 마세요."]
+    if alert.weekly:
+        lines.append(f"매주 {WEEKDAYS[alert.due_date.weekday()]}요일 일정이라 매주 알려 드려요.")
+    return lines
+
+
 def alert_line(alert: Alert) -> str:
     return f"[일정 알림] {alert.text} — {alert.notify_at:%m-%d %H:%M}" + (" (매주)" if alert.weekly else "")
 
@@ -192,3 +248,9 @@ def alert_line(alert: Alert) -> str:
 def _summary(error: Exception) -> str:
     first = (str(error).splitlines() or [type(error).__name__])[0]
     return first.split(" {", 1)[0].strip()
+
+
+def _topic(word: str) -> str:
+    # 마지막 글자에 받침이 있으면 "은", 없으면 "는"
+    last = ord(word[-1]) - 0xAC00
+    return "은" if 0 <= last < 11172 and last % 28 else "는"

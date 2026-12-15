@@ -85,7 +85,7 @@ def test_저장한_내용은_저장소를_다시_열어도_남아_있다(tmp_pat
     path = tmp_path / "test.db"
     profile = FamilyProfile(
         chat_id=1234,
-        children=(Child(birth_year=2022, birth_month=3), Child(birth_year=2024, birth_month=11)),
+        children=(Child(birth_year=2022, birth_month=3, name="지우"), Child(birth_year=2024, birth_month=11, name="서준")),
         region="성동구",
         has_car=True,
         preference="실내 선호",
@@ -345,3 +345,21 @@ def test_여러_스레드가_동시에_프로필을_읽어도_모두_저장된_�
         it.join()
 
     assert [it for it in read if it != profile] == []
+
+
+def test_이름_칸이_없던_예전_저장소도_열리고_아이_이름은_빈_값으로_읽힌다(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    conn = sqlite3.connect(path)
+    conn.executescript(
+        "CREATE TABLE profile (id INTEGER PRIMARY KEY CHECK (id = 1), chat_id INTEGER NOT NULL, region TEXT NOT NULL,"
+        " has_car INTEGER NOT NULL, preference TEXT);"
+        "CREATE TABLE children (birth_year INTEGER NOT NULL, birth_month INTEGER NOT NULL);"
+        "INSERT INTO profile VALUES (1, 0, '성동구', 1, '');"
+        "INSERT INTO children VALUES (2022, 3);")
+    conn.commit()
+    conn.close()
+
+    profile = Store(path).get_profile()
+
+    assert profile.children == (Child(2022, 3, ""),)

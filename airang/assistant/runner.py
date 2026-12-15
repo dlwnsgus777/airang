@@ -16,6 +16,7 @@ from airang.assistant.questions import Question
 from airang.assistant.runlog import write_run
 from airang.assistant.tools import AssistantDeps, ToolLog
 from airang.domain import (
+    RUN_GRACE,
     Alert,
     Answer,
     ApprovalExpiredError,
@@ -30,7 +31,7 @@ from airang.domain import (
     require_kst,
 )
 from airang.tools.blog import BlogResult
-from airang.tools.crowd import Place
+from airang.tools.crowd import CrowdResult, Place, get_crowd
 
 SEARCH_MESSAGE = ("주중 탐색 시각입니다. 사는 곳 주변에서 아이와 갈 만한 곳을 블로그에서 찾아 부모에게 보여 주세요. "
                   "후보는 묻지 말고, 가 보고 싶은 곳이 있으면 말해 달라고 해 주세요.")
@@ -127,6 +128,20 @@ class Assistant:
             return self._send(SEARCH_MESSAGE, now, thread_id, step="start", before=0, ask_candidates=False)
         return self.start(RECOMMEND_MESSAGE, now, thread_id)
 
+    def due_runs(self, now: datetime) -> list[str]:
+        """돌 차례인 예약 실행 종류를 돌려준다. 비서를 부르기 전에 기록해 실패해도 되풀이하지 않는다."""
+        due = self._due_slots(require_kst(now))
+        for kind, slot in due.items():
+            self._deps.store.save_last_run(kind, slot)
+        return list(due)
+
+    def has_due(self, now: datetime) -> bool:
+        now = require_kst(now)
+        store = self._deps.store
+        return (bool(self._due_slots(now))
+                or any(it.departure_at <= now for it in store.list_scheduled_reminders())
+                or any(it.notify_at <= now for it in store.list_scheduled_alerts()))
+
     def new_thread_id(self, now: datetime, kind: str) -> str:
         base = f"{now:%Y%m%d-%H%M}-{kind}"
         thread_id, n = base, 1
@@ -162,6 +177,10 @@ class Assistant:
             store.save_alert(it)
         return shown
 
+    def crowd_now(self, place_name: str, now: datetime) -> CrowdResult:
+        deps = self._deps
+        return get_crowd(place_name, require_kst(now), deps.places, deps.recorder, deps.settings)
+
     def profile(self) -> FamilyProfile | None:
         return self._deps.store.get_profile()
 
@@ -173,6 +192,11 @@ class Assistant:
 
     def save_schedule(self, schedule: Schedule) -> None:
         self._deps.store.save_schedule(schedule)
+
+    def _due_slots(self, now: datetime) -> dict[str, datetime]:
+        store = self._deps.store
+        return {kind: slot for kind, slot in store.get_schedule().latest_runs(now).items()
+                if now - slot <= RUN_GRACE and (store.get_last_run(kind) or slot - RUN_GRACE) < slot}
 
     def _recorded(self, result: StepResult, now: datetime, input_text: str) -> StepResult:
         return replace(result, run_file=write_run(self._deps.settings.runs_dir, result, now, input_text))

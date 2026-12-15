@@ -338,6 +338,35 @@ def test_프로필이_없으면_프로필_바꾸기는_프로필_없음을_돌�
     assert store.get_profile() is None
 
 
+@pytest.mark.parametrize(("weekday", "clock", "expected_weekday", "result"), [
+    ("일", "08:00", 6, "추천을 매주 일요일 08:00에 드립니다."),
+    ("토", "10:30", 5, "추천을 매주 토요일 10:30에 드립니다."),
+], ids=["일요일로", "같은 토요일 다른 시각으로"])
+def test_추천_시각_바꾸기는_승인_없이_추천_요일과_시각만_바꾸고_바뀐_시각을_알린다(tmp_path, weekday, clock,
+                                                              expected_weekday, result):
+    tools, store, _ = _tools(tmp_path)
+
+    answer = tools["update_recommend_time"].invoke({"weekday": weekday, "time": clock})
+
+    schedule = store.get_schedule()
+    assert answer == result
+    assert (schedule.recommend_weekday, schedule.recommend_time.strftime("%H:%M")) == (expected_weekday, clock)
+    assert (schedule.search_weekday, schedule.search_time) == (Schedule().search_weekday, Schedule().search_time)
+
+
+@pytest.mark.parametrize(("weekday", "clock", "result"), [
+    ("주말", "08:00", "요일은 월, 화, 수, 목, 금, 토, 일 중 하나로 주세요"),
+    ("토", "8시", "시각은 HH:MM으로 주세요"),
+], ids=["요일이 아님", "시각 형식이 아님"])
+def test_추천_시각_바꾸기는_요일이나_시각이_잘못되면_저장하지_않고_오류를_돌려준다(tmp_path, weekday, clock, result):
+    tools, store, _ = _tools(tmp_path)
+
+    answer = tools["update_recommend_time"].invoke({"weekday": weekday, "time": clock})
+
+    assert answer == result
+    assert store.get_schedule() == Schedule()
+
+
 def _alert_args(due_date):
     return {"text": "체육복", "due_date": due_date, "weekly": False, "message": "체육복 챙기라고 알려 드릴까요?"}
 
@@ -547,3 +576,12 @@ def test_블로그_검색어_앞에는_프로필의_아이_나이가_만_나이�
 ], ids=["같은 나이는 한 번", "한 살 전은 개월", "검색어에 이미 있는 나이", "프로필 없음"])
 def test_블로그_검색어의_나이는_겹치지_않게_붙고_프로필이_없으면_검색어를_그대로_쓴다(tmp_path, query, children, sent):
     assert _searched_query(tmp_path, query, children)[0] == sent
+
+
+def test_프로필_도구는_아이마다_이름과_나이를_돌려준다(tmp_path):
+    tools, store, _ = _tools(tmp_path)
+    store.save_profile(FamilyProfile(chat_id=1, children=(Child(2021, 6, "지우"),), region="성동구", has_car=True))
+
+    result = json.loads(tools["get_family_profile"].invoke({}))
+
+    assert result["아이"] == [{"이름": "지우", "나이": "5세 6개월"}]
