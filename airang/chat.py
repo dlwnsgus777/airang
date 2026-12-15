@@ -129,14 +129,17 @@ class ChatSession:
             self._show(f"지금: {self.now:%Y-%m-%d %H:%M} ({WEEKDAYS[self.now.weekday()]})")
 
     def _tick(self) -> None:
+        if not self._show_due_alerts():
+            self._show("보낼 알림이 없습니다.")
+
+    def _show_due_alerts(self) -> bool:
         reminders = self._app.due_reminders(self.now)
         alerts = self._app.due_alerts(self.now)
-        if not reminders and not alerts:
-            self._show("보낼 알림이 없습니다.")
         for it in reminders:
             self._show(f"[출발 알림] {it.place_key} — {it.departure_at:%m-%d %H:%M} 출발")
         for it in alerts:
             self._show(alert_line(it))
+        return bool(reminders or alerts)
 
     def _say(self, line: str) -> None:
         try:
