@@ -44,6 +44,8 @@
 
 - **In**: `SYSTEM_PROMPT`에 장소·시각을 준 출발 추천 요청 규칙과 "·" 이름 규칙을 넣는다.
 - **In**: 두 규칙이 프롬프트에 있는지 확인하는 테스트를 넣는다.
+- **In**: 혼잡도 장소 찾기에서 "·"를 띄어쓰기처럼 무시한다. "광화문 덕수궁"도 "광화문·덕수궁"으로 조회한다.
+- **Out**: 쉼표·`/`로 이어 쓴 이름. 두 곳을 말한 것일 수 있다 → 7-5
 - **Out**: 기존 재생 장면 12개 다시 녹화 → 7-1
 - **Out**: 새 재생 장면 "후보에 없는 장소로 출발 추천 요청" 추가 → 7-2
 - **Out**: `docs/scenario-report.md` 통과율 표 갱신 → 7-3
@@ -56,6 +58,7 @@
 | Phase | 목표 | 완료 기준 | 상태 |
 |-------|-----|---------|-----|
 | 1 | 출발 추천 요청 규칙과 "·" 이름 규칙을 프롬프트에 넣기 | 4-1 통과 | done |
+| 2 | 혼잡도 장소 찾기에서 "·"를 무시하기 | 4-2 통과 | todo |
 
 정비 해당 없음 — `SYSTEM_PROMPT` 문자열에 규칙 두 줄을 더하면 된다.
 
@@ -84,6 +87,37 @@
 추천은 schedule_departure로 장소, 도착 시각, 출발 시각, 추천 문장, 근거를 담아 묻는다.
 ```
 
+### Phase 2. 혼잡도 장소 찾기에서 "·" 무시 (Dec-6)
+
+**구현 대상 파일**
+
+| 파일 | 역할 |
+|------|------|
+| `airang/tools/crowd.py` | `match_place`와 `_overlapping`이 이름을 비교할 때 띄어쓰기와 "·"를 함께 지운다. |
+| `tests/test_crowd.py` | "·" 자리에 띄어쓰기나 빈칸 없이 쓴 이름을 공식 장소로 찾는지 확인한다. |
+
+**비즈니스 로직**
+
+- 입력 이름과 공식 이름 양쪽에서 띄어쓰기와 "·"를 지운 뒤 비교한다.
+- `normalize_place_name`은 바꾸지 않는다. 저장 키로도 쓰이기 때문이다. (Dec-6)
+- 쉼표와 `/`는 지우지 않는다.
+
+**코드 스니핏**
+
+```python
+def match_place(name: str, places: tuple[Place, ...]) -> Place | None:
+    key = _match_key(name)
+    exact = next((it for it in places if _match_key(it.name) == key), None)
+    ...
+
+def _overlapping(key: str, places: tuple[Place, ...]) -> list[Place]:
+    return [it for it in places if key in _match_key(it.name) or _match_key(it.name) in key]
+
+def _match_key(name: str) -> str:
+    # 부모는 "광화문·덕수궁"을 "광화문 덕수궁"처럼 띄어 쓰기도 한다
+    return normalize_place_name(name).replace("·", "")
+```
+
 ---
 
 ## 4. Verification
@@ -95,6 +129,18 @@
    - 확인 문구: `후보에 없어도 후보로 묻지 않는다`, `check_crowd로 혼잡도를 먼저 확인`, `"·"로 이어져 있으면`, `공식 이름`
 2. [x] `[REGRESSION]` `tests/test_agent.py`의 다른 프롬프트 문구 테스트 3개가 그대로 통과한다.
 3. [x] 전체 테스트 — `tests/test_scenarios.py` 재생 장면 12개만 `ReplayMismatchError`로 실패하고 나머지는 통과한다. `uv run ruff check`가 통과한다. (Dec-3)
+
+### 4-2. Phase 2
+
+#### "·" 대신 띄어 쓴 장소 이름
+1. [ ] `[NEW]` `tests/test_crowd.py` — `"가운뎃점 대신 띄어 쓰거나 붙여 쓴 이름은 가운뎃점이 든 공식 장소로 조회한다"`
+   - `광화문 덕수궁` → 광화문·덕수궁
+   - `광화문덕수궁` → 광화문·덕수궁
+   - `창덕궁 종묘` → 창덕궁·종묘
+2. [ ] `[NEW]` `tests/test_crowd.py` — `"쉼표나 빗금으로 이어 쓴 이름은 공식 장소로 조회하지 않는다"`
+   - `광화문, 덕수궁` → 없음
+   - `광화문/덕수궁` → 없음
+3. [ ] `[REGRESSION]` `tests/test_crowd.py`의 기존 이름 찾기 테스트가 그대로 통과한다. "광화문"은 여전히 두 곳이 겹쳐 조회하지 않는다.
 
 ### 수동 확인
 
@@ -132,3 +178,4 @@
 - 7-2. 새 재생 장면 "후보에 없는 광화문·덕수궁으로 출발 추천 요청"을 추가한다. `called = ["check_crowd"]`, `not_called = ["propose_candidate"]`로 확인한다. — 출처: Scope Out, Dec-3
 - 7-3. `docs/scenario-report.md` 통과율 표를 5번씩 다시 돌려 갱신한다. — 출처: Scope Out, Dec-3
 - 7-4. 7-1 뒤에 이 브랜치를 머지한다. — 출처: Scope Out, Dec-3, Dec-5
+- 7-5. 쉼표·`/`로 이어 쓴 이름을 어떻게 다룰지 정한다. — 출처: Scope Out, Dec-6

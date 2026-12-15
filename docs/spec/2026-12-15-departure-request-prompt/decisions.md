@@ -50,3 +50,13 @@
 - 선택 — A
 - 근거 — 다시 녹화 전에는 머지하면 안 되는 상태임을 PR에 드러낸다.
 - 연관 설계 — Dec-3(전제)
+
+### Dec-6. 혼잡도 장소 찾기만 띄어쓰기와 함께 "·"도 무시함
+- 영향도: local · 출처: ai-suggested
+- 문제 — 부모가 "광화문 덕수궁"처럼 "·" 대신 띄어 쓰면 `match_place`가 공식 이름 "광화문·덕수궁"을 찾지 못한다. `normalize_place_name`은 띄어쓰기만 지운다. 서울시 장소 121곳 중 "·"가 든 이름은 13곳이다.
+- 옵션
+  - (A) `crowd.py`의 `match_place`·`_overlapping`만 "·"를 무시한다
+  - (B) `normalize_place_name`이 "·"도 지운다
+- 선택 — A
+- 근거 — `normalize_place_name`은 후보·승인·알림의 저장 키로도 쓰여서, 바꾸면 이미 저장된 "·" 키를 찾지 못한다. 쉼표와 `/`는 두 곳을 말한 것일 수 있어 무시하지 않는다.
+- 연관 설계 — Dec-2(보완) · `airang/tools/crowd.py` · plan.md Phase 2 · 4-2
