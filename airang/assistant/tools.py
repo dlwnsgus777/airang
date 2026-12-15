@@ -40,17 +40,18 @@ class ToolLog:
     def from_messages(cls, messages) -> "ToolLog":
         log = cls()
         for it in messages:
-            if isinstance(it, ToolMessage) and it.name == "check_crowd":
-                try:
-                    data = json.loads(it.content)
-                except json.JSONDecodeError:
-                    continue
-                basis = data.get("basis_time")
-                log.crowd.append(CrowdResult(
-                    place_name=data["place_name"], status=CrowdStatus(data["status"]),
-                    official_name=data.get("official_name"), level=data.get("level"),
-                    basis_time=datetime.fromisoformat(basis) if basis else None,
-                    similar=tuple(data.get("similar") or ()), reason=data.get("reason")))
+            if not isinstance(it, ToolMessage) or it.name != "check_crowd":
+                continue
+            try:
+                data = json.loads(it.content)
+            except json.JSONDecodeError:
+                continue
+            basis = data.get("basis_time")
+            log.crowd.append(CrowdResult(
+                place_name=data["place_name"], status=CrowdStatus(data["status"]),
+                official_name=data.get("official_name"), level=data.get("level"),
+                basis_time=datetime.fromisoformat(basis) if basis else None,
+                similar=tuple(data.get("similar") or ()), reason=data.get("reason")))
         return log
 
 
