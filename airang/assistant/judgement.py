@@ -93,7 +93,7 @@ def _check_crowd_evidence(judgement, results):
         actual = levels.get(normalize_place_name(it.place))
         if it.crowd_level is not None and actual is None:
             evidence.append(it.model_copy(update={"crowd_level": None}))
-            if it.crowd_level not in (CrowdStatus.NOT_COVERED, CrowdStatus.UNAVAILABLE):
+            if it.crowd_level not in ("", CrowdStatus.NOT_COVERED, CrowdStatus.UNAVAILABLE):
                 notes.append(f"{it.place}은 혼잡도 정보가 없어요.")
             corrections.append(Correction("혼잡도 근거 없음", f"{it.place}: 이번 실행에서 받은 혼잡도가 없어 근거에서 뺐습니다."))
         elif it.crowd_level is not None and it.crowd_level != actual:
