@@ -205,6 +205,24 @@ def test_이번_실행에서_혼잡도를_받지_못한_장소의_혼잡도_근�
 
 
 @pytest.mark.parametrize("action", [Action.RECOMMEND, Action.ANSWER])
+@pytest.mark.parametrize(
+    ("crowd_level", "crowd_results"),
+    [
+        pytest.param("확인 불가", (CrowdResult("서울숲", CrowdStatus.UNAVAILABLE),), id="확인 불가라고 적음"),
+        pytest.param("혼잡도 정보 없음", (CrowdResult("서울숲", CrowdStatus.NOT_COVERED),), id="혼잡도 정보 없음이라고 적음"),
+    ],
+)
+def test_혼잡도_근거에_단계_대신_받은_상태를_적으면_근거는_비우고_메시지에는_알리지_않는다(action, crowd_level, crowd_results):
+    judgement = _crowd_judgement(action, crowd_level=crowd_level)
+
+    reviewed, corrections = review_judgement(judgement, _context(crowd_results=crowd_results))
+
+    assert reviewed.evidence[0].crowd_level is None
+    assert reviewed.message == judgement.message
+    assert [it.rule for it in corrections] == ["혼잡도 근거 없음"]
+
+
+@pytest.mark.parametrize("action", [Action.RECOMMEND, Action.ANSWER])
 def test_혼잡도_근거가_받은_혼잡도_단계와_다르면_받은_단계로_바꾼다(action):
     judgement = _crowd_judgement(action, crowd_level="여유")
     crowd_results = (CrowdResult("서울숲", CrowdStatus.FORECAST, level="약간 붐빔"),)

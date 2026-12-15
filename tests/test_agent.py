@@ -293,7 +293,33 @@ def test_시스템_프롬프트는_추천_여러_곳과_다시_보지_않기와_
 
 def test_시스템_프롬프트는_장소와_도착_시각을_준_출발_추천_요청을_후보로_묻지_않고_혼잡도부터_확인하게_하고_가운뎃점으로_이어진_이름을_장소_하나로_보게_안내한다():
     # arrange
-    expected = ("후보에 없어도 후보로 묻지 않는다", "check_crowd로 혼잡도를 먼저 확인", "\"확인 불가\"이거나 \"붐빔\"이면 추천하지 않는다", "\"·\"로 이어져 있으면", "공식 이름", "후보로 넣을 곳은 propose_candidate로 묻는다", "\"약간 붐빔\"인 곳은 더 나은 곳이 없으면 추천한다")
+    expected = ("후보에 없어도 후보로 묻지 않는다", "check_crowd로 혼잡도를 먼저 확인", "혼잡도가 \"붐빔\"이면 추천하지 않는다", "\"·\"로 이어져 있으면", "공식 이름", "후보로 넣을 곳은 propose_candidate로 묻는다", "\"약간 붐빔\"인 곳은 더 나은 곳이 없으면 추천한다")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []
+
+
+def test_시스템_프롬프트는_혼잡도를_확인할_수_없어도_이동_시간과_아이_나이와_날씨와_기억으로_추천하게_하고_한적하다고는_말하지_않게_안내한다():
+    # arrange
+    expected = ("\"혼잡도 정보 없음\"이나 \"확인 불가\"여도 이동 시간, 아이 나이, 날씨, 기억으로 추천한다",
+                "\"혼잡도 정보 없음\"이나 \"확인 불가\"인 장소를 한적하다고 말하지 않는다")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+    blocking = "\"확인 불가\"이거나" in SYSTEM_PROMPT
+
+    # assert
+    assert missing == []
+    assert blocking is False
+
+
+def test_시스템_프롬프트는_가까운_지점_혼잡도를_부모가_혼잡도를_물었을_때만_다시_조회하고_추천할_때는_조회하지_않게_안내한다():
+    # arrange
+    expected = ("부모가 어떤 곳의 혼잡도를 물었는데 check_crowd가 \"혼잡도 정보 없음\"을 돌려주면",
+                "추천할 때는 가까운 지점을 다시 조회하지 않는다")
 
     # act
     missing = [it for it in expected if it not in SYSTEM_PROMPT]
