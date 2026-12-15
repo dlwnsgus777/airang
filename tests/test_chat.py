@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from langchain_core.exceptions import ModelError, ModelRateLimitError
@@ -739,3 +739,44 @@ def test_알림장에_날짜가_있는_항목이_둘이면_일정_알림_질문_
 def test_help는_알림장_명령을_안내한다():
     # assert
     assert "/알림장" in HELP
+
+
+def test_시계를_넘기면_지금이_흐르고_now로_옮긴_시각부터_다시_흐른다(tmp_path):
+    real = [datetime(2026, 12, 15, 18, 0, tzinfo=KST)]
+    session = ChatSession(_assistant(tmp_path), THREAD_ID, real[0], [].append, None, None, clock=lambda: real[0])
+
+    real[0] += timedelta(minutes=5)
+    flowed = session.now
+    session.handle("/now 2026-12-19 07:59")
+    real[0] += timedelta(minutes=1)
+
+    assert (flowed, session.now) == (datetime(2026, 12, 15, 18, 5, tzinfo=KST),
+                                     datetime(2026, 12, 19, 8, 0, tzinfo=KST))
+
+
+@pytest.mark.parametrize(("now_text", "lines"), [
+    ("2026-12-21 19:59", []),
+    ("2026-12-21 20:00", ["[일정 알림] 체육복 — 12-21 20:00"]),
+], ids=["할 일이 없으면 아무것도 출력하지 않는다", "때가 된 일정 알림 줄을 보여 준다"])
+def test_자동_확인은_때가_된_알림만_보여_주고_할_일이_없으면_아무것도_출력하지_않는다(tmp_path, now_text, lines):
+    _scheduled_alert(tmp_path)
+    session, shown = _session(tmp_path)
+    session.handle(f"/now {now_text}")
+    before = len(shown)
+
+    session.check_due()
+
+    assert shown[before:] == lines
+
+
+def test_자동_확인은_돌_차례인_추천을_한_번만_돌려_나중에를_더한_카드로_묻는다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    ask, asked = _asking(Answer.REGISTER)
+    session, shown = _session(tmp_path, _turn_model_for(_departure_call("서울숲")), ask)
+    session.handle("/now 2026-12-12 08:00")
+
+    session.check_due()
+    session.check_due()
+
+    assert [(question.place_name, later) for question, later in asked] == [("서울숲", True)]
+    assert [it.place_key for it in _deps(tmp_path).store.list_scheduled_reminders()] == ["서울숲"]

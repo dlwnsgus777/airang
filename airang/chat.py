@@ -39,10 +39,14 @@ RATE_LIMIT_MESSAGE = "오늘 모델 사용 한도를 다 썼습니다. 한도가
 class ChatSession:
     def __init__(self, app: Assistant, thread_id: str, now: datetime,
                  show: Callable[[str], None], ask: Callable[[Question, bool], Answer | None],
-                 pick: Callable[[list[Question], bool, bool], list[Question] | None]):
+                 pick: Callable[[list[Question], bool, bool], list[Question] | None],
+                 clock: Callable[[], datetime] | None = None):
         self._app = app
         self._thread_id = thread_id
-        self.now = now
+        # 시계를 받으면 "지금"이 실제 시간처럼 흐른다. 안 받으면 /now로만 바뀐다
+        self._clock = clock
+        self._fixed_now = now
+        self._offset = now - clock() if clock else None
         self._show = show
         self._ask = ask
         self._pick = pick
@@ -83,6 +87,32 @@ class ChatSession:
             LOG.exception("대화 처리 실패: %s", line)
             self._show(f"처리하지 못했습니다: {_summary(error)}")
         return True
+
+    @property
+    def now(self) -> datetime:
+        return self._clock() + self._offset if self._clock else self._fixed_now
+
+    @now.setter
+    def now(self, value: datetime) -> None:
+        if self._clock:
+            self._offset = value - self._clock()
+        else:
+            self._fixed_now = value
+
+    def check_due(self) -> None:
+        """chat이 켜져 있는 동안 때가 된 알림과 돌 차례인 예약 실행을 명령 없이 처리한다."""
+        try:
+            self._show_due_alerts()
+            for kind in self._app.due_runs(self.now):
+                self._step(self._app.scheduled(kind, self.now), later=True)
+        except ModelRateLimitError:
+            self._show(RATE_LIMIT_MESSAGE)
+        except ModelError as error:
+            LOG.exception("예약 실행 중 모델 호출 실패")
+            self._show(f"비서를 부르지 못했습니다: {_summary(error)}")
+        except Exception as error:
+            LOG.exception("예약 실행 실패")
+            self._show(f"처리하지 못했습니다: {_summary(error)}")
 
     def _collect(self, line: str) -> None:
         if line:
