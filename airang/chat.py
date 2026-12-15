@@ -14,10 +14,12 @@ from airang.domain import (
     Answer,
     DomainError,
     QuestionsPendingError,
+    Reminder,
     normalize_place_name,
     parse_arrival,
 )
 from airang.tools.blog import blog_lines
+from airang.tools.crowd import CrowdResult, CrowdStatus
 
 PENDING_GUIDE = "먼저 답을 기다리는 질문에 답해 주세요."
 NOTICE_GUIDE = "알림장을 붙여 넣고 빈 줄에서 Enter를 누르세요."
@@ -33,6 +35,8 @@ HELP = "\n".join([
 ])
 LOG = logging.getLogger(__name__)
 CARD_WIDTH = 42
+CROWD_SENTENCES = {"여유": "한산해요", "보통": "사람이 적당해요", "약간 붐빔": "사람이 조금 많아요", "붐빔": "사람이 많아요"}
+NO_LEVEL = (CrowdStatus.NOT_COVERED, CrowdStatus.UNAVAILABLE)
 RATE_LIMIT_MESSAGE = "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."
 
 
@@ -166,7 +170,8 @@ class ChatSession:
         reminders = self._app.due_reminders(self.now)
         alerts = self._app.due_alerts(self.now)
         for it in reminders:
-            self._show(f"[출발 알림] {it.place_key} — {it.departure_at:%m-%d %H:%M} 출발")
+            for line in departure_alert_lines(it, self._app.crowd_now(it.place_key, self.now)):
+                self._show(line)
         for it in alerts:
             self._show(alert_line(it))
         return bool(reminders or alerts)
@@ -218,6 +223,13 @@ class ChatSession:
         self._step(result, later)
 
 
+def departure_alert_lines(reminder: Reminder, crowd: CrowdResult) -> list[str]:
+    place = reminder.place_key
+    sentence = CROWD_SENTENCES.get(crowd.level) if crowd.status not in NO_LEVEL else None
+    now_line = f"지금 {place}{_topic(place)} {sentence}." if sentence else "지금 사람이 얼마나 있는지는 확인하지 못했어요."
+    return ["[출발 알림]", f"오늘은 {place}에 가는 날이에요. {reminder.departure_at:%H:%M}에 출발하세요.", now_line]
+
+
 def alert_line(alert: Alert) -> str:
     return f"[일정 알림] {alert.text} — {alert.notify_at:%m-%d %H:%M}" + (" (매주)" if alert.weekly else "")
 
@@ -225,3 +237,9 @@ def alert_line(alert: Alert) -> str:
 def _summary(error: Exception) -> str:
     first = (str(error).splitlines() or [type(error).__name__])[0]
     return first.split(" {", 1)[0].strip()
+
+
+def _topic(word: str) -> str:
+    # 마지막 글자에 받침이 있으면 "은", 없으면 "는"
+    last = ord(word[-1]) - 0xAC00
+    return "은" if 0 <= last < 11172 and last % 28 else "는"

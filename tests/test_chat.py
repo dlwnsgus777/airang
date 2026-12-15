@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage
 from prompt_toolkit.utils import get_cwidth
 
 from airang.assistant.questions import Question
-from airang.chat import HELP, ChatSession
+from airang.chat import HELP, ChatSession, departure_alert_lines
 from airang.chat_screen import ToolProgress, ask_profile, question_card, welcome_lines
 from airang.config import Settings
 from airang.domain import (
@@ -20,6 +20,7 @@ from airang.domain import (
     Reminder,
     WrongAnswerError,
 )
+from airang.tools.crowd import CrowdResult, CrowdStatus
 from tests.test_agent import FakeChatModel, _deps
 from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
 
@@ -380,19 +381,48 @@ def _scheduled_departure(tmp_path):
         Reminder("서울숲", datetime(2026, 12, 19, 10, 20, tzinfo=KST)))
 
 
-@pytest.mark.parametrize(("now_text", "line"), [
-    ("2026-12-19 10:19", "보낼 알림이 없습니다."),
-    ("2026-12-19 10:20", "[출발 알림] 서울숲 — 12-19 10:20 출발"),
-], ids=["출발 시각 전이면 보낼 알림이 없다", "출발 시각이 되면 알림 줄을 보여 준다"])
-def test_tick은_now로_옮긴_시각으로_보낼_출발_알림을_판단한다(tmp_path, now_text, line):
+@pytest.mark.parametrize(("now_text", "lines"), [
+    ("2026-12-19 10:19", ["보낼 알림이 없습니다."]),
+    ("2026-12-19 10:20", ["[출발 알림]", "오늘은 서울숲에 가는 날이에요. 10:20에 출발하세요.",
+                          "지금 사람이 얼마나 있는지는 확인하지 못했어요."]),
+], ids=["출발 시각 전이면 보낼 알림이 없다", "출발 시각이 되면 알림을 보여 준다"])
+def test_tick은_now로_옮긴_시각으로_보낼_출발_알림을_판단한다(tmp_path, now_text, lines):
     _scheduled_departure(tmp_path)
     session, shown = _session(tmp_path)
     session.handle(f"/now {now_text}")
+    before = len(shown)
 
     kept = session.handle("/tick")
 
     assert kept is True
-    assert shown[-1] == line
+    assert shown[before:] == lines
+
+
+def test_출발_알림은_그_장소의_지금_사람_수를_문장으로_알린다(tmp_path):
+    _deps(tmp_path).store.save_reminder(Reminder("광화문·덕수궁", datetime(2026, 12, 10, 9, 40, tzinfo=KST)))
+    session, shown = _session(tmp_path)
+    session.handle("/now 2026-12-10 09:40")
+    before = len(shown)
+
+    session.handle("/tick")
+
+    assert shown[before:] == ["[출발 알림]", "오늘은 광화문·덕수궁에 가는 날이에요. 09:40에 출발하세요.",
+                              "지금 광화문·덕수궁은 사람이 적당해요."]
+
+
+@pytest.mark.parametrize(("place", "level", "line"), [
+    ("서울숲", "여유", "지금 서울숲은 한산해요."),
+    ("서울숲", "보통", "지금 서울숲은 사람이 적당해요."),
+    ("서울숲", "약간 붐빔", "지금 서울숲은 사람이 조금 많아요."),
+    ("서울숲", "붐빔", "지금 서울숲은 사람이 많아요."),
+    ("코엑스", "보통", "지금 코엑스는 사람이 적당해요."),
+], ids=["여유", "보통", "약간 붐빔", "붐빔", "받침 없는 이름"])
+def test_출발_알림의_사람_수_문장은_혼잡도_단계마다_다르다(place, level, line):
+    crowd = CrowdResult(place, CrowdStatus.CURRENT_BEFORE_FORECAST, place, level)
+
+    lines = departure_alert_lines(Reminder(place, datetime(2026, 12, 19, 9, 30, tzinfo=KST)), crowd)
+
+    assert lines[-1] == line
 
 
 def _scheduled_alert(tmp_path):

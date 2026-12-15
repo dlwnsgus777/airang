@@ -31,7 +31,7 @@ from airang.domain import (
     require_kst,
 )
 from airang.tools.blog import BlogResult
-from airang.tools.crowd import Place
+from airang.tools.crowd import CrowdResult, Place, get_crowd
 
 SEARCH_MESSAGE = ("주중 탐색 시각입니다. 사는 곳 주변에서 아이와 갈 만한 곳을 블로그에서 찾아 부모에게 보여 주세요. "
                   "후보는 묻지 말고, 가 보고 싶은 곳이 있으면 말해 달라고 해 주세요.")
@@ -176,6 +176,10 @@ class Assistant:
             it.fire(now)
             store.save_alert(it)
         return shown
+
+    def crowd_now(self, place_name: str, now: datetime) -> CrowdResult:
+        deps = self._deps
+        return get_crowd(place_name, require_kst(now), deps.places, deps.recorder, deps.settings)
 
     def profile(self) -> FamilyProfile | None:
         return self._deps.store.get_profile()
