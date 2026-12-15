@@ -157,7 +157,7 @@ def test_기억_도구는_부모가_말해_둔_조건을_모두_돌려준다(tmp
     assert result == ["주말 오전만 가능", "실내 선호"]
 
 
-def test_블로그_도구는_최신순을_고르면_날짜순으로_검색하고_기록기에_쌓는다(tmp_path):
+def test_블로그_도구는_늘_날짜순으로_검색하고_기록기에_쌓는다(tmp_path):
     requests = []
 
     def handler(request):
@@ -169,7 +169,7 @@ def test_블로그_도구는_최신순을_고르면_날짜순으로_검색하고
     settings = Settings(seoul_api_key="test-key", naver_client_id="test-id", naver_client_secret="test-secret")
     tools, _, log = _tools(tmp_path, mode="real", handler=handler, settings=settings)
 
-    tools["search_blog_posts"].invoke({"query": "판교 키즈카페", "latest": True})
+    tools["search_blog_posts"].invoke({"query": "판교 키즈카페"})
 
     assert requests[0].url.params["sort"] == "date"
     assert len(log.blog) == 1

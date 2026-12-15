@@ -699,7 +699,7 @@ def test_승인으로_멈춘_도구는_콜백에_알리지_않고_승인한_뒤_
 
 BLOG_QUERY = "판교 키즈카페"
 EXAMPLE_LINK = "https://example.com/airang/"
-BLOG_NOTICE = "블로그 검색결과 3개를 부모에게 보여 줬습니다"
+BLOG_NOTICE = "블로그 검색결과 1개를 부모에게 보여 줬습니다"
 
 
 def _blog_search():
@@ -744,7 +744,7 @@ def test_블로그_검색은_비서에게_부모에게_보여_준_글_수만_알
 def test_블로그_검색_결과는_그_단계의_결과로_부모에게_돌아간다(tmp_path):
     first, _ = _searched(tmp_path)
 
-    assert [(it.query, len(it.posts)) for it in first.blog_results] == [(BLOG_QUERY, 3)]
+    assert [(it.query, len(it.posts)) for it in first.blog_results] == [(BLOG_QUERY, 1)]
 
 
 def test_블로그_검색_결과는_같은_대화의_다음_메시지_결과에_다시_들어가지_않는다(tmp_path):
@@ -759,7 +759,7 @@ def test_질문에_답해_이어진_단계에서_검색한_블로그_결과는_�
 
     result = assistant.answer(question.approval_id, Answer.ADD, LATER)
 
-    assert [(it.query, len(it.posts)) for it in result.blog_results] == [(BLOG_QUERY, 3)]
+    assert [(it.query, len(it.posts)) for it in result.blog_results] == [(BLOG_QUERY, 1)]
 
 
 SEARCH_AT = datetime(2026, 12, 9, 20, 0, tzinfo=KST)
