@@ -18,7 +18,11 @@ CHECKPOINT_SERDE = JsonPlusSerializer(allowed_msgpack_modules=[
 
 
 def build_app(settings: Settings, callbacks=(), recorder: Recorder | None = None) -> Assistant:
-    recorder = recorder or Recorder(settings.mode, httpx.Client())
+    if recorder is None:
+        if settings.mode == "real":
+            recorder = Recorder(settings.mode, httpx.Client(), root=settings.runs_dir / "api")
+        else:
+            recorder = Recorder(settings.mode, httpx.Client())
     deps = AssistantDeps(store=Store(settings.db_path), recorder=recorder, settings=settings,
                          places=tuple(load_places()))
     checkpointer = SqliteSaver(sqlite3.connect(settings.checkpoint_path, check_same_thread=False),
