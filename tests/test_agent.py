@@ -289,3 +289,14 @@ def test_시스템_프롬프트는_추천_여러_곳과_다시_보지_않기와_
 
     # assert
     assert missing == []
+
+
+def test_시스템_프롬프트는_장소와_도착_시각을_준_출발_추천_요청을_후보로_묻지_않고_혼잡도부터_확인하게_하고_가운뎃점으로_이어진_이름을_장소_하나로_보게_안내한다():
+    # arrange
+    expected = ("후보에 없어도 후보로 묻지 않는다", "check_crowd로 혼잡도를 먼저 확인", "\"확인 불가\"이거나 \"붐빔\"이면 추천하지 않는다", "\"·\"로 이어져 있으면", "공식 이름", "후보로 넣을 곳은 propose_candidate로 묻는다", "\"약간 붐빔\"인 곳은 더 나은 곳이 없으면 추천한다")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []
