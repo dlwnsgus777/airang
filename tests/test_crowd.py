@@ -70,6 +70,24 @@ def test_공백만_다른_이름은_공식_장소로_조회한다(name):
 
 
 @pytest.mark.parametrize(("name", "expected"), [
+    ("광화문 덕수궁", Place("POI009", "광화문·덕수궁")),
+    ("광화문덕수궁", Place("POI009", "광화문·덕수궁")),
+    ("창덕궁 종묘", Place("POI012", "창덕궁·종묘")),
+])
+def test_가운뎃점_대신_띄어_쓰거나_붙여_쓴_이름은_가운뎃점이_든_공식_장소로_조회한다(name, expected):
+    place = match_place(name, load_places())
+
+    assert place == expected
+
+
+@pytest.mark.parametrize("name", ["광화문, 덕수궁", "광화문/덕수궁"])
+def test_쉼표나_빗금으로_이어_쓴_이름은_공식_장소로_조회하지_않는다(name):
+    place = match_place(name, load_places())
+
+    assert place is None
+
+
+@pytest.mark.parametrize(("name", "expected"), [
     ("서울숲", Place("POI101", "서울숲공원")),
     ("남산", Place("POI091", "남산공원")),
     ("광화문", None),

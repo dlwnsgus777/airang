@@ -48,8 +48,8 @@ def load_places(path: Path = Path("fixtures/seoul_places.csv")) -> tuple[Place, 
 
 
 def match_place(name: str, places: tuple[Place, ...]) -> Place | None:
-    key = normalize_place_name(name)
-    exact = next((it for it in places if normalize_place_name(it.name) == key), None)
+    key = _match_key(name)
+    exact = next((it for it in places if _match_key(it.name) == key), None)
     if exact is not None:
         return exact
     overlapping = _overlapping(key, places)
@@ -57,7 +57,7 @@ def match_place(name: str, places: tuple[Place, ...]) -> Place | None:
 
 
 def similar_names(name: str, places: tuple[Place, ...]) -> tuple[str, ...]:
-    overlapping = _overlapping(normalize_place_name(name), places)
+    overlapping = _overlapping(_match_key(name), places)
     return tuple(it.name for it in overlapping[:MAX_SIMILAR])
 
 
@@ -123,5 +123,9 @@ def _parse(text: str) -> datetime:
 
 
 def _overlapping(key: str, places: tuple[Place, ...]) -> list[Place]:
-    return [it for it in places
-            if key in normalize_place_name(it.name) or normalize_place_name(it.name) in key]
+    return [it for it in places if key in _match_key(it.name) or _match_key(it.name) in key]
+
+
+def _match_key(name: str) -> str:
+    """혼잡도 장소 찾기에서만 쓰는 비교 키 — 띄어쓰기와 가운뎃점을 무시한다."""
+    return normalize_place_name(name).replace("·", "")
