@@ -4,7 +4,7 @@ from datetime import date, datetime, time
 from langchain_core.tools import BaseTool, tool
 
 from airang.assistant.tools import DATE_FORMAT_ERROR, PROFILE_CHANGED, AssistantDeps, ToolLog
-from airang.domain import KST, VISIT_BLOCK, Answer, normalize_place_name, weekend_of
+from airang.domain import KST, VISIT_BLOCK, WEEKDAYS, Answer, normalize_place_name, weekend_of
 
 
 def record_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseTool]:
@@ -80,4 +80,19 @@ def record_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseT
         deps.store.save_profile(replace(profile, **changes))
         return " ".join(PROFILE_CHANGED[key](value) for key, value in changes.items())
 
-    return [stop_alert, save_memory, mark_weekend_busy, mark_visited, mark_never_again, update_profile]
+    @tool
+    def update_recommend_time(weekday: str, time: str) -> str:
+        """부모가 추천 받을 요일이나 시각을 바꿔 달라고 하면 매주 추천 요일과 시각을 바꾼다.
+        weekday는 월·화·수·목·금·토·일 중 한 글자, time은 'HH:MM'이다. 승인 없이 바로 바꾼다."""
+        if len(weekday) != 1 or weekday not in WEEKDAYS:
+            return "요일은 월, 화, 수, 목, 금, 토, 일 중 하나로 주세요"
+        try:
+            clock = datetime.strptime(time, "%H:%M").time()
+        except ValueError:
+            return "시각은 HH:MM으로 주세요"
+        schedule = replace(deps.store.get_schedule(), recommend_weekday=WEEKDAYS.index(weekday), recommend_time=clock)
+        deps.store.save_schedule(schedule)
+        return f"추천을 매주 {weekday}요일 {clock:%H:%M}에 드립니다."
+
+    return [stop_alert, save_memory, mark_weekend_busy, mark_visited, mark_never_again, update_profile,
+            update_recommend_time]

@@ -338,6 +338,35 @@ def test_프로필이_없으면_프로필_바꾸기는_프로필_없음을_돌�
     assert store.get_profile() is None
 
 
+@pytest.mark.parametrize(("weekday", "clock", "expected_weekday", "result"), [
+    ("일", "08:00", 6, "추천을 매주 일요일 08:00에 드립니다."),
+    ("토", "10:30", 5, "추천을 매주 토요일 10:30에 드립니다."),
+], ids=["일요일로", "같은 토요일 다른 시각으로"])
+def test_추천_시각_바꾸기는_승인_없이_추천_요일과_시각만_바꾸고_바뀐_시각을_알린다(tmp_path, weekday, clock,
+                                                              expected_weekday, result):
+    tools, store, _ = _tools(tmp_path)
+
+    answer = tools["update_recommend_time"].invoke({"weekday": weekday, "time": clock})
+
+    schedule = store.get_schedule()
+    assert answer == result
+    assert (schedule.recommend_weekday, schedule.recommend_time.strftime("%H:%M")) == (expected_weekday, clock)
+    assert (schedule.search_weekday, schedule.search_time) == (Schedule().search_weekday, Schedule().search_time)
+
+
+@pytest.mark.parametrize(("weekday", "clock", "result"), [
+    ("주말", "08:00", "요일은 월, 화, 수, 목, 금, 토, 일 중 하나로 주세요"),
+    ("토", "8시", "시각은 HH:MM으로 주세요"),
+], ids=["요일이 아님", "시각 형식이 아님"])
+def test_추천_시각_바꾸기는_요일이나_시각이_잘못되면_저장하지_않고_오류를_돌려준다(tmp_path, weekday, clock, result):
+    tools, store, _ = _tools(tmp_path)
+
+    answer = tools["update_recommend_time"].invoke({"weekday": weekday, "time": clock})
+
+    assert answer == result
+    assert store.get_schedule() == Schedule()
+
+
 def _alert_args(due_date):
     return {"text": "체육복", "due_date": due_date, "weekly": False, "message": "체육복 챙기라고 알려 드릴까요?"}
 

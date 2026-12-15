@@ -26,7 +26,7 @@ TOOL_LABELS = {
     "mark_weekend_busy": "바쁜 주말 저장", "mark_visited": "다녀온 곳 저장",
     "schedule_alert": "일정 알림 등록", "stop_alert": "일정 알림 멈춤",
     "mark_never_again": "다시 보지 않기 저장", "list_crowd_places": "혼잡도 지점 확인",
-    "update_profile": "가족 프로필 바꾸기",
+    "update_profile": "가족 프로필 바꾸기", "update_recommend_time": "추천 시각 바꾸기",
 }
 
 BUNNY = (

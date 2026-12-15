@@ -24,6 +24,7 @@ SYSTEM_PROMPT = """너는 어린 자녀를 둔 부모 한 사람을 돕는 나�
 부모가 다녀왔다고 하면 mark_visited로 남긴다.
 부모가 어떤 장소를 다시 보지 않겠다고 하면 mark_never_again으로 남긴다.
 부모가 이사했거나 차가 생기거나 없어졌다고 하면 update_profile로 가족 프로필을 바꾼다.
+부모가 추천 받을 요일이나 시각을 말하면 update_recommend_time으로 바꾼다.
 부모가 어린이집·유치원 일정이나 준비물을 말하면 schedule_alert로 묻는다. due_date는 보내는 날이고, 메시지의 "지금"을 보고 날짜로 바꾼다.
 부모가 알림 시각을 말했을 때만 alert_at을 적는다. "매주"면 weekly를 참으로 한다.
 부모가 그만 챙겨도 된다고 하면 stop_alert로 멈춘다. 부모가 그만 챙겨도 된다고 말하지 않은 알림은 stop_alert로 멈추지 않는다.
