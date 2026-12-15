@@ -20,7 +20,7 @@
 - 근거 — 나눠 다루면 공식 이름으로 혼잡도를 조회하지 못한다.
 - 연관 설계 — `airang/assistant/prompt.py` · plan.md Phase 1
 
-### Dec-3. 재생 장면 다시 녹화·새 장면·통과율 표는 맨 마지막에 하고, 그때까지 이 브랜치는 재생 장면 테스트가 실패한 채로 둠
+### Dec-3. 재생 장면 다시 녹화·새 장면·통과율 표는 맨 마지막에 하고, 그때까지 이 브랜치는 재생 장면 테스트가 실패한 채로 둠 [SUPERSEDED by Dec-8]
 - 영향도: significant · 출처: user-suggested
 - 문제 — 재생 모델은 저장한 응답마다 입력 digest를 확인한다(`RecordedChatModel`). digest에 시스템 프롬프트가 들어가서, 프롬프트를 바꾸면 `tests/test_scenarios.py`의 재생 장면 13개가 `ReplayMismatchError`로 실패한다.
 - 옵션
@@ -41,7 +41,7 @@
 - 근거 — 재생 장면은 Dec-3에 따라 맨 마지막에 한다. 모델이 실제로 따르는지는 수동 확인으로 본다.
 - 연관 설계 — Dec-3(전제) · `tests/test_agent.py` · plan.md 4-1
 
-### Dec-5. 재생 장면 테스트가 실패하는 동안 PR은 draft로 올림
+### Dec-5. 재생 장면 테스트가 실패하는 동안 PR은 draft로 올림 [SUPERSEDED by Dec-9]
 - 영향도: local · 출처: ai-selected
 - 문제 — Dec-3에 따라 이 브랜치는 테스트 13개가 실패한다. PR을 어떤 상태로 올릴지 정해야 했다.
 - 옵션
@@ -60,3 +60,35 @@
 - 선택 — A
 - 근거 — `normalize_place_name`은 후보·승인·알림의 저장 키로도 쓰여서, 바꾸면 이미 저장된 "·" 키를 찾지 못한다. 쉼표와 `/`는 두 곳을 말한 것일 수 있어 무시하지 않는다.
 - 연관 설계 — Dec-2(보완) · `airang/tools/crowd.py` · plan.md Phase 2 · 4-2
+
+### Dec-7. 실제 모드 외부 API 응답은 실행 기록 폴더의 `api/`에 저장함
+- 영향도: local · 출처: ai-suggested
+- 문제 — 실제 모드 `Recorder`가 재생 모드와 같은 `fixtures/api/`에 응답을 저장해서, 실제 모드로 돌릴 때마다 git에 올라간 `fixtures/api/seoul/POI009.json`이 바뀐다.
+- 옵션
+  - (A) 실제 모드 응답은 `settings.runs_dir / "api"`에 저장한다
+  - (B) 실제 모드는 응답을 저장하지 않는다
+- 선택 — A
+- 근거 — 재생 모드는 지금처럼 `fixtures/api/`만 읽고, 실제로 받은 응답은 실행 기록과 같은 곳에 남는다. `AIRANG_RUNS_DIR`를 임시 폴더로 두면 응답도 그 폴더로 간다.
+- 연관 설계 — `airang/app.py` `build_app()` · plan.md Phase 3 · seoul-sample-key plan.md 7-3
+
+### Dec-8. 녹화한 모델 응답과 재생 장면 테스트를 지우고 지금 머지함
+- 영향도: significant · 출처: user-suggested
+- 문제 — 프롬프트 변경으로 녹화한 모델 응답 12개가 모두 맞지 않는다. Dec-3은 재녹화 전까지 머지를 미뤘다.
+- 옵션
+  - (A) Dec-3대로 재녹화 뒤에 머지한다
+  - (B) 녹화한 모델 응답 `fixtures/scenarios/*/llm/`과 `tests/test_scenarios.py`를 지우고 지금 머지한다
+- 선택 — B
+- 근거 — 녹화는 맨 마지막에 새로 한다. `tests/test_scenarios.py`는 코드 기능이 아닌 녹화 파일을 검사하는 테스트다. 재생 확인은 `airang.cli scenario` 명령으로 한다. 장면별 `api/`와 `scenario.toml`은 재녹화 입력이라 남긴다.
+- 연관 설계 — Dec-3(대체) · `fixtures/scenarios/*/llm/` · `tests/test_scenarios.py` · plan.md Phase 4 · 7-1~7-4
+- 변경 히스토리 — Dec-3 대체, 사용자 승인
+
+### Dec-9. PR을 draft에서 일반 PR로 바꿔 머지함
+- 영향도: local · 출처: user-suggested
+- 문제 — Dec-5는 재생 장면 테스트가 실패하는 동안 PR을 draft로 두었다.
+- 옵션
+  - (A) draft로 둔다
+  - (B) 일반 PR로 바꿔 머지한다
+- 선택 — B
+- 근거 — Dec-8로 실패하는 테스트가 없어진다.
+- 연관 설계 — Dec-8(전제)
+- 변경 히스토리 — Dec-5 대체, 사용자 승인

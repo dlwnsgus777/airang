@@ -45,6 +45,8 @@
 - **In**: `SYSTEM_PROMPT`에 장소·시각을 준 출발 추천 요청 규칙과 "·" 이름 규칙을 넣는다.
 - **In**: 두 규칙이 프롬프트에 있는지 확인하는 테스트를 넣는다.
 - **In**: 혼잡도 장소 찾기에서 "·"를 띄어쓰기처럼 무시한다. "광화문 덕수궁"도 "광화문·덕수궁"으로 조회한다.
+- **In**: 실제 모드 외부 API 응답을 `runs/api/`에 저장한다. 재생용 `fixtures/api/`를 덮어쓰지 않는다.
+- **In**: 녹화한 모델 응답 `fixtures/scenarios/*/llm/`과 `tests/test_scenarios.py`를 지운다. (Dec-8)
 - **Out**: 쉼표·`/`로 이어 쓴 이름. 두 곳을 말한 것일 수 있다 → 7-5
 - **Out**: 기존 재생 장면 12개 다시 녹화 → 7-1
 - **Out**: 새 재생 장면 "후보에 없는 장소로 출발 추천 요청" 추가 → 7-2
@@ -59,6 +61,8 @@
 |-------|-----|---------|-----|
 | 1 | 출발 추천 요청 규칙과 "·" 이름 규칙을 프롬프트에 넣기 | 4-1 통과 | done |
 | 2 | 혼잡도 장소 찾기에서 "·"를 무시하기 | 4-2 통과 | done |
+| 3 | 실제 모드 외부 API 응답을 실행 기록 폴더에 저장하기 | 4-3 통과 | todo |
+| 4 | 녹화한 모델 응답과 재생 장면 테스트 지우기 | 4-4 통과 | todo |
 
 정비 해당 없음 — `SYSTEM_PROMPT` 문자열에 규칙 두 줄을 더하면 된다.
 
@@ -118,6 +122,37 @@ def _match_key(name: str) -> str:
     return normalize_place_name(name).replace("·", "")
 ```
 
+### Phase 3. 실제 모드 외부 API 응답 저장 위치 (Dec-7)
+
+**구현 대상 파일**
+
+| 파일 | 역할 |
+|------|------|
+| `airang/app.py` | `build_app()`이 기본 `Recorder`를 만들 때 실제 모드면 `settings.runs_dir / "api"`를 저장 위치로 준다. |
+| `tests/test_cli.py` 또는 새 테스트 파일 | 실제 모드 앱의 외부 API 응답이 실행 기록 폴더에 저장되고 `fixtures/api/`는 그대로인지 확인한다. |
+
+**비즈니스 로직**
+
+- 재생 모드는 지금처럼 `fixtures/api/`를 읽는다.
+- 실제 모드는 받은 응답을 `settings.runs_dir / "api" / record`에 저장한다.
+- `build_app()`에 `recorder`를 넘기는 시나리오 경로는 바꾸지 않는다.
+
+**코드 스니핏**
+
+```python
+def build_app(settings: Settings, callbacks=(), recorder: Recorder | None = None) -> Assistant:
+    # 실제 모드 응답이 재생용 fixtures/api를 덮어쓰지 않게 실행 기록 폴더에 둔다
+    api_root = settings.runs_dir / "api" if settings.mode == "real" else Path("fixtures/api")
+    recorder = recorder or Recorder(settings.mode, httpx.Client(), root=api_root)
+    ...
+```
+
+### Phase 4. 녹화한 모델 응답과 재생 장면 테스트 지우기 (Dec-8)
+
+- `git rm -r fixtures/scenarios/*/llm`
+- `git rm tests/test_scenarios.py`
+- 장면별 `api/`와 `scenario.toml`은 남긴다.
+
 ---
 
 ## 4. Verification
@@ -141,6 +176,16 @@ def _match_key(name: str) -> str:
    - `광화문, 덕수궁` → 없음
    - `광화문/덕수궁` → 없음
 3. [x] `[REGRESSION]` `tests/test_crowd.py`의 기존 이름 찾기 테스트가 그대로 통과한다. "광화문"은 여전히 두 곳이 겹쳐 조회하지 않는다.
+
+### 4-3. Phase 3
+
+#### 실제 모드 외부 API 응답 저장 위치
+1. [ ] `[NEW]` `"실제 모드 앱이 받은 외부 API 응답은 실행 기록 폴더에 저장하고 재생용 응답 폴더는 바꾸지 않는다"`
+2. [ ] `[NEW]` `"재생 모드 앱은 재생용 응답 폴더의 응답을 읽는다"`
+
+### 4-4. Phase 4
+
+1. [ ] `fixtures/scenarios/*/llm/`과 `tests/test_scenarios.py`가 없다. 전체 테스트가 모두 통과한다. `uv run ruff check`가 통과한다.
 
 ### 수동 확인
 
@@ -174,8 +219,8 @@ def _match_key(name: str) -> str:
 
 ## 7. Backlog
 
-- 7-1. 기존 재생 장면 12개를 실제 모드로 다시 녹화한다. — 출처: Scope Out, Dec-3
+- 7-1. 재생 장면 12개를 실제 모드로 새로 녹화한다(Dec-8로 기존 녹화는 지움). — 출처: Scope Out, Dec-3
 - 7-2. 새 재생 장면 "후보에 없는 광화문·덕수궁으로 출발 추천 요청"을 추가한다. `called = ["check_crowd"]`, `not_called = ["propose_candidate"]`로 확인한다. — 출처: Scope Out, Dec-3
 - 7-3. `docs/scenario-report.md` 통과율 표를 5번씩 다시 돌려 갱신한다. — 출처: Scope Out, Dec-3
-- 7-4. 7-1 뒤에 이 브랜치를 머지한다. — 출처: Scope Out, Dec-3, Dec-5
+- 7-4. ~~7-1 뒤에 이 브랜치를 머지한다.~~ Dec-8로 지금 머지한다. — 출처: Scope Out, Dec-3, Dec-5
 - 7-5. 쉼표·`/`로 이어 쓴 이름을 어떻게 다룰지 정한다. — 출처: Scope Out, Dec-6
