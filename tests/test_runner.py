@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from datetime import date, datetime, time
 
@@ -258,6 +259,27 @@ def test_혼잡도_도구_결과_없이_혼잡도_근거를_단_추천은_혼잡
 
     assert len(result.questions) == 1
     assert result.questions[0].message.split("\n")[0].endswith("서울숲은 혼잡도 정보가 없어요.")
+
+
+def test_비서가_날씨를_확인한_뒤_묻는_출발_추천_카드에는_도착_시각의_기온과_강수_확률_줄이_붙는다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    (tmp_path / "weather").mkdir()
+    (tmp_path / "weather" / "37.54_127.04.json").write_text(json.dumps({"hourly": {
+        "time": ["2026-12-12T09:00", "2026-12-12T10:00"],
+        "temperature_2m": [1.5, 3.2],
+        "precipitation_probability": [10, 20],
+        "precipitation": [0.0, 0.1],
+    }}), encoding="utf-8")
+    weather = AIMessage(content="", tool_calls=[
+        {"name": "check_weather", "args": {"latitude": 37.54, "longitude": 127.04, "arrival": "2026-12-12 10:00"},
+         "id": "call_weather"}])
+    def model_for(thread_id, step):
+        return FakeChatModel(responses=[weather, _departure("서울숲"), _final_judgement()])
+
+    result = _assistant(tmp_path, model_for).start("주말 계획 세워 줘", NOW, "thread-1")
+
+    assert len(result.questions) == 1
+    assert "날씨 3.2℃ · 강수 20%" in result.questions[0].message.split("\n")
 
 
 def test_질문으로_보인_추천은_보낸_추천으로_기록된다(tmp_path):
@@ -677,7 +699,7 @@ def test_승인으로_멈춘_도구는_콜백에_알리지_않고_승인한_뒤_
 
 BLOG_QUERY = "판교 키즈카페"
 EXAMPLE_LINK = "https://example.com/airang/"
-BLOG_NOTICE = "블로그 검색결과 3개를 부모에게 보여 줬습니다"
+BLOG_NOTICE = "블로그 검색결과 1개를 부모에게 보여 줬습니다"
 
 
 def _blog_search():
@@ -722,7 +744,7 @@ def test_블로그_검색은_비서에게_부모에게_보여_준_글_수만_알
 def test_블로그_검색_결과는_그_단계의_결과로_부모에게_돌아간다(tmp_path):
     first, _ = _searched(tmp_path)
 
-    assert [(it.query, len(it.posts)) for it in first.blog_results] == [(BLOG_QUERY, 3)]
+    assert [(it.query, len(it.posts)) for it in first.blog_results] == [(BLOG_QUERY, 1)]
 
 
 def test_블로그_검색_결과는_같은_대화의_다음_메시지_결과에_다시_들어가지_않는다(tmp_path):
@@ -737,7 +759,7 @@ def test_질문에_답해_이어진_단계에서_검색한_블로그_결과는_�
 
     result = assistant.answer(question.approval_id, Answer.ADD, LATER)
 
-    assert [(it.query, len(it.posts)) for it in result.blog_results] == [(BLOG_QUERY, 3)]
+    assert [(it.query, len(it.posts)) for it in result.blog_results] == [(BLOG_QUERY, 1)]
 
 
 SEARCH_AT = datetime(2026, 12, 9, 20, 0, tzinfo=KST)

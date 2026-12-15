@@ -326,3 +326,27 @@ def test_시스템_프롬프트는_가까운_지점_혼잡도를_부모가_혼�
 
     # assert
     assert missing == []
+
+
+def test_시스템_프롬프트는_지역을_말하며_갈_곳을_물으면_블로그_글도_함께_보여_주게_안내한다():
+    # arrange
+    expected = ("부모가 지역을 말하며 갈 만한 곳을 물으면 search_blog_posts로 그 지역 글을 함께 보여 준다",
+                "검색어는 지역 이름 뒤에 \"아이와 가볼만한 곳\"을 붙인다. 예: 동두천 아이와 가볼만한 곳")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []
+
+
+def test_시스템_프롬프트는_매일처럼_날짜가_없는_알림장_항목은_알림을_묻지_않고_부모가_멈추라고_하지_않은_알림은_멈추지_않게_안내한다():
+    # arrange
+    expected = ("\"매일\"처럼 날짜나 요일이 정해지지 않은 항목도 날짜가 없는 항목이다",
+                "부모가 그만 챙겨도 된다고 말하지 않은 알림은 stop_alert로 멈추지 않는다")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []

@@ -1,3 +1,4 @@
+import threading
 from datetime import date, datetime, time
 
 import pytest
@@ -320,3 +321,27 @@ def test_답을_기다리는_일정_알림_질문이_있으면_다시_묻지_않
 
     # assert
     assert pending is expected
+
+
+def test_여러_스레드가_동시에_프로필을_읽어도_모두_저장된_프로필을_받는다(tmp_path):
+    store = Store(tmp_path / "test.db")
+    profile = FamilyProfile(chat_id=1, children=(Child(2022, 3),), region="성동구", has_car=True)
+    store.save_profile(profile)
+    start = threading.Barrier(8)
+    read = []
+
+    def reader():
+        start.wait()
+        for _ in range(500):
+            try:
+                read.append(store.get_profile())
+            except Exception as error:
+                read.append(error)
+
+    threads = [threading.Thread(target=reader) for _ in range(8)]
+    for it in threads:
+        it.start()
+    for it in threads:
+        it.join()
+
+    assert [it for it in read if it != profile] == []

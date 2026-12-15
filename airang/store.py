@@ -1,4 +1,5 @@
 import sqlite3
+import threading
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from pathlib import Path
@@ -71,8 +72,7 @@ class PausedCall:
 class Store:
     def __init__(self, path: Path | str):
         self._path = path
-        self._conn = sqlite3.connect(path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
+        self._local = threading.local()
         self._conn.executescript(SCHEMA)
 
     def propose(self, name: str, source: str) -> Candidate:
@@ -361,3 +361,13 @@ class Store:
             status=AlertStatus(row["status"]),
             id=row["id"],
         )
+
+    @property
+    def _conn(self) -> sqlite3.Connection:
+        # 비서는 도구 여러 개를 스레드에서 함께 실행한다. 연결 하나를 나눠 쓰면 읽기가 서로 섞여 빈 결과가 나온다
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            conn = sqlite3.connect(self._path)
+            conn.row_factory = sqlite3.Row
+            self._local.conn = conn
+        return conn

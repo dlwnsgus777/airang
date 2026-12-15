@@ -10,9 +10,9 @@ from airang.config import MissingKeyError, Settings
 from airang.tools.recorder import Recorder
 
 BLOG_URL = "https://naverapihub.apigw.ntruss.com/search/v1/blog"
-DISPLAY = 10
+DISPLAY = 1
 TAG = re.compile(r"<[^>]+>")
-EXAMPLE_COUNT = 3
+EXAMPLE_COUNT = 1
 NAVER_LABEL = "네이버 블로그 검색결과"
 EXAMPLE_LABEL = "예시 데이터(재생 모드)"
 

@@ -210,9 +210,10 @@ def test_이번_실행에서_혼잡도를_받지_못한_장소의_혼잡도_근�
     [
         pytest.param("확인 불가", (CrowdResult("서울숲", CrowdStatus.UNAVAILABLE),), id="확인 불가라고 적음"),
         pytest.param("혼잡도 정보 없음", (CrowdResult("서울숲", CrowdStatus.NOT_COVERED),), id="혼잡도 정보 없음이라고 적음"),
+        pytest.param("", (CrowdResult("서울숲", CrowdStatus.NOT_COVERED),), id="빈 값을 적음"),
     ],
 )
-def test_혼잡도_근거에_단계_대신_받은_상태를_적으면_근거는_비우고_메시지에는_알리지_않는다(action, crowd_level, crowd_results):
+def test_혼잡도_근거에_단계_대신_받은_상태나_빈_값을_적으면_근거는_비우고_메시지에는_알리지_않는다(action, crowd_level, crowd_results):
     judgement = _crowd_judgement(action, crowd_level=crowd_level)
 
     reviewed, corrections = review_judgement(judgement, _context(crowd_results=crowd_results))

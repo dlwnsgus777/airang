@@ -52,7 +52,7 @@ def saved_files(root):
     return [it for it in root.rglob("*") if it.is_file()]
 
 
-def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_10을_API_HUB_키_헤더와_함께_보낸다(tmp_path):
+def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_1을_API_HUB_키_헤더와_함께_보낸다(tmp_path):
     requests = []
     recorder = real_recorder(tmp_path, requests, naver_response([naver_item()]))
 
@@ -64,7 +64,7 @@ def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_10을_
     params = url.params
     assert params["query"] == "판교 키즈카페"
     assert params["sort"] == "date"
-    assert params["display"] == "10"
+    assert params["display"] == "1"
     assert params["start"] == "1"
     assert requests[0].headers["X-NCP-APIGW-API-KEY-ID"] == "test-id"
     assert requests[0].headers["X-NCP-APIGW-API-KEY"] == "test-secret"
@@ -235,14 +235,14 @@ def test_검색하지_못하면_확인_불가와_키가_들어가지_않은_이�
     assert saved_files(tmp_path) == []
 
 
-def test_재생_모드는_키와_네트워크_없이_검색어로_만든_예시_글_3개를_예시_데이터로_돌려준다(tmp_path, monkeypatch):
+def test_재생_모드는_키와_네트워크_없이_검색어로_만든_예시_글_1개를_예시_데이터로_돌려준다(tmp_path, monkeypatch):
     requests = []
     recorder = replay_recorder(tmp_path, requests)
 
     result = search_blog("수원 아이랑", BlogSort.RELEVANCE, recorder, keyless_settings(monkeypatch))
 
     assert result.status == BlogStatus.FOUND
-    assert len(result.posts) == 3
+    assert len(result.posts) == 1
     assert result.is_example is True
     assert requests == []
 
@@ -252,10 +252,8 @@ def test_예시_글_제목은_검색어를_담고_링크는_예시_주소다(tmp
 
     result = search_blog("수원 아이랑", BlogSort.RELEVANCE, recorder, keyless_settings(monkeypatch))
 
-    assert [it.title for it in result.posts] == ["[예시] 수원 아이랑 후기 1", "[예시] 수원 아이랑 후기 2",
-                                                 "[예시] 수원 아이랑 후기 3"]
-    assert [it.link for it in result.posts] == ["https://example.com/airang/1", "https://example.com/airang/2",
-                                                "https://example.com/airang/3"]
+    assert [it.title for it in result.posts] == ["[예시] 수원 아이랑 후기 1"]
+    assert [it.link for it in result.posts] == ["https://example.com/airang/1"]
 
 
 def test_실제_모드의_네이버_결과는_예시_데이터가_아니다(tmp_path):

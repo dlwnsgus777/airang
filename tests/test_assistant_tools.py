@@ -157,7 +157,7 @@ def test_기억_도구는_부모가_말해_둔_조건을_모두_돌려준다(tmp
     assert result == ["주말 오전만 가능", "실내 선호"]
 
 
-def test_블로그_도구는_최신순을_고르면_날짜순으로_검색하고_기록기에_쌓는다(tmp_path):
+def test_블로그_도구는_늘_정확도순으로_검색하고_기록기에_쌓는다(tmp_path):
     requests = []
 
     def handler(request):
@@ -169,9 +169,9 @@ def test_블로그_도구는_최신순을_고르면_날짜순으로_검색하고
     settings = Settings(seoul_api_key="test-key", naver_client_id="test-id", naver_client_secret="test-secret")
     tools, _, log = _tools(tmp_path, mode="real", handler=handler, settings=settings)
 
-    tools["search_blog_posts"].invoke({"query": "판교 키즈카페", "latest": True})
+    tools["search_blog_posts"].invoke({"query": "판교 키즈카페"})
 
-    assert requests[0].url.params["sort"] == "date"
+    assert requests[0].url.params["sort"] == "sim"
     assert len(log.blog) == 1
 
 
@@ -497,6 +497,22 @@ def test_혼잡도_기록은_대화_기록의_check_crowd_결과에서_다시_�
     original = log.crowd[0]
     assert (restored.crowd[0].status, restored.crowd[0].level, restored.crowd[0].basis_time) == \
         (original.status, original.level, original.basis_time)
+
+
+def test_날씨_기록은_대화_기록의_check_weather_결과에서_다시_만들고_형식_오류_문장은_건너뛴다(tmp_path):
+    (tmp_path / "weather").mkdir()
+    (tmp_path / "weather" / "37.54_127.04.json").write_text(json.dumps({"hourly": {
+        "time": ["2026-12-10T11:00"], "temperature_2m": [3.2],
+        "precipitation_probability": [20], "precipitation": [0.1],
+    }}), encoding="utf-8")
+    tools, _, log = _tools(tmp_path)
+    result = tools["check_weather"].invoke({"latitude": 37.54, "longitude": 127.04, "arrival": "2026-12-10 11:00"})
+    messages = [ToolMessage(content=result, name="check_weather", tool_call_id="call-1"),
+                ToolMessage(content=TIME_FORMAT_ERROR, name="check_weather", tool_call_id="call-2")]
+
+    restored = ToolLog.from_messages(messages)
+
+    assert restored.weather == log.weather
 
 
 def _searched_query(tmp_path, query, children=None):
