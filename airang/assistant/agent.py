@@ -12,9 +12,9 @@ from langchain_openai import ChatOpenAI
 from airang.assistant.judgement import Correction, Judgement, ReviewContext, review_judgement
 from airang.assistant.model import RecordedChatModel
 from airang.assistant.prompt import SYSTEM_PROMPT
-from airang.assistant.tools import APPROVAL_TOOLS, AssistantDeps, ToolLog, build_tools, parse_arrival
+from airang.assistant.tools import APPROVAL_TOOLS, AssistantDeps, ToolLog, build_tools
 from airang.config import Settings
-from airang.domain import require_kst, weekend_of
+from airang.domain import parse_arrival, require_kst, weekend_of
 
 WEEKDAYS = "월화수목금토일"
 LIMIT_REACHED = "모델 호출 상한 도달"
@@ -65,7 +65,7 @@ def run_agent(message: str, now: datetime, deps: AssistantDeps, model: BaseChatM
     judgement = state.get("structured_response")
     if judgement is None:
         return RunResult(None, (), log, stopped_reason(messages), messages)
-    reviewed, corrections = review_judgement(judgement, _context(judgement, now, deps, log))
+    reviewed, corrections = review_judgement(judgement, review_context(judgement, now, deps, log))
     return RunResult(reviewed, corrections, log, None, messages)
 
 
@@ -85,7 +85,7 @@ def stopped_reason(messages: list) -> str:
     return LIMIT_REACHED if last.startswith("Model call limits exceeded") else "판단 없이 끝남"
 
 
-def _context(judgement: Judgement, now: datetime, deps: AssistantDeps, log: ToolLog) -> ReviewContext:
+def review_context(judgement: Judgement, now: datetime, deps: AssistantDeps, log: ToolLog) -> ReviewContext:
     store = deps.store
     candidate = store.get_candidate(judgement.place) if judgement.place else None
     try:

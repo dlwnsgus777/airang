@@ -2,10 +2,17 @@ from datetime import date, datetime, time
 
 import pytest
 
-from airang.assistant.judgement import (PROFILE_QUESTION, Action, Evidence, Judgement, ReviewContext,
-                                        review_judgement)
-from airang.domain import (KST, ApprovalRequest, Child, FamilyProfile, Schedule, SentRecommendation,
-                           check_weekend_recommendation, normalize_place_name)
+from airang.assistant.judgement import PROFILE_QUESTION, Action, Evidence, Judgement, ReviewContext, review_judgement
+from airang.domain import (
+    KST,
+    ApprovalRequest,
+    Child,
+    FamilyProfile,
+    Schedule,
+    SentRecommendation,
+    check_weekend_recommendation,
+    normalize_place_name,
+)
 from airang.store import Store
 from airang.tools.crowd import CrowdResult, CrowdStatus
 

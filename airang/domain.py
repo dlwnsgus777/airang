@@ -3,19 +3,18 @@ from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
-from airang.config import (
-    DEFAULT_RECOMMEND_TIME,
-    DEFAULT_RECOMMEND_WEEKDAY,
-    DEFAULT_SEARCH_TIME,
-    DEFAULT_SEARCH_WEEKDAY,
-)
-
 KST = ZoneInfo("Asia/Seoul")
 SATURDAY = 5
 VISIT_BLOCK = timedelta(days=30)
 EVENING_BEFORE = time(20, 0)
 SAME_MORNING = time(7, 30)
 WEEK = timedelta(days=7)
+# 기본 예약 시각. 요일은 월요일=0 (datetime.weekday 기준)
+DEFAULT_SEARCH_WEEKDAY = 2  # 수요일
+DEFAULT_SEARCH_TIME = time(20, 0)
+DEFAULT_RECOMMEND_WEEKDAY = 5  # 토요일
+DEFAULT_RECOMMEND_TIME = time(8, 0)
+TIME_FORMAT_ERROR = "시각 형식 오류: YYYY-MM-DD HH:MM으로 주세요"
 
 
 class DomainError(Exception):
@@ -29,12 +28,17 @@ class ApprovalExpiredError(DomainError): ...
 class ApprovalClosedError(DomainError): ...
 class WrongAnswerError(DomainError): ...
 class QuestionsPendingError(DomainError): ...
+class QuestionNotFoundError(DomainError): ...
 
 
 def require_kst(moment: datetime) -> datetime:
     if moment.tzinfo is None:
         raise ValueError("시간대가 없는 시각입니다. KST를 붙여 주세요.")
     return moment.astimezone(KST)
+
+
+def parse_arrival(text: str) -> datetime:
+    return datetime.strptime(text.strip(), "%Y-%m-%d %H:%M").replace(tzinfo=KST)
 
 
 def normalize_place_name(name: str) -> str:

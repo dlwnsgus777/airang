@@ -14,8 +14,7 @@ from airang.assistant.model import RecordedChatModel
 from airang.assistant.prompt import SYSTEM_PROMPT
 from airang.assistant.tools import AssistantDeps
 from airang.config import Settings
-from airang.domain import (KST, ApprovalRequest, Child, FamilyProfile, Schedule, SentRecommendation,
-                           normalize_place_name)
+from airang.domain import KST, ApprovalRequest, Child, FamilyProfile, Schedule, SentRecommendation, normalize_place_name
 from airang.store import Store
 from airang.tools.crowd import load_places
 from airang.tools.recorder import Recorder

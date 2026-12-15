@@ -1,16 +1,9 @@
-from datetime import time
 from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-# 기본 예약 시각. 요일은 월요일=0 (datetime.weekday 기준)
-DEFAULT_SEARCH_WEEKDAY = 2  # 수요일
-DEFAULT_SEARCH_TIME = time(20, 0)
-DEFAULT_RECOMMEND_WEEKDAY = 5  # 토요일
-DEFAULT_RECOMMEND_TIME = time(8, 0)
 
 
 class MissingKeyError(RuntimeError):

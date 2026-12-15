@@ -187,6 +187,10 @@ class Store:
         return self._conn.execute(
             "SELECT 1 FROM alerts WHERE approval_id = ?", (approval_id,)).fetchone() is not None
 
+    def has_reminder_for_approval(self, approval: ApprovalRequest) -> bool:
+        return any(it.place_key == approval.target and it.departure_at == approval.expires_at
+                   for it in self.list_scheduled_reminders())
+
     def has_scheduled_alert(self, key: str) -> bool:
         return any(alert_key(it.text, it.due_date) == key for it in self.list_scheduled_alerts())
 

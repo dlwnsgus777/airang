@@ -17,7 +17,8 @@ def no_tracing(monkeypatch):
 @pytest.mark.parametrize("path", SCENARIO_FILES, ids=[it.parent.name for it in SCENARIO_FILES])
 def test_저장한_시나리오는_키_없이_재생하면_모두_정답_라벨대로_나온다(tmp_path, path):
     settings = Settings(_env_file=None, AIRANG_MODE="replay", AIRANG_RUNS_DIR=tmp_path)
-    make_app = lambda scenario, work, llm_dir: cli.scenario_app(settings, scenario, work, llm_dir, real=False)
+    def make_app(scenario, work, llm_dir):
+        return cli.scenario_app(settings, scenario, work, llm_dir, real=False)
 
     outcomes = run_scenarios([load_scenario(path)], make_app, real=False, repeat=1, record=False,
                              work_root=tmp_path)

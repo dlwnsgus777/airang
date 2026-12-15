@@ -1,22 +1,19 @@
 import argparse
-import sqlite3
 from datetime import datetime, time
 from pathlib import Path
 
 import httpx
-from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
-from langgraph.checkpoint.sqlite import SqliteSaver
 
-from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, build_model, notice_message
+from airang.app import build_app
+from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, notice_message
 from airang.assistant.runner import Assistant, StepResult
-from airang.assistant.tools import AssistantDeps, parse_arrival
-from airang.chat import alert_line, run_chat
+from airang.chat import alert_line
+from airang.chat_screen import run_chat
 from airang.config import Settings, load_settings
-from airang.domain import KST, Answer, Child, DomainError, FamilyProfile, Schedule
+from airang.domain import KST, Answer, Child, DomainError, FamilyProfile, Schedule, parse_arrival
 from airang.scenario import Scenario, ScenarioError, load_scenario, report, run_scenarios
 from airang.store import Store
 from airang.tools.blog import blog_lines
-from airang.tools.crowd import load_places
 from airang.tools.recorder import Recorder
 
 ANSWER_WORDS = {"추가": Answer.ADD, "등록": Answer.REGISTER, "패스": Answer.PASS, "다시보지않기": Answer.NEVER}
@@ -33,22 +30,6 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
     except (DomainError, KeyError, ScenarioError) as error:
         print(error)
         return 1
-
-CHECKPOINT_SERDE = JsonPlusSerializer(allowed_msgpack_modules=[
-    ("airang.assistant.judgement", "Action"), ("airang.assistant.judgement", "Judgement"),
-    ("airang.assistant.judgement", "Evidence")])
-
-
-def build_app(settings: Settings, callbacks=(), recorder: Recorder | None = None) -> Assistant:
-    recorder = recorder or Recorder(settings.mode, httpx.Client())
-    deps = AssistantDeps(store=Store(settings.db_path), recorder=recorder, settings=settings,
-                         places=tuple(load_places()))
-    checkpointer = SqliteSaver(sqlite3.connect(settings.checkpoint_path, check_same_thread=False),
-                               serde=CHECKPOINT_SERDE)
-    return Assistant(deps, checkpointer,
-                     lambda thread_id, step: build_model(settings, settings.mode, settings.llm_dir / thread_id / step),
-                     callbacks)
-
 
 def scenario_app(settings: Settings, scenario: Scenario, work: Path, llm_dir: Path,
                  real: bool) -> tuple[Assistant, Store]:
@@ -146,7 +127,9 @@ def _scenario(app: Assistant | None, args, now: datetime) -> int:
     real = args.real is not None
     scenarios = [load_scenario(it) for it in args.files]
     work_root = settings.runs_dir / "scenarios" / f"{datetime.now(KST):%Y%m%d-%H%M%S}"
-    make_app = lambda scenario, work, llm_dir: scenario_app(settings, scenario, work, llm_dir, real)
+    def make_app(scenario, work, llm_dir):
+        return scenario_app(settings, scenario, work, llm_dir, real)
+
     outcomes = run_scenarios(scenarios, make_app, real=real, repeat=args.real or 1, record=args.record,
                              work_root=work_root)
     text = report(outcomes, settings.model, real)

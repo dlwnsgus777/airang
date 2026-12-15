@@ -6,16 +6,34 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant, departure_lines
+from airang.assistant.approvals import departure_lines
+from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant
 from airang.assistant.tools import ToolLog
+from airang.config import Settings
+from airang.domain import (
+    KST,
+    Alert,
+    Answer,
+    ApprovalExpiredError,
+    ApprovalKind,
+    ApprovalRequest,
+    ApprovalStatus,
+    CandidateStatus,
+    Child,
+    DomainError,
+    FamilyProfile,
+    QuestionNotFoundError,
+    QuestionsPendingError,
+    Reminder,
+    ReminderStatus,
+    Schedule,
+    WrongAnswerError,
+    check_weekend_recommendation,
+    weekend_of,
+)
+from airang.store import Store
 from airang.tools.crowd import CrowdResult, CrowdStatus
 from airang.tools.weather import WeatherResult, WeatherStatus
-from airang.config import Settings
-from airang.domain import (KST, Alert, Answer, ApprovalExpiredError, ApprovalKind, ApprovalRequest, ApprovalStatus,
-                           CandidateStatus, Child, FamilyProfile, QuestionsPendingError, Reminder, ReminderStatus, Schedule,
-                           WrongAnswerError,
-                           check_weekend_recommendation, weekend_of)
-from airang.store import Store
 from tests.test_agent import FakeChatModel, _deps
 from tests.test_assistant_tools import _tools
 
@@ -69,6 +87,16 @@ def test_비서가_세_곳을_한_번에_물으면_질문_세_개로_멈추고_�
     store = _deps(tmp_path).store
     assert sorted(it.place_name for it in questions) == sorted(PLACES)
     assert all(store.get_candidate(it).status == CandidateStatus.PROPOSED for it in PLACES)
+
+
+def test_비서가_여러_곳을_한_번에_물으면_질문은_비서가_부른_순서대로_번호가_매겨진다(tmp_path):
+    for attempt in range(10):
+        folder = tmp_path / str(attempt)
+        folder.mkdir()
+        result = _assistant(folder).start("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, "thread-1")
+
+        assert [it.place_name for it in result.questions] == list(PLACES)
+        assert [it.approval_id for it in result.questions] == sorted(it.approval_id for it in result.questions)
 
 
 def test_첫_질문에_추가를_누르면_그_장소만_추가되고_나머지_두_질문은_계속_기다린다(tmp_path):
@@ -199,6 +227,30 @@ def test_출발_시각이_지난_추천은_질문으로_보이지_않고_비서�
     assert "출발 시각이 이미 지났습니다" in _tool_results(result)
 
 
+@pytest.mark.parametrize("departure_at, arrival", [
+    ("12/19 09:20", "2026-12-12 10:00"),
+    ("2026-12-12 09:20", "12/19 10:00"),
+], ids=["출발 시각 형식 오류", "도착 시각 형식 오류"])
+def test_시각_형식이_틀린_추천은_질문으로_보이지_않고_비서에게_형식_오류를_돌려준다(tmp_path, departure_at, arrival):
+    _deps(tmp_path).store.save_profile(PROFILE)
+
+    result = _start(tmp_path, _departure("서울숲", departure_at=departure_at, arrival=arrival))
+
+    assert result.questions == ()
+    assert "코드 검사로 묻지 않음: 날짜·시각 형식 오류" in _tool_results(result)
+    assert result.judgement.message == "세 곳을 후보에 넣었어요."
+
+
+def test_시각_형식이_틀린_추천과_같은_턴의_후보_질문은_그대로_묻는다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    calls = _departure("서울숲", departure_at="12/19 09:20").tool_calls + _proposal("어린이대공원").tool_calls
+
+    result = _start(tmp_path, AIMessage(content="", tool_calls=calls))
+
+    assert [it.place_name for it in result.questions] == ["어린이대공원"]
+    assert "코드 검사로 묻지 않음: 날짜·시각 형식 오류" in _tool_results(result)
+
+
 def test_혼잡도_도구_결과_없이_혼잡도_근거를_단_추천은_혼잡도_정보가_없다는_문장을_붙여_묻는다(tmp_path):
     _deps(tmp_path).store.save_profile(PROFILE)
 
@@ -249,6 +301,15 @@ def test_만료된_질문에_답하면_실행하지_않는다_출발_시각에_�
         assistant.answer(question.approval_id, Answer.REGISTER, datetime(2026, 12, 12, 10, 20, tzinfo=KST))
 
     assert store.list_scheduled_reminders() == []
+
+
+def test_없는_질문에_답하면_도메인_오류로_없는_질문이라고_알린다(tmp_path):
+    assistant, _, _ = _started(tmp_path)
+
+    with pytest.raises(QuestionNotFoundError, match="^없는 질문입니다: 9999$") as error:
+        assistant.answer(9999, Answer.ADD, LATER)
+
+    assert isinstance(error.value, DomainError)
 
 
 def test_질문_종류에_맞지_않는_버튼은_받지_않는다(tmp_path):

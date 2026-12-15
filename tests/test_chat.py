@@ -3,16 +3,25 @@ from datetime import date, datetime
 import pytest
 from langchain_core.exceptions import ModelError, ModelRateLimitError
 from langchain_core.messages import AIMessage
-
-from airang.assistant.tools import TIME_FORMAT_ERROR
-from airang.chat import HELP, ChatSession, ToolProgress, ask_profile, question_card, welcome_lines
-from airang.assistant.runner import Question
-from airang.domain import ApprovalKind
-from airang.config import Settings
-from airang.domain import KST, Alert, Answer, CandidateStatus, Child, Reminder, WrongAnswerError
 from prompt_toolkit.utils import get_cwidth
-from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
+
+from airang.assistant.questions import Question
+from airang.chat import HELP, ChatSession
+from airang.chat_screen import ToolProgress, ask_profile, question_card, welcome_lines
+from airang.config import Settings
+from airang.domain import (
+    KST,
+    TIME_FORMAT_ERROR,
+    Alert,
+    Answer,
+    ApprovalKind,
+    CandidateStatus,
+    Child,
+    Reminder,
+    WrongAnswerError,
+)
 from tests.test_agent import FakeChatModel, _deps
+from tests.test_runner import NOW, PROFILE, _assistant, _departure, _proposal
 
 THREAD_ID = "20261209-2005-chat"
 
@@ -329,6 +338,30 @@ def test_questions는_열린_질문을_나중에를_더해_다시_묻고_고른_
     assert [(question.approval_id, later) for question, later in asked] == \
         [(first.approval_id, True), (first.approval_id, True)]
     assert _open_question_ids(tmp_path) == []
+
+
+def test_questions에서_출발_시각이_지난_출발_알림에_등록을_누르면_이미_지난_시각이라고_알리고_남은_질문을_이어서_묻는다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    model_for = _turn_model_for(_departure_call("서울숲"), _proposal_call("어린이대공원"))
+    searched, _ = _session(tmp_path, model_for, lambda question, later: None)
+    searched.handle("/run recommend")
+    asked = []
+
+    def ask(question, later):
+        asked.append(question.place_name)
+        if question.kind == ApprovalKind.DEPARTURE:
+            # 카드를 보는 사이 출발 시각이 지나 버린 뒤에 등록을 누른다
+            session.now = datetime(2026, 12, 12, 9, 20, tzinfo=KST)
+            return Answer.REGISTER
+        return None
+
+    session, shown = _session(tmp_path, model_for, ask)
+
+    kept = session.handle("/questions")
+
+    assert kept is True
+    assert "이미 지난 시각입니다." in shown
+    assert asked == ["서울숲", "어린이대공원"]
 
 
 def test_열린_질문이_없을_때_questions는_기다리는_질문이_없다고_알린다(tmp_path):

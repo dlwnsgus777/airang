@@ -11,13 +11,21 @@ from airang.assistant.tools import (
     APPROVAL_TOOLS,
     DATE_FORMAT_ERROR,
     NOT_APPROVED,
-    TIME_FORMAT_ERROR,
     AssistantDeps,
     ToolLog,
     build_tools,
 )
 from airang.config import Settings
-from airang.domain import KST, Alert, ApprovalRequest, CandidateStatus, Child, FamilyProfile, Schedule
+from airang.domain import (
+    KST,
+    TIME_FORMAT_ERROR,
+    Alert,
+    ApprovalRequest,
+    CandidateStatus,
+    Child,
+    FamilyProfile,
+    Schedule,
+)
 from airang.store import Store
 from airang.tools.crowd import load_places
 from airang.tools.recorder import Recorder
@@ -221,6 +229,20 @@ def test_승인된_출발_알림_요청이_있으면_출발_알림_도구는_요
 
     reminders = store.list_scheduled_reminders()
     assert [(it.place_key, it.departure_at) for it in reminders] == [("서울숲", DEPARTURE_AT)]
+
+
+def test_출발_알림_도구는_같은_승인으로_두_번_부르면_한_번만_등록하고_이미_등록했다고_알린다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _departure_question(store, approve=True)
+    tools["schedule_departure"].invoke(DEPARTURE_ARGS)
+
+    # act
+    result = tools["schedule_departure"].invoke(DEPARTURE_ARGS)
+
+    # assert
+    assert result == "서울숲 출발 알림은 이미 등록했습니다."
+    assert len(store.list_scheduled_reminders()) == 1
 
 
 @pytest.mark.parametrize("tool_name, args", [

@@ -4,8 +4,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-from airang.domain import (KST, Candidate, FamilyProfile, check_weekend_recommendation, normalize_place_name,
-                           weekend_of)
+from airang.domain import KST, Candidate, FamilyProfile, check_weekend_recommendation, normalize_place_name, weekend_of
 from airang.tools.crowd import CrowdResult, CrowdStatus
 
 ACCEPTED = {CrowdStatus.FORECAST, CrowdStatus.CURRENT_NO_FORECAST, CrowdStatus.CURRENT_BEFORE_FORECAST}

@@ -5,12 +5,19 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from airang.assistant.runner import Assistant, StepResult
-from airang.assistant.tools import parse_arrival
 from langchain_core.messages import AIMessage
 
 from airang.assistant.judgement import Action
-from airang.domain import Answer, ApprovalKind, ApprovalRequest, Child, FamilyProfile, normalize_place_name
+from airang.assistant.runner import Assistant, StepResult
+from airang.domain import (
+    Answer,
+    ApprovalKind,
+    ApprovalRequest,
+    Child,
+    FamilyProfile,
+    normalize_place_name,
+    parse_arrival,
+)
 from airang.store import Store
 
 INPUT_KINDS = ("message", "run", "answer", "tick")
