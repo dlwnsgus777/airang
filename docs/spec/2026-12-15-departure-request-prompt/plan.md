@@ -101,8 +101,8 @@
 > 실제 모드, 임시 DB 환경 변수(`AIRANG_DB_PATH`, `AIRANG_CHECKPOINT_PATH`, `AIRANG_RUNS_DIR`, `AIRANG_LLM_DIR`)로 확인한다. 확인 뒤 `git status`로 `fixtures/api` 아래 바뀐 파일을 되돌린다.
 
 #### 후보에 없는 장소로 출발 추천 요청
-- [ ] 서울시 키를 넣고 "오늘 오후 2시에 광화문·덕수궁에 도착하게 출발 시각 추천해 줘"를 보내면, 실행 기록에 `check_crowd`가 "광화문·덕수궁"으로 호출되고 `propose_candidate`는 없다. 출발 추천 질문이 나온다.
-- [ ] 서울시 키를 빼고 같은 요청을 보내면, `check_crowd`가 "광화문·덕수궁"으로 호출되고 `sample` 키로 혼잡도를 받는다. `propose_candidate`는 없다.
+- [x] 서울시 키를 넣고 "오늘 오후 2시에 광화문·덕수궁에 도착하게 출발 시각 추천해 줘"를 보내면, 실행 기록에 `check_crowd`가 "광화문·덕수궁"으로 호출되고 `propose_candidate`는 없다. 출발 추천 질문이 나온다.
+- [x] 서울시 키를 빼고 같은 요청을 보내면, `check_crowd`가 "광화문·덕수궁"으로 호출되고 `sample` 키로 혼잡도를 받는다. `propose_candidate`는 없다.
 
 ---
 
