@@ -1,6 +1,9 @@
 import logging
 import re
+import threading
+import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 
 from langchain_core.callbacks import BaseCallbackHandler
@@ -15,6 +18,7 @@ from prompt_toolkit.utils import get_cwidth
 from airang.app import build_app
 from airang.assistant.agent import WEEKDAYS
 from airang.assistant.questions import Question
+from airang.assistant.runner import Assistant
 from airang.chat import CARD_WIDTH, LOG, ChatSession
 from airang.config import Settings
 from airang.domain import KST, Answer, Child, FamilyProfile
@@ -37,6 +41,8 @@ BUNNY = (
 )
 TAGLINE = "아이랑 — 묻기 전에 먼저 알려 주는 육아 비서"
 EXAMPLES = ("수원에 아이랑 갈만한 곳 찾아줘", "서울숲 가 보고 싶어", "이번 주말 어디 가면 좋을까?")
+# 이 간격(초)마다 때가 된 알림과 예약 실행이 있는지 본다
+CHECK_INTERVAL = 30
 COMMANDS_HINT = "/run search 수요일 탐색 · /questions 열린 질문 · /help 명령 · /quit 종료"
 BIRTH_MONTH = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
 BIRTH_MONTH_ERROR = "생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요."
@@ -89,22 +95,53 @@ def run_chat(settings: Settings, now: datetime | None) -> int:
     LOG.propagate = False
     app = build_app(settings, callbacks=[ToolProgress(_show_hint)])
     start = now or datetime.now(KST)
-    session = ChatSession(app, app.new_thread_id(start, "chat"), start, print, _choose, _pick)
+    session = ChatSession(app, app.new_thread_id(start, "chat"), start, print, _choose, _pick,
+                          clock=lambda: datetime.now(KST))
     prompt = PromptSession()
     if app.profile() is None:
         print("처음 오셨네요. 맞춤 추천을 위해 가족 정보를 먼저 알려 주세요.")
         app.save_profile(ask_profile(prompt.prompt, confirm, print))
     for style, text in welcome_lines(app.profile(), settings, start, len(app.open_questions(start))):
         print_formatted_text(FormattedText([(style, text)]), style=WELCOME_STYLE)
+    threading.Thread(target=_watch_due, args=(prompt, app, session), daemon=True).start()
+    draft = ""
     while True:
         try:
-            line = prompt.prompt("> ")
+            line = prompt.prompt("> ", default=draft)
         except KeyboardInterrupt:
+            draft = ""
             continue
         except EOFError:
             return 0
+        draft = ""
+        if isinstance(line, _Wake):
+            # 깨울 때 지운 입력 줄을 다음 입력부터는 다시 남긴다
+            prompt.app.erase_when_done = False
+            draft = line.draft
+            session.check_due()
+            continue
         if not session.handle(line):
             return 0
+
+
+@dataclass(frozen=True)
+class _Wake:
+    draft: str
+
+
+def _watch_due(prompt: PromptSession, app: Assistant, session: ChatSession) -> None:
+    # 할 일이 있을 때만 입력창을 닫는다. 실행과 질문 카드는 입력창이 닫힌 뒤 원래 흐름에서 한다
+    while True:
+        time.sleep(CHECK_INTERVAL)
+        running = prompt.app
+        if running.is_running and running.loop is not None and app.has_due(session.now):
+            running.loop.call_soon_threadsafe(_wake, running)
+
+
+def _wake(running: Application) -> None:
+    if running.is_running:
+        running.erase_when_done = True
+        running.exit(result=_Wake(running.current_buffer.text))
 
 
 def _choose(question: Question, later: bool) -> Answer | None:
