@@ -20,6 +20,7 @@ from airang.tools.recorder import Recorder
 
 ARRIVAL = datetime(2026, 12, 10, 11, 0, tzinfo=KST)
 GWANGHWAMUN = "광화문·덕수궁"
+SEOUL_FOREST = "서울숲공원"
 SAMPLE = Path("tests/fixtures/seoul/POI009.json")
 
 
@@ -231,11 +232,10 @@ def empty_forecast(data):
     (real_with(server_error), "서울 API 호출 실패"),
     (real_with(connect_error), "서울 API 호출 실패"),
     (replay_missing, "저장된 응답 없음"),
-    (real_without_key, "SEOUL_API_KEY 없음"),
     (replay_with(seoul_error), "서버 오류입니다. test 관리자에게 문의하세요."),
     (replay_with(row_without_forecast), "응답 형식 오류"),
     (replay_with(empty_forecast), "응답 형식 오류"),
-], ids=["HTTP 500", "연결 오류", "재생 파일 없음", "키 없음", "결과 코드 ERROR-500", "행 형식 오류", "예측 목록 빔"])
+], ids=["HTTP 500", "연결 오류", "재생 파일 없음", "결과 코드 ERROR-500", "행 형식 오류", "예측 목록 빔"])
 def test_혼잡도를_받지_못하면_확인_불가와_키가_들어가지_않은_정해진_이유를_돌려준다(tmp_path, monkeypatch, build, reason):
     monkeypatch.delenv("SEOUL_API_KEY", raising=False)
     recorder, key = build(tmp_path, [])
@@ -246,14 +246,36 @@ def test_혼잡도를_받지_못하면_확인_불가와_키가_들어가지_않�
     assert "test-key" not in result.reason
 
 
-def test_실제_모드에_키가_없으면_서울_API를_부르지_않는다(tmp_path, monkeypatch):
+def test_실제_모드에_키가_없으면_광화문·덕수궁은_sample_키로_서울_API를_불러_혼잡도를_돌려준다(tmp_path, monkeypatch):
     monkeypatch.delenv("SEOUL_API_KEY", raising=False)
     requests = []
     recorder, _ = real_without_key(tmp_path, requests)
 
-    get_crowd(GWANGHWAMUN, ARRIVAL, load_places(), recorder, Settings(seoul_api_key=None))
+    result = get_crowd(GWANGHWAMUN, ARRIVAL, load_places(), recorder, Settings(seoul_api_key=None))
+
+    assert [it.url for it in requests] == [
+        httpx.URL("http://openapi.seoul.go.kr:8088/sample/json/citydata_ppltn/1/5/광화문·덕수궁")]
+    assert result.status == CrowdStatus.FORECAST
+
+
+def test_실제_모드에_키가_없으면_광화문·덕수궁이_아닌_곳은_서울_API를_부르지_않는다(tmp_path, monkeypatch):
+    monkeypatch.delenv("SEOUL_API_KEY", raising=False)
+    requests = []
+    recorder, _ = real_without_key(tmp_path, requests)
+
+    get_crowd(SEOUL_FOREST, ARRIVAL, load_places(), recorder, Settings(seoul_api_key=None))
 
     assert requests == []
+
+
+def test_키가_없어_조회하지_못한_곳은_광화문·덕수궁만_조회된다는_사유로_확인_불가를_돌려준다(tmp_path, monkeypatch):
+    monkeypatch.delenv("SEOUL_API_KEY", raising=False)
+    recorder, _ = real_without_key(tmp_path, [])
+
+    result = get_crowd(SEOUL_FOREST, ARRIVAL, load_places(), recorder, Settings(seoul_api_key=None))
+
+    assert result == CrowdResult(SEOUL_FOREST, CrowdStatus.UNAVAILABLE, SEOUL_FOREST,
+                                 reason="SEOUL_API_KEY 없음 — 키 없이는 광화문·덕수궁만 조회됩니다")
 
 
 def test_행이_빈_응답은_확인_불가를_돌려준다(tmp_path):

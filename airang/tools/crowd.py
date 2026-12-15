@@ -12,6 +12,9 @@ from airang.tools.recorder import Recorder, ReplayMissingError
 
 SEOUL_URL = "http://openapi.seoul.go.kr:8088/{key}/json/citydata_ppltn/1/5/{name}"
 MAX_SIMILAR = 5
+# 서울시가 키 없이 열어 둔 sample 키는 광화문·덕수궁만 조회된다
+SAMPLE_KEY = "sample"
+SAMPLE_PLACE_CODE = "POI009"
 
 
 @dataclass(frozen=True)
@@ -68,7 +71,13 @@ def get_crowd(place_name: str, arrival: datetime, places: tuple[Place, ...],
     try:
         url = None
         if recorder.mode == "real":
-            url = SEOUL_URL.format(key=settings.require("seoul_api_key"), name=place.name)
+            try:
+                key = settings.require("seoul_api_key")
+            except MissingKeyError:
+                if place.code != SAMPLE_PLACE_CODE:
+                    raise
+                key = SAMPLE_KEY
+            url = SEOUL_URL.format(key=key, name=place.name)
         data = recorder.get_json(f"seoul/{place.code}.json", url)
         return _pick(place_name, place, arrival, data)
     except httpx.HTTPError:
@@ -76,7 +85,8 @@ def get_crowd(place_name: str, arrival: datetime, places: tuple[Place, ...],
     except ReplayMissingError:
         return _unavailable(place_name, place, "저장된 응답 없음")
     except MissingKeyError:
-        return _unavailable(place_name, place, "SEOUL_API_KEY 없음")
+        return _unavailable(place_name, place,
+                            "SEOUL_API_KEY 없음 — 키 없이는 광화문·덕수궁만 조회됩니다")
     except (KeyError, ValueError, IndexError):
         return _unavailable(place_name, place, "응답 형식 오류")
 
