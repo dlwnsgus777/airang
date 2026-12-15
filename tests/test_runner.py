@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from datetime import date, datetime, time
 
@@ -258,6 +259,27 @@ def test_혼잡도_도구_결과_없이_혼잡도_근거를_단_추천은_혼잡
 
     assert len(result.questions) == 1
     assert result.questions[0].message.split("\n")[0].endswith("서울숲은 혼잡도 정보가 없어요.")
+
+
+def test_비서가_날씨를_확인한_뒤_묻는_출발_추천_카드에는_도착_시각의_기온과_강수_확률_줄이_붙는다(tmp_path):
+    _deps(tmp_path).store.save_profile(PROFILE)
+    (tmp_path / "weather").mkdir()
+    (tmp_path / "weather" / "37.54_127.04.json").write_text(json.dumps({"hourly": {
+        "time": ["2026-12-12T09:00", "2026-12-12T10:00"],
+        "temperature_2m": [1.5, 3.2],
+        "precipitation_probability": [10, 20],
+        "precipitation": [0.0, 0.1],
+    }}), encoding="utf-8")
+    weather = AIMessage(content="", tool_calls=[
+        {"name": "check_weather", "args": {"latitude": 37.54, "longitude": 127.04, "arrival": "2026-12-12 10:00"},
+         "id": "call_weather"}])
+    def model_for(thread_id, step):
+        return FakeChatModel(responses=[weather, _departure("서울숲"), _final_judgement()])
+
+    result = _assistant(tmp_path, model_for).start("주말 계획 세워 줘", NOW, "thread-1")
+
+    assert len(result.questions) == 1
+    assert "날씨 3.2℃ · 강수 20%" in result.questions[0].message.split("\n")
 
 
 def test_질문으로_보인_추천은_보낸_추천으로_기록된다(tmp_path):

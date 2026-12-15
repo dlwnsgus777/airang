@@ -499,6 +499,22 @@ def test_혼잡도_기록은_대화_기록의_check_crowd_결과에서_다시_�
         (original.status, original.level, original.basis_time)
 
 
+def test_날씨_기록은_대화_기록의_check_weather_결과에서_다시_만들고_형식_오류_문장은_건너뛴다(tmp_path):
+    (tmp_path / "weather").mkdir()
+    (tmp_path / "weather" / "37.54_127.04.json").write_text(json.dumps({"hourly": {
+        "time": ["2026-12-10T11:00"], "temperature_2m": [3.2],
+        "precipitation_probability": [20], "precipitation": [0.1],
+    }}), encoding="utf-8")
+    tools, _, log = _tools(tmp_path)
+    result = tools["check_weather"].invoke({"latitude": 37.54, "longitude": 127.04, "arrival": "2026-12-10 11:00"})
+    messages = [ToolMessage(content=result, name="check_weather", tool_call_id="call-1"),
+                ToolMessage(content=TIME_FORMAT_ERROR, name="check_weather", tool_call_id="call-2")]
+
+    restored = ToolLog.from_messages(messages)
+
+    assert restored.weather == log.weather
+
+
 def _searched_query(tmp_path, query, children=None):
     requests = []
 

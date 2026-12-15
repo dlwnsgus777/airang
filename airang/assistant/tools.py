@@ -10,7 +10,7 @@ from airang.store import Store
 from airang.tools.blog import BlogResult, BlogStatus
 from airang.tools.crowd import CrowdResult, CrowdStatus, Place
 from airang.tools.recorder import Recorder
-from airang.tools.weather import WeatherResult
+from airang.tools.weather import WeatherResult, WeatherStatus
 
 APPROVAL_TOOLS = ("propose_candidate", "schedule_departure", "schedule_alert")
 NOT_APPROVED = "승인되지 않은 요청이라 실행하지 않았습니다"
@@ -40,18 +40,26 @@ class ToolLog:
     def from_messages(cls, messages) -> "ToolLog":
         log = cls()
         for it in messages:
-            if not isinstance(it, ToolMessage) or it.name != "check_crowd":
+            if not isinstance(it, ToolMessage) or it.name not in ("check_crowd", "check_weather"):
                 continue
             try:
                 data = json.loads(it.content)
             except json.JSONDecodeError:
                 continue
-            basis = data.get("basis_time")
-            log.crowd.append(CrowdResult(
-                place_name=data["place_name"], status=CrowdStatus(data["status"]),
-                official_name=data.get("official_name"), level=data.get("level"),
-                basis_time=datetime.fromisoformat(basis) if basis else None,
-                similar=tuple(data.get("similar") or ()), reason=data.get("reason")))
+            if it.name == "check_crowd":
+                basis = data.get("basis_time")
+                log.crowd.append(CrowdResult(
+                    place_name=data["place_name"], status=CrowdStatus(data["status"]),
+                    official_name=data.get("official_name"), level=data.get("level"),
+                    basis_time=datetime.fromisoformat(basis) if basis else None,
+                    similar=tuple(data.get("similar") or ()), reason=data.get("reason")))
+            else:
+                hour = data.get("hour")
+                log.weather.append(WeatherResult(
+                    latitude=data["latitude"], longitude=data["longitude"], status=WeatherStatus(data["status"]),
+                    hour=datetime.fromisoformat(hour) if hour else None, temperature=data.get("temperature"),
+                    precipitation_probability=data.get("precipitation_probability"),
+                    precipitation=data.get("precipitation"), reason=data.get("reason")))
         return log
 
 
