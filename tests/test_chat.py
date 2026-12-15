@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage
 from prompt_toolkit.utils import get_cwidth
 
 from airang.assistant.questions import Question
-from airang.chat import HELP, ChatSession, departure_alert_lines
+from airang.chat import HELP, ChatSession, departure_alert_lines, schedule_alert_lines
 from airang.chat_screen import ToolProgress, ask_profile, question_card, welcome_lines
 from airang.config import Settings
 from airang.domain import (
@@ -433,7 +433,7 @@ def _scheduled_alert(tmp_path):
 
 @pytest.mark.parametrize(("now_text", "lines"), [
     ("2026-12-21 19:59", ["보낼 알림이 없습니다."]),
-    ("2026-12-21 20:00", ["[일정 알림] 체육복 — 12-21 20:00"]),
+    ("2026-12-21 20:00", ["[일정 알림]", "내일(12/22 화) 체육복 잊지 마세요."]),
 ], ids=["알림 시각 전이면 보낼 알림이 없다", "알림 시각이 되면 일정 알림 줄을 보여 준다"])
 def test_chat의_tick은_시각이_된_일정_알림을_보이고_보낼_알림이_하나도_없으면_없다고_알린다(tmp_path, now_text, lines):
     # arrange
@@ -786,7 +786,7 @@ def test_시계를_넘기면_지금이_흐르고_now로_옮긴_시각부터_다�
 
 @pytest.mark.parametrize(("now_text", "lines"), [
     ("2026-12-21 19:59", []),
-    ("2026-12-21 20:00", ["[일정 알림] 체육복 — 12-21 20:00"]),
+    ("2026-12-21 20:00", ["[일정 알림]", "내일(12/22 화) 체육복 잊지 마세요."]),
 ], ids=["할 일이 없으면 아무것도 출력하지 않는다", "때가 된 일정 알림 줄을 보여 준다"])
 def test_자동_확인은_때가_된_알림만_보여_주고_할_일이_없으면_아무것도_출력하지_않는다(tmp_path, now_text, lines):
     _scheduled_alert(tmp_path)
@@ -810,3 +810,16 @@ def test_자동_확인은_돌_차례인_추천을_한_번만_돌려_나중에를
 
     assert [(question.place_name, later) for question, later in asked] == [("서울숲", True)]
     assert [it.place_key for it in _deps(tmp_path).store.list_scheduled_reminders()] == ["서울숲"]
+
+
+@pytest.mark.parametrize(("due_date", "weekly", "lines"), [
+    (date(2026, 12, 22), False, ["[일정 알림]", "내일(12/22 화) 체육복 잊지 마세요."]),
+    (date(2026, 12, 21), False, ["[일정 알림]", "오늘(12/21 월) 체육복 잊지 마세요."]),
+    (date(2026, 12, 24), False, ["[일정 알림]", "12/24(목) 체육복 잊지 마세요."]),
+    (date(2026, 12, 22), True, ["[일정 알림]", "내일(12/22 화) 체육복 잊지 마세요.", "매주 화요일 일정이라 매주 알려 드려요."]),
+], ids=["다음 날 보내는 것", "당일 보내는 것", "며칠 뒤 보내는 것", "매주 보내는 것"])
+def test_일정_알림은_보내는_날을_알림_날짜에서_가까운_말로_알리고_매주면_요일을_덧붙인다(due_date, weekly, lines):
+    alert = Alert(text="체육복", due_date=due_date, notify_at=datetime(2026, 12, 21, 20, 0, tzinfo=KST),
+                  weekly=weekly, approval_id=1)
+
+    assert schedule_alert_lines(alert) == lines

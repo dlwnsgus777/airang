@@ -173,7 +173,8 @@ class ChatSession:
             for line in departure_alert_lines(it, self._app.crowd_now(it.place_key, self.now)):
                 self._show(line)
         for it in alerts:
-            self._show(alert_line(it))
+            for line in schedule_alert_lines(it):
+                self._show(line)
         return bool(reminders or alerts)
 
     def _say(self, line: str) -> None:
@@ -228,6 +229,16 @@ def departure_alert_lines(reminder: Reminder, crowd: CrowdResult) -> list[str]:
     sentence = CROWD_SENTENCES.get(crowd.level) if crowd.status not in NO_LEVEL else None
     now_line = f"지금 {place}{_topic(place)} {sentence}." if sentence else "지금 사람이 얼마나 있는지는 확인하지 못했어요."
     return ["[출발 알림]", f"오늘은 {place}에 가는 날이에요. {reminder.departure_at:%H:%M}에 출발하세요.", now_line]
+
+
+def schedule_alert_lines(alert: Alert) -> list[str]:
+    day = f"{alert.due_date:%m/%d} {WEEKDAYS[alert.due_date.weekday()]}"
+    gap = (alert.due_date - alert.notify_at.date()).days
+    when = {0: f"오늘({day})", 1: f"내일({day})"}.get(gap, f"{alert.due_date:%m/%d}({WEEKDAYS[alert.due_date.weekday()]})")
+    lines = ["[일정 알림]", f"{when} {alert.text} 잊지 마세요."]
+    if alert.weekly:
+        lines.append(f"매주 {WEEKDAYS[alert.due_date.weekday()]}요일 일정이라 매주 알려 드려요.")
+    return lines
 
 
 def alert_line(alert: Alert) -> str:
