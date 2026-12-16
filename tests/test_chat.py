@@ -485,8 +485,8 @@ def test_대화에서_블로그_검색결과는_판단_메시지보다_먼저_�
     session.handle("서울숲 후기 찾아 줘")
 
     blank = shown.index("")
-    assert shown[0] == "[예시 데이터(재생 모드)] 서울숲"
-    assert shown[1].startswith("1. ")
+    assert shown[0] == "┌─ 예시 데이터(재생 모드) · 관련도순 1건"
+    assert shown[3].startswith("│ 1. ")
     assert shown[blank + 1] == "서울숲 후기를 찾아봤어요."
 
 

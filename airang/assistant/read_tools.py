@@ -4,7 +4,7 @@ from datetime import datetime
 
 from langchain_core.tools import BaseTool, tool
 
-from airang.assistant.tools import AssistantDeps, ToolLog, blog_notice
+from airang.assistant.tools import BLOG_NOTICE, AssistantDeps, ToolLog
 from airang.domain import TIME_FORMAT_ERROR, FamilyProfile, parse_arrival
 from airang.tools.blog import BlogSort, search_blog
 from airang.tools.crowd import get_crowd
@@ -61,13 +61,13 @@ def read_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseToo
 
     @tool
     def search_blog_posts(query: str) -> str:
-        """네이버 블로그를 검색해 결과를 부모에게 바로 보여 준다. 비서에게는 보여 준 글 수만 돌아온다.
+        """네이버 블로그를 검색해 결과를 부모에게 바로 보여 준다. 비서에게는 결과와 상관없이 정해진 문장만 돌아온다.
         검색어 앞에는 프로필의 아이 나이가 자동으로 붙는다.
         검색어와 가장 잘 맞는 글 하나를 보여 준다."""
         result = search_blog(_with_ages(query, deps.store.get_profile(), now),
                              BlogSort.RELEVANCE, deps.recorder, deps.settings)
         log.blog.append(result)
-        return blog_notice(result)
+        return BLOG_NOTICE
 
     @tool
     def list_crowd_places() -> str:

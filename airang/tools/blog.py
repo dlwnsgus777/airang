@@ -1,5 +1,3 @@
-import html
-import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -11,10 +9,11 @@ from airang.tools.recorder import Recorder
 
 BLOG_URL = "https://naverapihub.apigw.ntruss.com/search/v1/blog"
 DISPLAY = 1
-TAG = re.compile(r"<[^>]+>")
 EXAMPLE_COUNT = 1
 NAVER_LABEL = "네이버 블로그 검색결과"
 EXAMPLE_LABEL = "예시 데이터(재생 모드)"
+SORT_LABELS = {"sim": "관련도순", "date": "최신순"}
+BOX_BOTTOM = "└" + "─" * 30
 
 
 class BlogSort(StrEnum):
@@ -71,15 +70,15 @@ def search_blog(query: str, sort: BlogSort, recorder: Recorder,
 
 
 def blog_lines(result: BlogResult) -> list[str]:
-    head = f"[{EXAMPLE_LABEL if result.is_example else NAVER_LABEL}] {result.query}"
+    label = EXAMPLE_LABEL if result.is_example else NAVER_LABEL
     if result.status != BlogStatus.FOUND:
         reason = f": {result.reason}" if result.reason else ""
-        return [f"{head} — {result.status}{reason}"]
-    lines = [head]
+        return [f"[{label}] {result.query} — {result.status}{reason}"]
+    lines = [f"┌─ {label} · {SORT_LABELS[result.sort.value]} {len(result.posts)}건", f"│ 검색어: {result.query}"]
     for n, it in enumerate(result.posts, 1):
         day = f" ({it.posted_on:%Y-%m-%d})" if it.posted_on else ""
-        lines += [f"{n}. {it.title}{day}", f"   {it.summary}", f"   {it.link}"]
-    return lines
+        lines += ["│", f"│ {n}. {it.title}{day}", f"│    {it.summary}", f"│    {it.link}"]
+    return lines + [BOX_BOTTOM]
 
 
 def _unavailable(query: str, sort: BlogSort, reason: str) -> BlogResult:
@@ -93,12 +92,8 @@ def _examples(query: str) -> tuple[BlogPost, ...]:
 
 
 def _post(item: dict) -> BlogPost:
-    return BlogPost(_clean(item["title"]), _clean(item["description"]),
-                    item["link"], _parse_date(item.get("postdate")))
+    return BlogPost(item["title"], item["description"], item["link"], _parse_date(item.get("postdate")))
 
-
-def _clean(text: str) -> str:
-    return html.unescape(TAG.sub("", text))
 
 
 def _parse_date(text: str | None) -> date | None:

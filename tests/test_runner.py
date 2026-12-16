@@ -9,7 +9,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang.assistant.approvals import departure_lines
 from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant
-from airang.assistant.tools import ToolLog
+from airang.assistant.tools import BLOG_NOTICE, ToolLog
 from airang.config import Settings
 from airang.domain import (
     KST,
@@ -699,7 +699,6 @@ def test_승인으로_멈춘_도구는_콜백에_알리지_않고_승인한_뒤_
 
 BLOG_QUERY = "판교 키즈카페"
 EXAMPLE_LINK = "https://example.com/airang/"
-BLOG_NOTICE = "블로그 검색결과 1개를 부모에게 보여 줬습니다"
 
 
 def _blog_search():
@@ -732,13 +731,13 @@ def test_블로그_검색은_비서에게_글_제목과_링크를_넘기지_않�
     assert EXAMPLE_LINK not in texts
 
 
-def test_블로그_검색은_비서에게_부모에게_보여_준_글_수만_알린다(tmp_path):
+def test_블로그_검색은_비서에게_글_수를_알리지_않고_정해진_문장만_돌려준다(tmp_path):
     first, _ = _searched(tmp_path)
 
     notices = [str(it.content) for it in first.messages
                if isinstance(it, ToolMessage) and it.name == "search_blog_posts"]
     assert len(notices) == 1
-    assert notices[0].startswith(BLOG_NOTICE)
+    assert notices == [BLOG_NOTICE]
 
 
 def test_블로그_검색_결과는_그_단계의_결과로_부모에게_돌아간다(tmp_path):
