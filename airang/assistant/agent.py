@@ -3,7 +3,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from deepagents import create_deep_agent
+from deepagents import FilesystemPermission, create_deep_agent
+from deepagents.backends import CompositeBackend, FilesystemBackend, StateBackend
 from langchain.agents.middleware import HumanInTheLoopMiddleware, ModelCallLimitMiddleware
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -32,6 +33,8 @@ class RunResult:
 MODEL_RETRIES = 1
 # 응답이 없으면 이 초가 지나 끊는다. 주지 않으면 OpenAI 클라이언트가 끝없이 기다린다
 MODEL_TIMEOUT_SECONDS = 40
+# 비서가 필요할 때 read_file로 읽는 스킬 폴더. 비서는 이 폴더를 고칠 수 없다
+SKILLS_DIR = Path(__file__).parent.parent / "skills"
 
 
 def build_model(settings: Settings, mode: Literal["replay", "real"], folder: Path) -> RecordedChatModel:
@@ -55,6 +58,11 @@ def build_agent(model: BaseChatModel, deps: AssistantDeps, now: datetime, log: T
         response_format=ToolStrategy(Judgement),
         middleware=middleware,
         checkpointer=checkpointer,
+        # 스킬 폴더만 디스크에서 읽고, 나머지 파일 도구는 메모리에 둔다
+        backend=CompositeBackend(default=StateBackend(),
+                                 routes={"/skills/": FilesystemBackend(root_dir=SKILLS_DIR, virtual_mode=True)}),
+        skills=["/skills/"],
+        permissions=[FilesystemPermission(operations=["write"], paths=["/skills/**"], mode="deny")],
     )
 
 

@@ -1138,3 +1138,21 @@ def test_아이_이름이_저장된_프로필이면_일정_알림_항목_앞에_
 
 def test_수요일_탐색_지시는_블로그를_찾기_전에_토요일_날씨를_먼저_보게_한다():
     assert "check_weather로 이번 토요일 12:00 날씨를 먼저 보고" in SEARCH_MESSAGE
+
+
+@pytest.mark.parametrize("message, expected", [
+    ("서울숲은 산책하기 좋아요. 출발 알림을 등록할까요?", "서울숲은 산책하기 좋아요."),
+    ("서울숲은 산책하기 좋아요. 알림 받으시겠어요?", "서울숲은 산책하기 좋아요."),
+    ("토요일 10시에 서울숲 어때요?", "토요일 10시에 서울숲 어때요?"),
+])
+def test_출발_추천_카드_문장에서_등록이나_알림을_묻는_문장만_빼고_다른_문장은_그대로_둔다(tmp_path, message, expected):
+    # arrange
+    _deps(tmp_path).store.save_profile(PROFILE)
+    call = _departure("서울숲")
+    call.tool_calls[0]["args"]["message"] = message
+
+    # act
+    result = _start(tmp_path, call)
+
+    # assert
+    assert result.questions[0].message.split("\n")[0] == expected

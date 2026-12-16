@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime
 
 from langchain_core.messages import HumanMessage
@@ -98,7 +99,10 @@ class ApprovalChecker:
             return "출발 시각이 이미 지났습니다", None, ""
         self._deps.store.record_recommendation(
             SentRecommendation(weekend_of(arrival.date()), normalize_place_name(place_name), arrival.time()))
-        message = "\n".join([reviewed.message, *departure_lines(place_name, departure_at, arrival, log)])
+        # 등록할지는 카드 버튼이 묻는다. 모델이 추천 문장에 같은 질문을 넣으면 그 문장을 뺀다
+        sentences = re.split(r"(?<=[.!?])\s+", reviewed.message.strip())
+        recommendation = " ".join(it for it in sentences if not (it.endswith("?") and ("등록" in it or "알림" in it)))
+        message = "\n".join([recommendation, *departure_lines(place_name, departure_at, arrival, log)])
         return None, ApprovalRequest.for_departure(place_name, departure_at, now), message
 
     def _candidate(self, args, now: datetime, messages: list) -> tuple[str | None, ApprovalRequest | None, str]:
