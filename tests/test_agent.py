@@ -8,7 +8,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
-from airang.assistant.agent import build_model, notice_message, run_agent
+from airang.assistant.agent import SKILLS_DIR, build_model, notice_message, run_agent
 from airang.assistant.judgement import Action
 from airang.assistant.model import RecordedChatModel
 from airang.assistant.prompt import SYSTEM_PROMPT
@@ -21,6 +21,7 @@ from airang.tools.recorder import Recorder
 
 NOW = datetime(2026, 12, 12, 8, 0, tzinfo=KST)
 POI009 = Path(__file__).parent / "fixtures" / "seoul" / "POI009.json"
+SKILLS = {it.parent.name: it.read_text(encoding="utf-8") for it in SKILLS_DIR.glob("*/SKILL.md")}
 
 
 @pytest.fixture(autouse=True)
@@ -254,12 +255,12 @@ def test_실제_모델은_40초_안에_답이_없으면_호출을_끊는다(tmp_
     assert model.inner.request_timeout == 40
 
 
-def test_시스템_프롬프트는_일정_알림을_묻는_도구와_멈추는_도구를_안내한다():
+def test_알림장_스킬은_일정_알림을_묻는_도구와_멈추는_도구를_안내한다():
     # arrange
     expected = ("schedule_alert", "stop_alert", "due_date", "alert_at", "weekly")
 
     # act
-    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+    missing = [it for it in expected if it not in SKILLS["notice"]]
 
     # assert
     assert missing == []
@@ -276,24 +277,26 @@ def test_알림장_메시지는_앞뒤_빈칸을_뺀_알림장_앞에_알림장_
     assert message == "알림장:\n내일 체육복\n금요일 낮잠 이불"
 
 
-def test_시스템_프롬프트는_알림장_표시로_시작하는_메시지에서_준비물_목록을_쓰고_날짜가_있는_항목만_일정_알림으로_묻게_안내한다():
+def test_알림장_스킬은_알림장_표시로_시작하는_메시지에서_준비물_목록을_쓰고_날짜가_있는_항목만_일정_알림으로_묻게_안내한다():
     # arrange
     expected = ("알림장:", "목록", "schedule_alert", "날짜가 없는 항목")
 
     # act
-    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+    missing = [it for it in expected if it not in SKILLS["notice"]]
 
     # assert
     assert missing == []
 
 
-def test_시스템_프롬프트는_추천_여러_곳과_다시_보지_않기와_가까운_혼잡도_지점과_추천_시각_바꾸기_규칙을_안내한다():
+def test_시스템_프롬프트는_추천_여러_곳과_다시_보지_않기와_추천_시각_바꾸기_규칙을_혼잡도_스킬은_가까운_혼잡도_지점_규칙을_안내한다():
     # arrange
-    expected = ("항상 2~3곳", "덜 맞는 곳도 빼지 않고", "mark_never_again", "list_crowd_places", "혼잡도 정보 없음", "대신 조회한 지점",
-                "근처 지점", "update_profile", "update_recommend_time")
+    in_prompt = ("항상 2~3곳", "덜 맞는 곳도 빼지 않고", "mark_never_again", "혼잡도 정보 없음", "update_profile",
+                 "update_recommend_time")
+    in_skill = ("list_crowd_places", "혼잡도 정보 없음", "대신 조회한 지점", "근처 지점")
 
     # act
-    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+    missing = ([it for it in in_prompt if it not in SYSTEM_PROMPT]
+               + [it for it in in_skill if it not in SKILLS["crowd-lookup"]])
 
     # assert
     assert missing == []
@@ -324,38 +327,38 @@ def test_시스템_프롬프트는_혼잡도를_확인할_수_없어도_이동_�
     assert blocking is False
 
 
-def test_시스템_프롬프트는_가까운_지점_혼잡도를_부모가_혼잡도를_물었을_때만_다시_조회하고_추천할_때는_조회하지_않게_안내한다():
+def test_혼잡도_스킬은_가까운_지점_혼잡도를_부모가_혼잡도를_물었을_때만_다시_조회하고_추천할_때는_조회하지_않게_안내한다():
     # arrange
     expected = ("부모가 어떤 곳의 혼잡도를 물었는데 check_crowd가 \"혼잡도 정보 없음\"을 돌려주면",
                 "추천할 때는 가까운 지점을 다시 조회하지 않는다")
 
     # act
-    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+    missing = [it for it in expected if it not in SKILLS["crowd-lookup"]]
 
     # assert
     assert missing == []
 
 
-def test_시스템_프롬프트는_지역을_말하며_갈_곳을_물으면_블로그_글도_함께_보여_주게_안내한다():
+def test_블로그_스킬은_지역을_말하며_갈_곳을_물으면_블로그_글도_함께_보여_주게_안내한다():
     # arrange
     expected = ("부모가 지역을 말하며 갈 만한 곳을 물으면 search_blog_posts로 그 지역 글을 함께 보여 준다",
                 "검색어는 \"아이와 {지역} 가볼만한 곳\"으로 쓴다. 예: 아이와 동두천 가볼만한 곳",
                 "블로그 검색 결과가 있었는지, 몇 건인지 말하지 않는다")
 
     # act
-    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+    missing = [it for it in expected if it not in SKILLS["blog-search"]]
 
     # assert
     assert missing == []
 
 
-def test_시스템_프롬프트는_매일처럼_날짜가_없는_알림장_항목은_알림을_묻지_않고_부모가_멈추라고_하지_않은_알림은_멈추지_않게_안내한다():
+def test_알림장_스킬은_매일처럼_날짜가_없는_알림장_항목은_알림을_묻지_않고_부모가_멈추라고_하지_않은_알림은_멈추지_않게_안내한다():
     # arrange
     expected = ("\"매일\"처럼 날짜나 요일이 정해지지 않은 항목도 날짜가 없는 항목이다",
                 "부모가 그만 챙겨도 된다고 말하지 않은 알림은 stop_alert로 멈추지 않는다")
 
     # act
-    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+    missing = [it for it in expected if it not in SKILLS["notice"]]
 
     # assert
     assert missing == []
@@ -373,23 +376,63 @@ def test_시스템_프롬프트는_추천_문장에_카드가_보여_주는_날�
     assert missing == []
 
 
-def test_시스템_프롬프트는_일정_알림_항목_앞에_아이_이름을_붙이고_누구_일정인지_모르면_묻게_안내한다():
+def test_알림장_스킬은_일정_알림_항목_앞에_아이_이름을_붙이고_누구_일정인지_모르면_묻게_안내한다():
     expected = ("schedule_alert의 text 앞에 그 아이 이름을 붙인다", "누구 일정인지 모르면")
 
-    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+    missing = [it for it in expected if it not in SKILLS["notice"]]
 
     assert missing == []
 
 
-def test_시스템_프롬프트는_도착_시각_강수확률이_70퍼센트_이상이면_야외는_빼고_실내만_추천하고_부모가_정한_곳은_비_소식을_적어_묻게_안내한다():
+def test_시스템_프롬프트는_도착_시각_강수확률이_70퍼센트_이상이면_야외는_빼고_실내만_추천하고_부모가_정한_곳은_비_소식을_적어_묻게_하고_블로그_스킬은_실내_검색어를_쓰게_안내한다():
     # arrange
-    expected = ("도착 시각 강수확률이 70% 이상이면 야외 장소는 추천하지 않고 실내 장소만 추천한다",
-                "추천할 실내 장소가 없으면 비 때문이라고 알리고 보류한다",
-                "부모가 장소와 도착 시각을 말한 출발 추천은 비가 와도 schedule_departure로 묻고, 추천 문장에 비 소식을 숫자 없이 적는다",
-                "토요일 낮 강수확률이 70% 이상이면 검색어를 \"아이와 {지역} 실내 가볼만한 곳\"으로 쓴다")
+    in_prompt = ("도착 시각 강수확률이 70% 이상이면 야외 장소는 추천하지 않고 실내 장소만 추천한다",
+                 "추천할 실내 장소가 없으면 비 때문이라고 알리고 보류한다",
+                 "부모가 장소와 도착 시각을 말한 출발 추천은 비가 와도 schedule_departure로 묻고, 추천 문장에 비 소식을 숫자 없이 적는다")
+    in_skill = ("토요일 낮 강수확률이 70% 이상이면 검색어를 \"아이와 {지역} 실내 가볼만한 곳\"으로 쓴다",)
 
     # act
-    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+    missing = ([it for it in in_prompt if it not in SYSTEM_PROMPT]
+               + [it for it in in_skill if it not in SKILLS["blog-search"]])
 
     # assert
+    assert missing == []
+
+
+def test_비서는_스킬_파일을_읽을_수_있지만_고치려_하면_거부되고_디스크_파일은_그대로다(tmp_path):
+    # arrange
+    path = "/skills/notice/SKILL.md"
+    before = (SKILLS_DIR / "notice" / "SKILL.md").read_text(encoding="utf-8")
+    model = FakeChatModel(responses=[
+        AIMessage(content="", tool_calls=[{"name": "read_file", "args": {"file_path": path}, "id": "read_1"}]),
+        AIMessage(content="", tool_calls=[{"name": "write_file", "args": {"file_path": path, "content": "바꿈"},
+                                           "id": "write_1"}]),
+        _judgement_call("알겠어요.", "서울숲", "확인 불가")])
+
+    # act
+    result = run_agent("알림장 규칙 보여 줘", NOW, _deps(tmp_path), model)
+
+    # assert
+    tool_results = {it.tool_call_id: it.content for it in result.messages if isinstance(it, ToolMessage)}
+    assert "schedule_alert" in tool_results["read_1"]
+    assert "permission" in tool_results["write_1"].lower()
+    assert (SKILLS_DIR / "notice" / "SKILL.md").read_text(encoding="utf-8") == before
+
+
+def test_비서에게_가는_시스템_메시지에는_스킬_세_개의_이름이_들어_있다(tmp_path):
+    # arrange
+    seen = []
+
+    class SeeingModel(FakeChatModel):
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            seen.append(messages[0].text)
+            return super()._generate(messages, stop, run_manager, **kwargs)
+
+    model = SeeingModel(responses=[_judgement_call("네.", "서울숲", "확인 불가")])
+
+    # act
+    run_agent("안녕", NOW, _deps(tmp_path), model)
+
+    # assert
+    missing = [it for it in ("notice", "blog-search", "crowd-lookup") if it not in seen[0]]
     assert missing == []
