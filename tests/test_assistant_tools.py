@@ -25,6 +25,7 @@ from airang.domain import (
     CandidateStatus,
     Child,
     FamilyProfile,
+    Reminder,
     Schedule,
 )
 from airang.store import Store
@@ -591,3 +592,63 @@ def test_프로필_도구는_아이마다_이름과_나이를_돌려준다(tmp_p
     result = json.loads(tools["get_family_profile"].invoke({}))
 
     assert result["아이"] == [{"이름": "지우", "나이": "5세 6개월"}]
+
+
+def _scheduled_departure(store, place_name, departure_at=datetime(2026, 12, 19, 9, 20, tzinfo=KST)):
+    approval = ApprovalRequest.for_departure(place_name, departure_at, NOW)
+    approval.approve(NOW)
+    store.save_approval(approval)
+    store.save_reminder(Reminder.schedule(approval))
+
+
+def test_출발_알림_취소는_이름이_겹치는_예약_출발_알림이_하나면_승인_없이_취소하고_예약_목록에서_뺀다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _scheduled_departure(store, "서울숲공원")
+
+    # act
+    result = tools["cancel_departure"].invoke({"place_name": "서울숲 공원"})
+
+    # assert
+    assert result == "서울숲공원 12-19 09:20 출발 알림을 취소했습니다."
+    assert store.list_scheduled_reminders() == []
+
+
+def test_출발_알림_취소는_맞는_예약_출발_알림이_없으면_맞는_것이_없다고_알리고_아무것도_취소하지_않는다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _scheduled_departure(store, "서울숲공원")
+
+    # act
+    result = tools["cancel_departure"].invoke({"place_name": "어린이대공원"})
+
+    # assert
+    assert result == "등록된 출발 알림 중 맞는 것이 없습니다."
+    assert [it.place_key for it in store.list_scheduled_reminders()] == ["서울숲공원"]
+
+
+def test_출발_알림_취소는_맞는_예약_출발_알림이_둘_이상이면_취소하지_않고_장소와_출발_시각을_모두_돌려준다(tmp_path):
+    # arrange
+    tools, store, _ = _tools(tmp_path)
+    _scheduled_departure(store, "서울숲공원")
+    _scheduled_departure(store, "서울숲공원", datetime(2026, 12, 26, 9, 20, tzinfo=KST))
+
+    # act
+    result = tools["cancel_departure"].invoke({"place_name": "서울숲"})
+
+    # assert
+    assert "서울숲공원 12-19 09:20" in result
+    assert "서울숲공원 12-26 09:20" in result
+    assert len(store.list_scheduled_reminders()) == 2
+
+
+def test_출발_알림_취소_도구는_승인_질문_대상이_아니다(tmp_path):
+    # arrange
+    tools, _, _ = _tools(tmp_path)
+
+    # act
+    names = set(tools)
+
+    # assert
+    assert "cancel_departure" in names
+    assert "cancel_departure" not in APPROVAL_TOOLS

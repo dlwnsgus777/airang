@@ -25,6 +25,22 @@ def record_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseT
         return f"{alert.text} 알림을 멈췄습니다."
 
     @tool
+    def cancel_departure(place_name: str) -> str:
+        """부모가 취소해 달라고 한 출발 알림을 취소한다. 승인 없이 바로 취소한다."""
+        key = normalize_place_name(place_name)
+        matched = [it for it in deps.store.list_scheduled_reminders() if key in it.place_key or it.place_key in key]
+        if not matched:
+            return "등록된 출발 알림 중 맞는 것이 없습니다."
+        # 둘 이상이면 다른 알림을 잘못 취소해 부모가 출발을 놓칠 수 있어 고르지 않는다
+        if len(matched) > 1:
+            return "어느 알림인지 부모에게 물어보세요: " + ", ".join(
+                f"{it.place_key} {it.departure_at:%m-%d %H:%M}" for it in matched)
+        reminder = matched[0]
+        reminder.cancel()
+        deps.store.save_reminder(reminder)
+        return f"{reminder.place_key} {reminder.departure_at:%m-%d %H:%M} 출발 알림을 취소했습니다."
+
+    @tool
     def save_memory(text: str) -> str:
         """부모가 말한 조건이나 취향을 한 문장으로 기억에 남긴다."""
         deps.store.add_memory(text, now)
@@ -94,5 +110,5 @@ def record_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseT
         deps.store.save_schedule(schedule)
         return f"추천을 매주 {weekday}요일 {clock:%H:%M}에 드립니다."
 
-    return [stop_alert, save_memory, mark_weekend_busy, mark_visited, mark_never_again, update_profile,
+    return [stop_alert, cancel_departure, save_memory, mark_weekend_busy, mark_visited, mark_never_again, update_profile,
             update_recommend_time]
