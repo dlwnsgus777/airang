@@ -246,6 +246,14 @@ def test_실제_모델은_실패한_호출을_한_번만_다시_시도해_한도
     assert model.inner.max_retries == 1
 
 
+def test_실제_모델은_40초_안에_답이_없으면_호출을_끊는다(tmp_path):
+    settings = Settings(openai_api_key="test-key")
+
+    model = build_model(settings, "real", tmp_path / "llm")
+
+    assert model.inner.request_timeout == 40
+
+
 def test_시스템_프롬프트는_일정_알림을_묻는_도구와_멈추는_도구를_안내한다():
     # arrange
     expected = ("schedule_alert", "stop_alert", "due_date", "alert_at", "weekly")

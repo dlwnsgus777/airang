@@ -6,6 +6,7 @@ from typing import Any, Literal
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import BaseMessage, message_to_dict, messages_from_dict
 from langchain_core.outputs import ChatGeneration, ChatResult
+from langsmith import tracing_context
 
 from airang.tools.recorder import ReplayMissingError
 
@@ -53,10 +54,12 @@ class RecordedChatModel(BaseChatModel):
             if tools:
                 options = {key: value for key, value in kwargs.items() if value is not None}
                 model = model.bind_tools(tools, **options)
-            message = model.invoke(messages, stop=stop)
-            # OpenAI가 응답을 중간에 끊으면(status incomplete) 판단 없이 끝나므로 한 번만 다시 부른다
-            if message.response_metadata.get("status") == "incomplete":
+            # 안쪽 모델 호출은 LangSmith에 따로 남기지 않는다. 남기면 같은 호출의 토큰이 두 번 더해진다
+            with tracing_context(enabled=False):
                 message = model.invoke(messages, stop=stop)
+                # OpenAI가 응답을 중간에 끊으면(status incomplete) 판단 없이 끝나므로 한 번만 다시 부른다
+                if message.response_metadata.get("status") == "incomplete":
+                    message = model.invoke(messages, stop=stop)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps({"input_digest": digest, "message": message_to_dict(message)},
                                        ensure_ascii=False, indent=2), encoding="utf-8")

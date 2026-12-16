@@ -1,10 +1,12 @@
 import json
+from unittest.mock import MagicMock
 
 import pytest
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.tools import tool
+from langsmith import Client, tracing_context
 
 from airang.assistant.model import RecordedChatModel, ReplayMismatchError
 from airang.tools.recorder import ReplayMissingError
@@ -148,3 +150,15 @@ def test_실제_모드에서_응답이_중간에_끊기면_한_번만_다시_불
     assert result.response_metadata.get("status") == expected_status
     saved = json.loads((tmp_path / "001.json").read_text(encoding="utf-8"))
     assert saved["message"]["data"]["response_metadata"].get("status") == expected_status
+
+
+def test_실제_모드는_LangSmith에_모델_호출을_한_번만_남긴다(tmp_path):
+    client = MagicMock(spec=Client)
+    inner = FakeChatModel(responses=[AIMessage(content="안녕하세요")])
+    model = RecordedChatModel(mode="real", folder=tmp_path, inner=inner)
+
+    with tracing_context(enabled=True, client=client, project_name="test"):
+        model.invoke([HumanMessage(content="안녕")])
+
+    names = [it.kwargs["name"] for it in client.create_run.call_args_list]
+    assert names == ["RecordedChatModel"]
