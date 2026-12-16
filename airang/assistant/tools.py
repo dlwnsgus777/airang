@@ -70,7 +70,8 @@ class ToolLog:
 
 TOOL_ORDER = ("get_family_profile", "list_memories", "list_candidates", "check_crowd", "check_weather",
               "search_blog_posts", "propose_candidate", "schedule_departure", "schedule_alert", "stop_alert",
-              "save_memory", "mark_weekend_busy", "mark_visited", "mark_never_again", "list_crowd_places",
+              "cancel_departure", "save_memory", "mark_weekend_busy", "mark_visited", "mark_never_again",
+              "list_crowd_places",
               "update_profile", "update_recommend_time")
 
 

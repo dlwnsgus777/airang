@@ -1157,3 +1157,19 @@ def test_출발_추천_카드_문장에서_등록이나_알림을_묻는_문장�
 
     # assert
     assert result.questions[0].message.split("\n")[0] == expected
+
+
+def test_취소한_출발_알림은_출발_시각이_지나도_돌려주지_않는다(tmp_path):
+    # arrange
+    assistant = _scheduled_departure(tmp_path)
+    store = _deps(tmp_path).store
+    reminder = store.list_scheduled_reminders()[0]
+    reminder.cancel()
+    store.save_reminder(reminder)
+
+    # act
+    due = assistant.due_reminders(DEPARTURE_AT)
+
+    # assert
+    assert due == []
+    assert assistant.has_due(DEPARTURE_AT) is False

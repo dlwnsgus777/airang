@@ -314,6 +314,7 @@ class Alert:
 class ReminderStatus(StrEnum):
     SCHEDULED = "예약됨"
     SENT = "보냄"
+    CANCELED = "취소됨"
 
 
 @dataclass
@@ -330,6 +331,10 @@ class Reminder:
 
     def mark_sent(self) -> None:
         self.status = ReminderStatus.SENT
+
+    def cancel(self) -> None:
+        # 지우지 않고 남겨 취소한 사실을 추적한다. 예약 목록은 "예약됨"만 읽어 울리지 않는다
+        self.status = ReminderStatus.CANCELED
 
     def allows_change_notice(self) -> bool:
         # 출발 알림을 보낸 뒤에는 이동 중이므로 변경 알림을 보내지 않는다

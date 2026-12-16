@@ -470,3 +470,14 @@ def test_시스템_프롬프트는_부모가_날씨를_묻지_않았으면_답�
 
     # assert
     assert says is True
+
+
+def test_시스템_프롬프트는_부모가_출발_알림을_취소해_달라고_하면_취소_도구를_쓰게_안내한다():
+    # arrange
+    expected = "부모가 등록한 출발 알림을 취소해 달라고 하면 cancel_departure로 취소한다"
+
+    # act
+    says = expected in SYSTEM_PROMPT
+
+    # assert
+    assert says is True
