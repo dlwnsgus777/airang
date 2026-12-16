@@ -1,4 +1,3 @@
-import html
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -9,13 +8,11 @@ from airang.config import MissingKeyError, Settings
 from airang.tools.recorder import Recorder
 
 BLOG_URL = "https://naverapihub.apigw.ntruss.com/search/v1/blog"
-DISPLAY = 3
+DISPLAY = 1
 EXAMPLE_COUNT = 1
 NAVER_LABEL = "네이버 블로그 검색결과"
 EXAMPLE_LABEL = "예시 데이터(재생 모드)"
 SORT_LABELS = {"sim": "관련도순", "date": "최신순"}
-# 네이버가 검색어를 강조한 <b>는 지우지 않고 터미널 굵은 글씨로 그린다
-BOLD, PLAIN = "\x1b[1m", "\x1b[22m"
 BOX_BOTTOM = "└" + "─" * 30
 
 
@@ -80,7 +77,7 @@ def blog_lines(result: BlogResult) -> list[str]:
     lines = [f"┌─ {label} · {SORT_LABELS[result.sort.value]} {len(result.posts)}건", f"│ 검색어: {result.query}"]
     for n, it in enumerate(result.posts, 1):
         day = f" ({it.posted_on:%Y-%m-%d})" if it.posted_on else ""
-        lines += ["│", f"│ {n}. {_render(it.title)}{day}", f"│    {_render(it.summary)}", f"│    {it.link}"]
+        lines += ["│", f"│ {n}. {it.title}{day}", f"│    {it.summary}", f"│    {it.link}"]
     return lines + [BOX_BOTTOM]
 
 
@@ -97,9 +94,6 @@ def _examples(query: str) -> tuple[BlogPost, ...]:
 def _post(item: dict) -> BlogPost:
     return BlogPost(item["title"], item["description"], item["link"], _parse_date(item.get("postdate")))
 
-
-def _render(text: str) -> str:
-    return html.unescape(text.replace("<b>", BOLD).replace("</b>", PLAIN))
 
 
 def _parse_date(text: str | None) -> date | None:

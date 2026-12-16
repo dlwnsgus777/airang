@@ -52,7 +52,7 @@ def saved_files(root):
     return [it for it in root.rglob("*") if it.is_file()]
 
 
-def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_3을_API_HUB_키_헤더와_함께_보낸다(tmp_path):
+def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_1을_API_HUB_키_헤더와_함께_보낸다(tmp_path):
     requests = []
     recorder = real_recorder(tmp_path, requests, naver_response([naver_item()]))
 
@@ -64,7 +64,7 @@ def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_3을_A
     params = url.params
     assert params["query"] == "판교 키즈카페"
     assert params["sort"] == "date"
-    assert params["display"] == "3"
+    assert params["display"] == "1"
     assert params["start"] == "1"
     assert requests[0].headers["X-NCP-APIGW-API-KEY-ID"] == "test-id"
     assert requests[0].headers["X-NCP-APIGW-API-KEY"] == "test-secret"
@@ -263,7 +263,7 @@ def test_실제_모드의_네이버_결과는_예시_데이터가_아니다(tmp_
     assert result.is_example is False
 
 
-def test_보일_줄은_출처와_정렬과_건수와_검색어_뒤에_응답_순서대로_글을_상자에_담고_b는_굵게_엔티티는_글자로_그린다(tmp_path):
+def test_보일_줄은_출처와_정렬과_건수와_검색어_뒤에_응답_순서대로_글을_응답_문자열_그대로_상자에_담는다(tmp_path):
     first = {"title": "<b>판교</b> 첫 글", "link": "https://blog.naver.com/x/1", "description": "첫 &quot;요약&quot;",
              "postdate": "20261130"}
     second = {"title": "둘째 글", "link": "https://blog.naver.com/x/2", "description": "둘째 요약", "postdate": "20261201"}
@@ -276,8 +276,8 @@ def test_보일_줄은_출처와_정렬과_건수와_검색어_뒤에_응답_순
         "┌─ 네이버 블로그 검색결과 · 관련도순 2건",
         "│ 검색어: 판교 키즈카페",
         "│",
-        "│ 1. \x1b[1m판교\x1b[22m 첫 글 (2026-11-30)",
-        '│    첫 "요약"',
+        "│ 1. <b>판교</b> 첫 글 (2026-11-30)",
+        "│    첫 &quot;요약&quot;",
         "│    https://blog.naver.com/x/1",
         "│",
         "│ 2. 둘째 글 (2026-12-01)",
@@ -325,4 +325,4 @@ def test_작성일_없는_글은_제목_줄에_괄호가_없다(tmp_path):
 
     lines = blog_lines(result)
 
-    assert lines[3] == "│ 1. \x1b[1m판교\x1b[22m 키즈카페"
+    assert lines[3] == "│ 1. <b>판교</b> 키즈카페"
