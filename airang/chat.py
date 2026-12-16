@@ -86,10 +86,10 @@ class ChatSession:
             self._show(RATE_LIMIT_MESSAGE)
         except ModelError as error:
             LOG.exception("모델 호출 실패: %s", line)
-            self._show(f"비서를 부르지 못했습니다: {_summary(error)}")
+            self._show(f"비서를 부르지 못했습니다: {error_summary(error)}")
         except Exception as error:
             LOG.exception("대화 처리 실패: %s", line)
-            self._show(f"처리하지 못했습니다: {_summary(error)}")
+            self._show(f"처리하지 못했습니다: {error_summary(error)}")
         return True
 
     @property
@@ -113,10 +113,10 @@ class ChatSession:
             self._show(RATE_LIMIT_MESSAGE)
         except ModelError as error:
             LOG.exception("예약 실행 중 모델 호출 실패")
-            self._show(f"비서를 부르지 못했습니다: {_summary(error)}")
+            self._show(f"비서를 부르지 못했습니다: {error_summary(error)}")
         except Exception as error:
             LOG.exception("예약 실행 실패")
-            self._show(f"처리하지 못했습니다: {_summary(error)}")
+            self._show(f"처리하지 못했습니다: {error_summary(error)}")
 
     def _collect(self, line: str) -> None:
         if line:
@@ -245,7 +245,7 @@ def alert_line(alert: Alert) -> str:
     return f"[일정 알림] {alert.text} — {alert.notify_at:%m-%d %H:%M}" + (" (매주)" if alert.weekly else "")
 
 
-def _summary(error: Exception) -> str:
+def error_summary(error: Exception) -> str:
     first = (str(error).splitlines() or [type(error).__name__])[0]
     return first.split(" {", 1)[0].strip()
 
