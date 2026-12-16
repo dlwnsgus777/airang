@@ -63,7 +63,7 @@ def read_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseToo
     def search_blog_posts(query: str) -> str:
         """네이버 블로그를 검색해 결과를 부모에게 바로 보여 준다. 비서에게는 결과와 상관없이 정해진 문장만 돌아온다.
         검색어 앞에는 프로필의 아이 나이가 자동으로 붙는다.
-        검색어와 가장 잘 맞는 글 하나를 보여 준다."""
+        검색어와 잘 맞는 글 3개를 보여 준다."""
         result = search_blog(_with_ages(query, deps.store.get_profile(), now),
                              BlogSort.RELEVANCE, deps.recorder, deps.settings)
         log.blog.append(result)

@@ -52,7 +52,7 @@ def saved_files(root):
     return [it for it in root.rglob("*") if it.is_file()]
 
 
-def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_1을_API_HUB_키_헤더와_함께_보낸다(tmp_path):
+def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_3을_API_HUB_키_헤더와_함께_보낸다(tmp_path):
     requests = []
     recorder = real_recorder(tmp_path, requests, naver_response([naver_item()]))
 
@@ -64,7 +64,7 @@ def test_실제_모드는_API_HUB_주소로_검색어와_정렬과_개수_1을_A
     params = url.params
     assert params["query"] == "판교 키즈카페"
     assert params["sort"] == "date"
-    assert params["display"] == "1"
+    assert params["display"] == "3"
     assert params["start"] == "1"
     assert requests[0].headers["X-NCP-APIGW-API-KEY-ID"] == "test-id"
     assert requests[0].headers["X-NCP-APIGW-API-KEY"] == "test-secret"
@@ -138,15 +138,14 @@ def test_요약에_지시_문장이_있어도_다른_동작_없이_그_글을_�
     assert len(requests) == 1
 
 
-def test_글마다_태그를_지우고_엔티티를_되돌린_제목과_요약을_돌려준다(tmp_path):
+def test_글의_제목과_요약은_태그와_엔티티를_고치지_않고_응답_그대로_담는다(tmp_path):
     tagged = "<b>판교</b> 키즈카페 &quot;후기&quot;"
     item = naver_item(description=tagged) | {"title": tagged}
     recorder = real_recorder(tmp_path, [], naver_response([item]))
 
     result = search_blog("판교 키즈카페", BlogSort.RELEVANCE, recorder, keyed_settings())
 
-    assert [(it.title, it.summary, it.link) for it in result.posts] == [
-        ('판교 키즈카페 "후기"', '판교 키즈카페 "후기"', LINK)]
+    assert [(it.title, it.summary, it.link) for it in result.posts] == [(tagged, tagged, LINK)]
 
 
 @pytest.mark.parametrize(
@@ -164,7 +163,7 @@ def test_작성일은_yyyymmdd를_날짜로_바꾸고_못_바꾸면_그_글의_�
 
     result = search_blog("판교 키즈카페", BlogSort.RELEVANCE, recorder, keyed_settings())
 
-    assert result.posts == (BlogPost("판교 키즈카페", "...", LINK, posted_on),)
+    assert result.posts == (BlogPost("<b>판교</b> 키즈카페", "...", LINK, posted_on),)
 
 
 def unauthorized(root, requests, monkeypatch):
@@ -264,8 +263,9 @@ def test_실제_모드의_네이버_결과는_예시_데이터가_아니다(tmp_
     assert result.is_example is False
 
 
-def test_보일_줄은_네이버_출처_표시_뒤에_응답_순서_그대로_제목과_작성일과_요약과_링크를_담는다(tmp_path):
-    first = {"title": "첫 글", "link": "https://blog.naver.com/x/1", "description": "첫 요약", "postdate": "20261130"}
+def test_보일_줄은_출처와_정렬과_건수와_검색어_뒤에_응답_순서대로_글을_상자에_담고_b는_굵게_엔티티는_글자로_그린다(tmp_path):
+    first = {"title": "<b>판교</b> 첫 글", "link": "https://blog.naver.com/x/1", "description": "첫 &quot;요약&quot;",
+             "postdate": "20261130"}
     second = {"title": "둘째 글", "link": "https://blog.naver.com/x/2", "description": "둘째 요약", "postdate": "20261201"}
     recorder = real_recorder(tmp_path, [], naver_response([first, second]))
     result = search_blog("판교 키즈카페", BlogSort.RELEVANCE, recorder, keyed_settings())
@@ -273,13 +273,17 @@ def test_보일_줄은_네이버_출처_표시_뒤에_응답_순서_그대로_�
     lines = blog_lines(result)
 
     assert lines == [
-        "[네이버 블로그 검색결과] 판교 키즈카페",
-        "1. 첫 글 (2026-11-30)",
-        "   첫 요약",
-        "   https://blog.naver.com/x/1",
-        "2. 둘째 글 (2026-12-01)",
-        "   둘째 요약",
-        "   https://blog.naver.com/x/2",
+        "┌─ 네이버 블로그 검색결과 · 관련도순 2건",
+        "│ 검색어: 판교 키즈카페",
+        "│",
+        "│ 1. \x1b[1m판교\x1b[22m 첫 글 (2026-11-30)",
+        '│    첫 "요약"',
+        "│    https://blog.naver.com/x/1",
+        "│",
+        "│ 2. 둘째 글 (2026-12-01)",
+        "│    둘째 요약",
+        "│    https://blog.naver.com/x/2",
+        "└" + "─" * 30,
     ]
 
 
@@ -289,7 +293,7 @@ def test_예시_데이터의_보일_줄은_예시_데이터_표시로_시작하�
 
     lines = blog_lines(result)
 
-    assert lines[0] == "[예시 데이터(재생 모드)] 수원 아이랑"
+    assert lines[0] == "┌─ 예시 데이터(재생 모드) · 관련도순 1건"
     assert all("네이버" not in it for it in lines)
 
 
@@ -321,4 +325,4 @@ def test_작성일_없는_글은_제목_줄에_괄호가_없다(tmp_path):
 
     lines = blog_lines(result)
 
-    assert lines[1] == "1. 판교 키즈카페"
+    assert lines[3] == "│ 1. \x1b[1m판교\x1b[22m 키즈카페"
