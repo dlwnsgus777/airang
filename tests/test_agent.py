@@ -459,3 +459,14 @@ def test_블로그와_혼잡도_스킬_설명은_추천할_때는_읽지_않는�
 
     # assert
     assert says is True
+
+
+def test_시스템_프롬프트는_부모가_날씨를_묻지_않았으면_답변에_기온과_강수확률_숫자를_쓰지_않게_안내한다():
+    # arrange
+    expected = "부모가 날씨를 묻지 않았으면 답변 문장에 기온과 강수확률 숫자를 쓰지 않는다"
+
+    # act
+    says = expected in SYSTEM_PROMPT
+
+    # assert
+    assert says is True

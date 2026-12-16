@@ -1138,6 +1138,7 @@ def test_아이_이름이_저장된_프로필이면_일정_알림_항목_앞에_
 
 def test_수요일_탐색_지시는_블로그를_찾기_전에_토요일_날씨를_먼저_보게_한다():
     assert "check_weather로 이번 토요일 12:00 날씨를 먼저 보고" in SEARCH_MESSAGE
+    assert "날씨는 검색어를 정하는 데만 쓰고 답변에 적지 마세요" in SEARCH_MESSAGE
 
 
 @pytest.mark.parametrize("message, expected", [
