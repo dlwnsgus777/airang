@@ -339,19 +339,6 @@ def test_혼잡도_스킬은_가까운_지점_혼잡도를_부모가_혼잡도�
     assert missing == []
 
 
-def test_블로그_스킬은_지역을_말하며_갈_곳을_물으면_블로그_글도_함께_보여_주게_안내한다():
-    # arrange
-    expected = ("부모가 지역을 말하며 갈 만한 곳을 물으면 search_blog_posts로 그 지역 글을 함께 보여 준다",
-                "검색어는 \"아이와 {지역} 가볼만한 곳\"으로 쓴다. 예: 아이와 동두천 가볼만한 곳",
-                "블로그 검색 결과가 있었는지, 몇 건인지 말하지 않는다")
-
-    # act
-    missing = [it for it in expected if it not in SKILLS["blog-search"]]
-
-    # assert
-    assert missing == []
-
-
 def test_알림장_스킬은_매일처럼_날짜가_없는_알림장_항목은_알림을_묻지_않고_부모가_멈추라고_하지_않은_알림은_멈추지_않게_안내한다():
     # arrange
     expected = ("\"매일\"처럼 날짜나 요일이 정해지지 않은 항목도 날짜가 없는 항목이다",
@@ -384,16 +371,14 @@ def test_알림장_스킬은_일정_알림_항목_앞에_아이_이름을_붙이
     assert missing == []
 
 
-def test_시스템_프롬프트는_도착_시각_강수확률이_70퍼센트_이상이면_야외는_빼고_실내만_추천하고_부모가_정한_곳은_비_소식을_적어_묻게_하고_블로그_스킬은_실내_검색어를_쓰게_안내한다():
+def test_시스템_프롬프트는_도착_시각_강수확률이_70퍼센트_이상이면_야외는_빼고_실내만_추천하고_부모가_정한_곳은_비_소식을_적어_묻게_한다():
     # arrange
     in_prompt = ("도착 시각 강수확률이 70% 이상이면 야외 장소는 추천하지 않고 실내 장소만 추천한다",
                  "추천할 실내 장소가 없으면 비 때문이라고 알리고 보류한다",
                  "부모가 장소와 도착 시각을 말한 출발 추천은 비가 와도 schedule_departure로 묻고, 추천 문장에 비 소식을 숫자 없이 적는다")
-    in_skill = ("토요일 낮 강수확률이 70% 이상이면 검색어를 \"아이와 {지역} 실내 가볼만한 곳\"으로 쓴다",)
 
     # act
-    missing = ([it for it in in_prompt if it not in SYSTEM_PROMPT]
-               + [it for it in in_skill if it not in SKILLS["blog-search"]])
+    missing = [it for it in in_prompt if it not in SYSTEM_PROMPT]
 
     # assert
     assert missing == []
@@ -419,7 +404,7 @@ def test_비서는_스킬_파일을_읽을_수_있지만_고치려_하면_거부
     assert (SKILLS_DIR / "notice" / "SKILL.md").read_text(encoding="utf-8") == before
 
 
-def test_비서에게_가는_시스템_메시지에는_스킬_세_개의_이름이_들어_있다(tmp_path):
+def test_비서에게_가는_시스템_메시지에는_스킬_두_개의_이름이_들어_있다(tmp_path):
     # arrange
     seen = []
 
@@ -434,25 +419,13 @@ def test_비서에게_가는_시스템_메시지에는_스킬_세_개의_이름�
     run_agent("안녕", NOW, _deps(tmp_path), model)
 
     # assert
-    missing = [it for it in ("notice", "blog-search", "crowd-lookup") if it not in seen[0]]
+    missing = [it for it in ("notice", "crowd-lookup") if it not in seen[0]]
     assert missing == []
 
 
-def test_블로그_스킬은_블로그를_보여_준_뒤_후보를_묻지_않고_가_보고_싶은_곳을_말해_달라고_하게_안내한다():
+def test_혼잡도_스킬_설명은_추천할_때는_읽지_않는다고_알린다():
     # arrange
-    expected = ("블로그를 보여 준 뒤에는 후보를 묻지 않는다", "가 보고 싶은 곳이 있으면 말해 달라고 답한다")
-
-    # act
-    missing = [it for it in expected if it not in SKILLS["blog-search"]]
-
-    # assert
-    assert missing == []
-
-
-@pytest.mark.parametrize("name", ["blog-search", "crowd-lookup"])
-def test_블로그와_혼잡도_스킬_설명은_추천할_때는_읽지_않는다고_알린다(name):
-    # arrange
-    description = SKILLS[name].split("---")[1]
+    description = SKILLS["crowd-lookup"].split("---")[1]
 
     # act
     says = "추천할 때는 읽지 않는다" in description

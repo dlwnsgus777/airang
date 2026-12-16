@@ -18,7 +18,6 @@ from airang.domain import (
     normalize_place_name,
     parse_arrival,
 )
-from airang.tools.blog import blog_lines
 from airang.tools.crowd import CrowdResult, CrowdStatus
 
 PENDING_GUIDE = "먼저 답을 기다리는 질문에 답해 주세요."
@@ -187,10 +186,6 @@ class ChatSession:
             self._show(str(error))
 
     def _step(self, result: StepResult, later: bool) -> None:
-        for it in result.blog_results:
-            for line in blog_lines(it):
-                self._show(line)
-            self._show("")
         if result.judgement is not None:
             self._show(result.judgement.message)
         if result.stopped_reason:

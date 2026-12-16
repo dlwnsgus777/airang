@@ -9,7 +9,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang.assistant.approvals import departure_lines
 from airang.assistant.runner import RECOMMEND_MESSAGE, SEARCH_MESSAGE, Assistant
-from airang.assistant.tools import BLOG_NOTICE, ToolLog
+from airang.assistant.tools import ToolLog
 from airang.config import Settings
 from airang.domain import (
     KST,
@@ -695,70 +695,6 @@ def test_승인으로_멈춘_도구는_콜백에_알리지_않고_승인한_뒤_
     assistant.answer(question.approval_id, Answer.ADD, LATER)
 
     assert (announced_while_waiting, "propose_candidate" in tool_names.names) == (False, True)
-
-
-BLOG_QUERY = "판교 키즈카페"
-EXAMPLE_LINK = "https://example.com/airang/"
-
-
-def _blog_search():
-    return AIMessage(content="", tool_calls=[
-        {"name": "search_blog_posts", "args": {"query": BLOG_QUERY}, "id": "call_blog"}])
-
-
-def _blog_searching(searches):
-    def model_for(thread_id, step):
-        if searches(step):
-            return FakeChatModel(responses=[_blog_search(), _final_judgement()])
-        if step == "start":
-            return FakeChatModel(responses=[_proposal("서울숲")])
-        return FakeChatModel(responses=[_final_judgement()])
-    return model_for
-
-
-def _searched(tmp_path):
-    assistant = _assistant(tmp_path, _blog_searching(lambda it: it == "turn-1"))
-    first = assistant.say("판교 키즈카페 찾아 줘", NOW, "thread-blog")
-    second = assistant.say("고마워", LATER, "thread-blog")
-    return first, second
-
-
-def test_블로그_검색은_비서에게_글_제목과_링크를_넘기지_않는다(tmp_path):
-    first, _ = _searched(tmp_path)
-
-    texts = _texts(first.messages)
-    assert f"[예시] {BLOG_QUERY} 후기 1" not in texts
-    assert EXAMPLE_LINK not in texts
-
-
-def test_블로그_검색은_비서에게_글_수를_알리지_않고_정해진_문장만_돌려준다(tmp_path):
-    first, _ = _searched(tmp_path)
-
-    notices = [str(it.content) for it in first.messages
-               if isinstance(it, ToolMessage) and it.name == "search_blog_posts"]
-    assert len(notices) == 1
-    assert notices == [BLOG_NOTICE]
-
-
-def test_블로그_검색_결과는_그_단계의_결과로_부모에게_돌아간다(tmp_path):
-    first, _ = _searched(tmp_path)
-
-    assert [(it.query, len(it.posts)) for it in first.blog_results] == [(BLOG_QUERY, 1)]
-
-
-def test_블로그_검색_결과는_같은_대화의_다음_메시지_결과에_다시_들어가지_않는다(tmp_path):
-    _, second = _searched(tmp_path)
-
-    assert second.blog_results == ()
-
-
-def test_질문에_답해_이어진_단계에서_검색한_블로그_결과는_그_답의_결과로_돌아간다(tmp_path):
-    assistant = _assistant(tmp_path, _blog_searching(lambda it: it.startswith("answer-")))
-    question = assistant.start("주말 계획 세워 줘", NOW, "thread-1").questions[0]
-
-    result = assistant.answer(question.approval_id, Answer.ADD, LATER)
-
-    assert [(it.query, len(it.posts)) for it in result.blog_results] == [(BLOG_QUERY, 1)]
 
 
 SEARCH_AT = datetime(2026, 12, 9, 20, 0, tzinfo=KST)

@@ -25,7 +25,7 @@ from airang.domain import KST, Answer, Child, FamilyProfile
 
 TOOL_LABELS = {
     "get_family_profile": "가족 프로필 확인", "list_memories": "기억 확인", "list_candidates": "후보 확인",
-    "check_crowd": "혼잡도 확인", "check_weather": "날씨 확인", "search_blog_posts": "블로그 검색",
+    "check_crowd": "혼잡도 확인", "check_weather": "날씨 확인",
     "propose_candidate": "후보 추가", "schedule_departure": "출발 알림 등록", "save_memory": "기억 저장",
     "mark_weekend_busy": "바쁜 주말 저장", "mark_visited": "다녀온 곳 저장",
     "schedule_alert": "일정 알림 등록", "stop_alert": "일정 알림 멈춤",

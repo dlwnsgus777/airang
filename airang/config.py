@@ -14,8 +14,6 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
     openai_api_key: SecretStr | None = None
-    naver_client_id: SecretStr | None = None
-    naver_client_secret: SecretStr | None = None
     seoul_api_key: SecretStr | None = None
     telegram_bot_token: SecretStr | None = None
 

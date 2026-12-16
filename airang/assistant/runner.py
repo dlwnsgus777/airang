@@ -30,7 +30,6 @@ from airang.domain import (
     check_scheduled_run,
     require_kst,
 )
-from airang.tools.blog import BlogResult
 from airang.tools.crowd import CrowdResult, Place, get_crowd
 
 SEARCH_MESSAGE = ("주중 탐색 시각입니다. check_weather로 이번 토요일 12:00 날씨를 먼저 보고, 날씨는 검색어를 정하는 데만 쓰고 답변에 적지 마세요. "
@@ -54,7 +53,6 @@ class StepResult:
     incomplete_reason: str | None
     messages: list
     run_file: Path | None
-    blog_results: tuple[BlogResult, ...] = ()
 
 
 class Assistant:
@@ -109,7 +107,6 @@ class Assistant:
         decision = {"type": "approve"} if answer.approves else {"type": "reject", "message": f"부모 답: {answer}"}
         state = agent.invoke(Command(resume={paused.interrupt_id: decision}), config)
         result = self._settle(agent, config, state, now, before=before, thread_id=paused.thread_id, step=step)
-        result = replace(result, blog_results=tuple(log.blog))
         if answer == Answer.REGISTER:
             if approval.kind == ApprovalKind.DEPARTURE and not store.has_reminder_for_approval(approval):
                 result = replace(result, completed=False, incomplete_reason=REMINDER_MISSING)
@@ -226,7 +223,7 @@ class Assistant:
         state = agent.invoke({"messages": [{"role": "user", "content": user_text(message, now)}]}, config)
         result = self._settle(agent, config, state, now, before=before, thread_id=thread_id, step=step,
                               ask_candidates=ask_candidates)
-        return self._recorded(replace(result, blog_results=tuple(log.blog)), now, message)
+        return self._recorded(result, now, message)
 
     def _run_config(self, thread_id: str) -> dict:
         return {**_config(thread_id), "callbacks": self._callbacks}
