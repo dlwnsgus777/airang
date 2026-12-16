@@ -436,3 +436,14 @@ def test_비서에게_가는_시스템_메시지에는_스킬_세_개의_이름�
     # assert
     missing = [it for it in ("notice", "blog-search", "crowd-lookup") if it not in seen[0]]
     assert missing == []
+
+
+def test_블로그_스킬은_블로그를_보여_준_뒤_후보를_묻지_않고_가_보고_싶은_곳을_말해_달라고_하게_안내한다():
+    # arrange
+    expected = ("블로그를 보여 준 뒤에는 후보를 묻지 않는다", "가 보고 싶은 곳이 있으면 말해 달라고 답한다")
+
+    # act
+    missing = [it for it in expected if it not in SKILLS["blog-search"]]
+
+    # assert
+    assert missing == []
