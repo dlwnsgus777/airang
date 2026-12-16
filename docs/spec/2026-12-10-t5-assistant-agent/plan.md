@@ -691,5 +691,5 @@ def _context(judgement: Judgement, now: datetime, deps: AssistantDeps, log: Tool
 - 7-6. `gemini-3.5-flash`와 `-lite`의 무료 한도(분당·하루 요청 수)를 확인한다 — 출처: Dec-4
 - 7-7. 저장소 연결을 여러 스레드가 함께 쓴다(Dec-14). T6에서 쓰기 도구가 병렬로 불리면 쓰기마다 잠금을 걸지 정한다 — 출처: T5 Task 9
 - 7-8. 상한 도달은 미들웨어 종료 메시지 접두어 "Model call limits exceeded"로 판별한다. 라이브러리 버전을 올릴 때 이 문구를 확인한다 — 출처: T5 최종 리뷰
-- 7-9. LangSmith에서 모델 호출이 `RecordedChatModel`과 안쪽 `ChatOpenAI`로 두 번 잡혀, 토큰 합계가 실행 기록의 2배로 보인다. 2026-12-16 확인: 실행 기록 10,085, LangSmith 20,170 — 출처: 2026-12-16 수동 확인
-- 7-10. 실제 모드 `message` 한 번이 OpenAI 응답을 기다리며 5분 넘게 멈췄다. `ChatOpenAI`에 `timeout`을 따로 주지 않아 SDK 기본값을 쓴다. 다시 돌리자 정상으로 끝났다 — 출처: 2026-12-16 수동 확인
+- 7-9. LangSmith에서 모델 호출이 `RecordedChatModel`과 안쪽 `ChatOpenAI`로 두 번 잡혀, 토큰 합계가 실행 기록의 2배로 보인다. 두 기록은 같은 부모(`ModelRefusalMiddleware.wrap_model_call`) 아래 나란히 있고 토큰 수가 같다. 2026-12-16 확인: 실행 기록 10,085, LangSmith 20,170 — 출처: 2026-12-16 수동 확인
+- 7-10. 실제 모드 `message` 한 번이 OpenAI 응답을 기다리며 5분 넘게 멈췄다. `ChatOpenAI`에 `timeout`을 주지 않으면 OpenAI 클라이언트에 `timeout=None`이 넘어가 시간 제한이 없다(SDK 기본 600초도 쓰지 않는다). 2026-12-16 확인. 다시 돌리자 정상으로 끝났다 — 출처: 2026-12-16 수동 확인
