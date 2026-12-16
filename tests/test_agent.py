@@ -447,3 +447,15 @@ def test_블로그_스킬은_블로그를_보여_준_뒤_후보를_묻지_않고
 
     # assert
     assert missing == []
+
+
+@pytest.mark.parametrize("name", ["blog-search", "crowd-lookup"])
+def test_블로그와_혼잡도_스킬_설명은_추천할_때는_읽지_않는다고_알린다(name):
+    # arrange
+    description = SKILLS[name].split("---")[1]
+
+    # act
+    says = "추천할 때는 읽지 않는다" in description
+
+    # assert
+    assert says is True
