@@ -9,6 +9,7 @@ from langchain_core.messages import ToolMessage
 
 from airang.assistant.tools import (
     APPROVAL_TOOLS,
+    BLOG_NOTICE,
     DATE_FORMAT_ERROR,
     NOT_APPROVED,
     AssistantDeps,
@@ -175,18 +176,23 @@ def test_블로그_도구는_늘_정확도순으로_검색하고_기록기에_�
     assert len(log.blog) == 1
 
 
-@pytest.mark.parametrize("settings, notice", [
-    (Settings(seoul_api_key="test-key"), "블로그 검색 확인 불가: 네이버 키 없음"),
-    (Settings(seoul_api_key="test-key", naver_client_id="test-id", naver_client_secret="test-secret"),
-     "블로그 검색 결과가 없다고 부모에게 보여 줬습니다."),
-], ids=["확인 불가", "결과 없음"])
-def test_블로그_검색을_못_하면_비서에게_이유만_알린다(tmp_path, settings, notice):
-    tools, _, _ = _tools(tmp_path, mode="real", handler=lambda request: httpx.Response(200, json={"items": []}),
+KEYED = Settings(seoul_api_key="test-key", naver_client_id="test-id", naver_client_secret="test-secret")
+FOUND_ITEMS = {"items": [{"title": "판교 키즈카페 후기", "description": "아이가 좋아해요",
+                          "link": "https://blog.example/1", "postdate": "20261201"}]}
+
+
+@pytest.mark.parametrize("settings, body", [
+    (KEYED, FOUND_ITEMS),
+    (KEYED, {"items": []}),
+    (Settings(seoul_api_key="test-key"), {"items": []}),
+], ids=["결과 있음", "결과 없음", "확인 불가"])
+def test_블로그_검색_도구는_결과와_상관없이_비서에게_같은_문장만_돌려준다(tmp_path, settings, body):
+    tools, _, _ = _tools(tmp_path, mode="real", handler=lambda request: httpx.Response(200, json=body),
                          settings=settings)
 
     result = tools["search_blog_posts"].invoke({"query": "판교 키즈카페"})
 
-    assert result == notice
+    assert result == BLOG_NOTICE
 
 
 def _candidate_question(store, approve):
