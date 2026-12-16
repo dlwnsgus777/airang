@@ -379,3 +379,17 @@ def test_시스템_프롬프트는_일정_알림_항목_앞에_아이_이름을_
     missing = [it for it in expected if it not in SYSTEM_PROMPT]
 
     assert missing == []
+
+
+def test_시스템_프롬프트는_도착_시각_강수확률이_70퍼센트_이상이면_야외는_빼고_실내만_추천하고_부모가_정한_곳은_비_소식을_적어_묻게_안내한다():
+    # arrange
+    expected = ("도착 시각 강수확률이 70% 이상이면 야외 장소는 추천하지 않고 실내 장소만 추천한다",
+                "추천할 실내 장소가 없으면 비 때문이라고 알리고 보류한다",
+                "부모가 장소와 도착 시각을 말한 출발 추천은 비가 와도 schedule_departure로 묻고, 추천 문장에 비 소식을 숫자 없이 적는다",
+                "토요일 낮 강수확률이 70% 이상이면 검색어를 \"아이와 {지역} 실내 가볼만한 곳\"으로 쓴다")
+
+    # act
+    missing = [it for it in expected if it not in SYSTEM_PROMPT]
+
+    # assert
+    assert missing == []

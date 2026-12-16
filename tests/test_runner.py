@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang.assistant.approvals import departure_lines
-from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant
+from airang.assistant.runner import RECOMMEND_MESSAGE, SEARCH_MESSAGE, Assistant
 from airang.assistant.tools import BLOG_NOTICE, ToolLog
 from airang.config import Settings
 from airang.domain import (
@@ -1134,3 +1134,7 @@ def test_아이_이름이_저장된_프로필이면_일정_알림_항목_앞에_
     assert (len(result.questions) == 1) is asked
     if not asked:
         assert "코드 검사로 묻지 않음: 아이 이름 없음" in _tool_results(result)
+
+
+def test_수요일_탐색_지시는_블로그를_찾기_전에_토요일_날씨를_먼저_보게_한다():
+    assert "check_weather로 이번 토요일 12:00 날씨를 먼저 보고" in SEARCH_MESSAGE
