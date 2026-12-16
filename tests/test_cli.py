@@ -2,6 +2,7 @@ import sqlite3
 from datetime import date, datetime, time
 
 import pytest
+from langchain_core.exceptions import ModelError, ModelRateLimitError
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
@@ -414,3 +415,22 @@ def test_시나리오_파일이_형식에_맞지_않으면_scenario_명령은_�
     assert code == 1
     assert "weekly" in capsys.readouterr().out
     assert built == []
+
+
+@pytest.mark.parametrize(("error", "expected"), [
+    (ModelRateLimitError("429"), "오늘 모델 사용 한도를 다 썼습니다. 한도가 풀린 뒤 다시 말해 주세요."),
+    (ModelError("Request timed out. {detail}"), "비서를 부르지 못했습니다: Request timed out."),
+], ids=["한도 초과", "시간 초과"])
+def test_모델_호출이_실패하면_오류_기록_대신_한_줄로_알리고_실패로_끝난다(tmp_path, capsys, error, expected):
+    # arrange
+    def fail(thread_id, step):
+        raise error
+
+    app = Assistant(_test_deps(tmp_path), _checkpointer(tmp_path), fail)
+
+    # act
+    code = cli.main(["message", "안녕", "--now", "2026-12-16 10:00"], app)
+
+    # assert
+    assert code == 1
+    assert capsys.readouterr().out.strip().splitlines()[-1] == expected

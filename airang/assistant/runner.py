@@ -33,7 +33,7 @@ from airang.domain import (
 from airang.tools.blog import BlogResult
 from airang.tools.crowd import CrowdResult, Place, get_crowd
 
-SEARCH_MESSAGE = ("주중 탐색 시각입니다. check_weather로 이번 토요일 12:00 날씨를 먼저 보고, "
+SEARCH_MESSAGE = ("주중 탐색 시각입니다. check_weather로 이번 토요일 12:00 날씨를 먼저 보고, 날씨는 검색어를 정하는 데만 쓰고 답변에 적지 마세요. "
                   "사는 곳 주변에서 아이와 갈 만한 곳을 블로그에서 찾아 부모에게 보여 주세요. "
                   "후보는 묻지 말고, 가 보고 싶은 곳이 있으면 말해 달라고 해 주세요.")
 RECOMMEND_MESSAGE = "토요일 추천 시각입니다. 후보의 도착 시각 혼잡도와 날씨를 보고 추천하거나 보류하거나 침묵해 주세요."

@@ -3,11 +3,12 @@ from datetime import datetime, time
 from pathlib import Path
 
 import httpx
+from langchain_core.exceptions import ModelError, ModelRateLimitError
 
 from airang.app import build_app
 from airang.assistant.agent import NOTICE_EMPTY, WEEKDAYS, notice_message
 from airang.assistant.runner import Assistant, StepResult
-from airang.chat import alert_line
+from airang.chat import RATE_LIMIT_MESSAGE, alert_line, error_summary
 from airang.chat_screen import run_chat
 from airang.config import Settings, load_settings
 from airang.domain import KST, Answer, Child, DomainError, FamilyProfile, Schedule, parse_arrival
@@ -29,6 +30,12 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
         return COMMANDS[args.command](app, args, now)
     except (DomainError, KeyError, ScenarioError) as error:
         print(error)
+        return 1
+    except ModelRateLimitError:
+        print(RATE_LIMIT_MESSAGE)
+        return 1
+    except ModelError as error:
+        print(f"비서를 부르지 못했습니다: {error_summary(error)}")
         return 1
 
 def scenario_app(settings: Settings, scenario: Scenario, work: Path, llm_dir: Path,
