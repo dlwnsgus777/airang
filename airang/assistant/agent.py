@@ -30,12 +30,15 @@ class RunResult:
 
 # 첫 호출 뒤 다시 시도하는 횟수. 많으면 한도 초과(429)에도 오래 다시 시도하다 알린다
 MODEL_RETRIES = 1
+# 응답이 없으면 이 초가 지나 끊는다. 주지 않으면 OpenAI 클라이언트가 끝없이 기다린다
+MODEL_TIMEOUT_SECONDS = 40
 
 
 def build_model(settings: Settings, mode: Literal["replay", "real"], folder: Path) -> RecordedChatModel:
     inner = None
     if mode == "real":
-        inner = ChatOpenAI(model=settings.model, api_key=settings.require("openai_api_key"), max_retries=MODEL_RETRIES)
+        inner = ChatOpenAI(model=settings.model, api_key=settings.require("openai_api_key"), max_retries=MODEL_RETRIES,
+                           timeout=MODEL_TIMEOUT_SECONDS)
     return RecordedChatModel(mode=mode, folder=folder, inner=inner)
 
 
