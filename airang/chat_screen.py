@@ -41,7 +41,8 @@ BUNNY = (
     "  c(\")(\")     /_/ \\_\\___|_|_\\/_/ \\_\\_|\\_|\\___|",
 )
 TAGLINE = "아이랑 — 묻기 전에 먼저 알려 주는 육아 비서"
-EXAMPLES = ("수원에 아이랑 갈만한 곳 찾아줘", "서울숲 가 보고 싶어", "이번 주말 어디 가면 좋을까?")
+EXAMPLES = ("서울숲 지금 가면 사람 많을까?", "서울숲 가 보고 싶어", "이번 주말 어디 가면 좋을까?")
+CROWD_NOTE = "참고: 혼잡도는 서울 주요 장소 121곳만 볼 수 있어요"
 # 이 간격(초)마다 때가 된 알림과 예약 실행이 있는지 본다
 CHECK_INTERVAL = 30
 COMMANDS_HINT = "/run recommend 토요일 추천 · /questions 열린 질문 · /help 명령 · /quit 종료"
@@ -70,6 +71,7 @@ def welcome_lines(profile: FamilyProfile | None, settings: Settings, now: dateti
     lines = [("class:bunny", it) for it in BUNNY] + [("", "")]
     lines += [("", it) for it in _box(status)] + [("", "")]
     lines += [("", " 이렇게 말해 보세요")] + [("class:hint", f"  · {it}") for it in EXAMPLES]
+    lines += [("class:hint", f" {CROWD_NOTE}")]
     return lines + [("", ""), ("class:hint", f" {COMMANDS_HINT}")]
 
 

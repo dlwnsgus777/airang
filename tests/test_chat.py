@@ -499,6 +499,14 @@ def test_시작_화면은_랑이_그림과_이름과_가족_프로필과_실행_
     assert any("/help" in it for it in lines)
 
 
+def test_시작_화면은_혼잡도_질문_예시와_혼잡도는_서울_121곳만_조회된다는_참고를_보여_준다():
+    lines = _welcome_text(PROFILE, Settings(AIRANG_MODE="real"))
+
+    screen = "\n".join(lines)
+    assert "서울숲 지금 가면 사람 많을까?" in screen
+    assert "혼잡도는 서울 주요 장소 121곳만 볼 수 있어요" in screen
+
+
 def test_시작_화면은_재생_모드일_때만_재생_모드_줄을_보이고_네이버_키_여부는_보이지_않는다():
     lines = _welcome_text(PROFILE, Settings(AIRANG_MODE="replay"))
 

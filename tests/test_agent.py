@@ -327,6 +327,20 @@ def test_시스템_프롬프트는_혼잡도를_확인할_수_없어도_이동_�
     assert blocking is False
 
 
+def test_혼잡도_스킬은_지금_가면_사람_많을지_물으면_도착_시각으로_조회하고_서울_밖_장소는_가까운_지점_대신_조회_범위를_알리게_안내한다():
+    # arrange
+    expected = ("사는 곳에서 이동 시간을 더한 도착 시각으로 check_crowd를 조회해 답한다",
+                "서울 밖이면 가까운 지점을 고르지 않고",
+                "\"아직 서울 주요 장소 121곳만 혼잡도를 볼 수 있어요\"",
+                "서울 안 장소일 때만 list_crowd_places에서")
+
+    # act
+    missing = [it for it in expected if it not in SKILLS["crowd-lookup"]]
+
+    # assert
+    assert missing == []
+
+
 def test_혼잡도_스킬은_가까운_지점_혼잡도를_부모가_혼잡도를_물었을_때만_다시_조회하고_추천할_때는_조회하지_않게_안내한다():
     # arrange
     expected = ("부모가 어떤 곳의 혼잡도를 물었는데 check_crowd가 \"혼잡도 정보 없음\"을 돌려주면",
