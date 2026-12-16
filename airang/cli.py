@@ -188,7 +188,7 @@ def _parser() -> argparse.ArgumentParser:
     notice.add_argument("file", type=Path)
     notice.add_argument("--now")
     run = commands.add_parser("run")
-    run.add_argument("kind", choices=["search", "recommend"])
+    run.add_argument("kind", choices=["recommend"])
     run.add_argument("--now")
     answer = commands.add_parser("answer")
     answer.add_argument("answers", nargs="+")

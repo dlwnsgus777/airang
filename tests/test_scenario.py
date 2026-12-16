@@ -125,7 +125,7 @@ def test_시나리오_파일은_프로필_시작_후보_단계의_입력과_시�
     "step",
     [
         pytest.param('now = "2026-12-19 08:00"', id="입력 없음"),
-        pytest.param('now = "2026-12-19 08:00"\nmessage = "안녕"\nrun = "search"', id="message와 run 둘"),
+        pytest.param('now = "2026-12-19 08:00"\nmessage = "안녕"\nrun = "recommend"', id="message와 run 둘"),
         pytest.param('now = "2026-12-19 08:00"\nanswer = "좋아요"', id="없는 답"),
         pytest.param('now = "2026-12-19 08:00"\nanswer = "추가"\nrest = "좋아요"', id="나머지에 없는 답"),
         pytest.param('now = "2026-12-19 08:00"\nrun = "weekly"', id="없는 예약 실행"),

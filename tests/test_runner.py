@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang.assistant.approvals import departure_lines
-from airang.assistant.runner import RECOMMEND_MESSAGE, SEARCH_MESSAGE, Assistant
+from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant
 from airang.assistant.tools import ToolLog
 from airang.config import Settings
 from airang.domain import (
@@ -697,32 +697,6 @@ def test_승인으로_멈춘_도구는_콜백에_알리지_않고_승인한_뒤_
     assert (announced_while_waiting, "propose_candidate" in tool_names.names) == (False, True)
 
 
-SEARCH_AT = datetime(2026, 12, 9, 20, 0, tzinfo=KST)
-
-
-def _proposing_assistant(tmp_path):
-    _deps(tmp_path).store.save_profile(PROFILE)
-    return _assistant(tmp_path, _blocked_then_judgement(_proposal("서울숲")))
-
-
-def test_정기_탐색에서_비서가_후보를_물으면_질문으로_보이지_않고_비서에게_이유를_돌려준다(tmp_path):
-    assistant = _proposing_assistant(tmp_path)
-
-    result = assistant.scheduled("search", SEARCH_AT)
-
-    assert result.questions == ()
-    assert "코드 검사로 묻지 않음: 정기 탐색에서는 후보를 묻지 않음" in _tool_results(result)
-
-
-def test_정기_탐색에서_막힌_장소도_부모_메시지에서는_후보로_묻는다(tmp_path):
-    assistant = _proposing_assistant(tmp_path)
-    assistant.scheduled("search", SEARCH_AT)
-
-    result = assistant.say("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, "thread-chat")
-
-    assert [it.place_name for it in result.questions] == ["서울숲"]
-
-
 @pytest.mark.parametrize(("message", "source"), [
     ("서울숲 가 보고 싶어", "부모"),
     ("주변에 갈 만한 곳을 후보로 물어봐 줘", "비서"),
@@ -1013,8 +987,8 @@ def test_멈춘_일정_알림은_알림_시각이_지나도_나오지_않는다(
     (datetime(2026, 12, 12, 9, 0, tzinfo=KST), ["recommend"]),
     (datetime(2026, 12, 12, 9, 1, tzinfo=KST), []),
     (datetime(2026, 12, 12, 7, 59, tzinfo=KST), []),
-    (datetime(2026, 12, 9, 20, 30, tzinfo=KST), ["search"]),
-], ids=["예약 시각", "1시간 뒤", "1시간 1분 뒤", "1분 전", "탐색 예약 30분 뒤"])
+    (datetime(2026, 12, 9, 20, 30, tzinfo=KST), []),
+], ids=["예약 시각", "1시간 뒤", "1시간 1분 뒤", "1분 전", "수요일 탐색 시각 30분 뒤는 돌지 않는다"])
 def test_예약_시각이_지나고_1시간_안이면_그_종류가_돌_차례가_된다(tmp_path, now, expected):
     assistant = _assistant(tmp_path)
 
@@ -1070,11 +1044,6 @@ def test_아이_이름이_저장된_프로필이면_일정_알림_항목_앞에_
     assert (len(result.questions) == 1) is asked
     if not asked:
         assert "코드 검사로 묻지 않음: 아이 이름 없음" in _tool_results(result)
-
-
-def test_수요일_탐색_지시는_블로그를_찾기_전에_토요일_날씨를_먼저_보게_한다():
-    assert "check_weather로 이번 토요일 12:00 날씨를 먼저 보고" in SEARCH_MESSAGE
-    assert "날씨는 검색어를 정하는 데만 쓰고 답변에 적지 마세요" in SEARCH_MESSAGE
 
 
 @pytest.mark.parametrize("message, expected", [

@@ -25,7 +25,7 @@ NOTICE_GUIDE = "알림장을 붙여 넣고 빈 줄에서 Enter를 누르세요."
 HELP = "\n".join([
     "/now YYYY-MM-DD HH:MM  지금 시각을 바꾼다",
     "/questions             답을 기다리는 질문에 답한다",
-    "/run search|recommend  정기 실행을 돌린다",
+    "/run recommend  토요일 추천을 지금 돌린다",
     "/tick                  보낼 출발 알림을 확인한다",
     "/알림장                알림장을 붙여 넣어 준비물과 일정 알림을 받는다",
     "/지점 [단어]           혼잡도를 볼 수 있는 곳을 본다",
@@ -75,7 +75,7 @@ class ChatSession:
                 self._places(line.removeprefix("/지점").strip())
             elif line == "/tick":
                 self._tick()
-            elif line in ("/run search", "/run recommend"):
+            elif line == "/run recommend":
                 self._step(self._app.scheduled(line.removeprefix("/run "), self.now), later=True)
             elif line.startswith("/"):
                 self._show("모르는 명령입니다. /help를 입력해 보세요.")

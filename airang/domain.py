@@ -120,8 +120,7 @@ class Schedule:
 
     def latest_runs(self, now: datetime) -> dict[str, datetime]:
         now = require_kst(now)
-        return {"search": _latest_slot(self.search_weekday, self.search_time, now),
-                "recommend": _latest_slot(self.recommend_weekday, self.recommend_time, now)}
+        return {"recommend": _latest_slot(self.recommend_weekday, self.recommend_time, now)}
 
 
 def _latest_slot(weekday: int, clock: time, now: datetime) -> datetime:
