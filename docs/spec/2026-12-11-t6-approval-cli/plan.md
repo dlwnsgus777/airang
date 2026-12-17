@@ -781,7 +781,7 @@ def main(argv: list[str] | None = None, app: Assistant | None = None) -> int:
 - [x] 각 실행의 `runs/*.md`에 입력, 도구 호출과 결과, 판단, 토큰 수가 있다.
 - [x] LangSmith `airang` 프로젝트에 같은 실행이 보인다. 2026-12-16 확인: "서울숲 다녀왔어" 실행에서 `mark_visited`가 보였다.
 - [x] `fixtures/llm/`과 `runs/`에 키 문자열이 없다.
-- [ ] `AIRANG_MODE=replay`와 새 DB·체크포인트 파일로 같은 명령을 같은 순서로 내면 같은 질문과 판단이 나온다.
+- [ ] `AIRANG_MODE=replay`와 새 DB·체크포인트 파일로 같은 명령을 같은 순서로 내면 같은 질문과 판단이 나온다. 녹화한 모델 응답을 지웠다(2026-12-15-departure-request-prompt Dec-8). 맨 마지막 재녹화 뒤 확인한다.
 
 ---
 
