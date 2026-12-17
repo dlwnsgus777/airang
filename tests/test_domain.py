@@ -755,22 +755,24 @@ def test_한_번_알림은_보내면_끝난다():
 
 
 @pytest.mark.parametrize(
-    ("now", "expected"),
+    ("now", "expected", "due_date"),
     [
-        (datetime(2026, 12, 17, 20, 0, tzinfo=KST), datetime(2026, 12, 24, 20, 0, tzinfo=KST)),
-        (datetime(2026, 12, 31, 21, 0, tzinfo=KST), datetime(2027, 1, 7, 20, 0, tzinfo=KST)),
+        (datetime(2026, 12, 17, 20, 0, tzinfo=KST), datetime(2026, 12, 24, 20, 0, tzinfo=KST), date(2026, 12, 25)),
+        (datetime(2026, 12, 31, 21, 0, tzinfo=KST), datetime(2027, 1, 7, 20, 0, tzinfo=KST), date(2027, 1, 8)),
     ],
     ids=["제때 보내면 다음 주 같은 시각", "여러 주를 놓쳤으면 지금 뒤의 가장 가까운 주"],
 )
-def test_매주_알림은_보내면_지금_뒤의_가장_가까운_같은_요일_같은_시각으로_넘어간다(now, expected):
+def test_매주_알림은_보내면_알림_시각과_보내는_날이_지금_뒤의_가장_가까운_주로_함께_넘어간다(now, expected, due_date):
     # arrange
     alert = make_alert(weekly=True)
+    alert.due_date = date(2026, 12, 18)
 
     # act
     alert.fire(now)
 
     # assert
     assert alert.notify_at == expected
+    assert alert.due_date == due_date
     assert alert.status == AlertStatus.SCHEDULED
 
 
