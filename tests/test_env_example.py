@@ -5,8 +5,6 @@ ENV_EXAMPLE = Path(__file__).parent.parent / ".env.example"
 SECRET_KEYS = [
     "OPENAI_API_KEY",
     "LANGSMITH_API_KEY",
-    "NAVER_CLIENT_ID",
-    "NAVER_CLIENT_SECRET",
     "SEOUL_API_KEY",
     "TELEGRAM_BOT_TOKEN",
 ]

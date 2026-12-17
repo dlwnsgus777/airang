@@ -25,7 +25,7 @@ from airang.domain import KST, Answer, Child, FamilyProfile
 
 TOOL_LABELS = {
     "get_family_profile": "가족 프로필 확인", "list_memories": "기억 확인", "list_candidates": "후보 확인",
-    "check_crowd": "혼잡도 확인", "check_weather": "날씨 확인", "search_blog_posts": "블로그 검색",
+    "check_crowd": "혼잡도 확인", "check_weather": "날씨 확인",
     "propose_candidate": "후보 추가", "schedule_departure": "출발 알림 등록", "save_memory": "기억 저장",
     "mark_weekend_busy": "바쁜 주말 저장", "mark_visited": "다녀온 곳 저장",
     "schedule_alert": "일정 알림 등록", "stop_alert": "일정 알림 멈춤",
@@ -41,10 +41,11 @@ BUNNY = (
     "  c(\")(\")     /_/ \\_\\___|_|_\\/_/ \\_\\_|\\_|\\___|",
 )
 TAGLINE = "아이랑 — 묻기 전에 먼저 알려 주는 육아 비서"
-EXAMPLES = ("수원에 아이랑 갈만한 곳 찾아줘", "서울숲 가 보고 싶어", "이번 주말 어디 가면 좋을까?")
+EXAMPLES = ("서울숲 지금 가면 사람 많을까?", "서울숲 가 보고 싶어", "이번 주말 어디 가면 좋을까?")
+CROWD_NOTE = "참고: 혼잡도는 서울 주요 장소 121곳만 볼 수 있어요"
 # 이 간격(초)마다 때가 된 알림과 예약 실행이 있는지 본다
 CHECK_INTERVAL = 30
-COMMANDS_HINT = "/run search 수요일 탐색 · /questions 열린 질문 · /help 명령 · /quit 종료"
+COMMANDS_HINT = "/run recommend 토요일 추천 · /questions 열린 질문 · /help 명령 · /quit 종료"
 BIRTH_MONTH = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
 BIRTH_MONTH_ERROR = "생년월은 2022-03처럼 적어 주세요. 아이가 여럿이면 쉼표로 나눠 적어 주세요."
 NAME_ERROR = "아이 이름을 적어 주세요. 예: 지우"
@@ -70,6 +71,7 @@ def welcome_lines(profile: FamilyProfile | None, settings: Settings, now: dateti
     lines = [("class:bunny", it) for it in BUNNY] + [("", "")]
     lines += [("", it) for it in _box(status)] + [("", "")]
     lines += [("", " 이렇게 말해 보세요")] + [("class:hint", f"  · {it}") for it in EXAMPLES]
+    lines += [("class:hint", f" {CROWD_NOTE}")]
     return lines + [("", ""), ("class:hint", f" {COMMANDS_HINT}")]
 
 

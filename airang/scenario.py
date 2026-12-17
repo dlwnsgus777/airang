@@ -251,7 +251,7 @@ def _step(row: dict) -> Step:
     rest = row.get("rest")
     if rest is not None and rest not in answers:
         raise ScenarioError(f"없는 답입니다: {rest}")
-    if kind == "run" and value not in ("search", "recommend"):
+    if kind == "run" and value != "recommend":
         raise ScenarioError(f"없는 예약 실행입니다: {value}")
     candidates = row.get("candidates")
     return Step(parse_arrival(row["now"]), kind, value, row.get("place"), tuple(row.get("expect", ())),

@@ -7,7 +7,6 @@ from langchain_core.tools import BaseTool
 
 from airang.config import Settings
 from airang.store import Store
-from airang.tools.blog import BlogResult
 from airang.tools.crowd import CrowdResult, CrowdStatus, Place
 from airang.tools.recorder import Recorder
 from airang.tools.weather import WeatherResult, WeatherStatus
@@ -15,9 +14,6 @@ from airang.tools.weather import WeatherResult, WeatherStatus
 APPROVAL_TOOLS = ("propose_candidate", "schedule_departure", "schedule_alert")
 NOT_APPROVED = "승인되지 않은 요청이라 실행하지 않았습니다"
 DATE_FORMAT_ERROR = "날짜 형식 오류: YYYY-MM-DD로 주세요"
-# 검색 결과 건수도 네이버 검색 데이터라 AI에 넣지 않는다: 결과와 상관없이 같은 문장을 돌려준다
-BLOG_NOTICE = ("블로그 검색결과를 부모 화면에 따로 보여 줬습니다. 비서는 결과가 있었는지도 알 수 없습니다. "
-               "부모가 가 보고 싶은 곳을 말하면 후보로 물어보세요.")
 PROFILE_CHANGED = {
     "region": lambda value: f"사는 곳을 {value}로 바꿨습니다.",
     "has_car": lambda value: f"{'차 있음' if value else '차 없음'}으로 바꿨습니다.",
@@ -37,7 +33,6 @@ class AssistantDeps:
 class ToolLog:
     crowd: list[CrowdResult] = field(default_factory=list)
     weather: list[WeatherResult] = field(default_factory=list)
-    blog: list[BlogResult] = field(default_factory=list)
 
     @classmethod
     def from_messages(cls, messages) -> "ToolLog":
@@ -69,7 +64,7 @@ class ToolLog:
 
 
 TOOL_ORDER = ("get_family_profile", "list_memories", "list_candidates", "check_crowd", "check_weather",
-              "search_blog_posts", "propose_candidate", "schedule_departure", "schedule_alert", "stop_alert",
+              "propose_candidate", "schedule_departure", "schedule_alert", "stop_alert",
               "cancel_departure", "save_memory", "mark_weekend_busy", "mark_visited", "mark_never_again",
               "list_crowd_places",
               "update_profile", "update_recommend_time")

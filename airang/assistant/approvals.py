@@ -22,15 +22,12 @@ from airang.store import PausedCall
 from airang.tools.crowd import CrowdResult
 from airang.tools.weather import WeatherResult, WeatherStatus
 
-SEARCH_NO_CANDIDATE = "정기 탐색에서는 후보를 묻지 않음"
-
 
 class ApprovalChecker:
     def __init__(self, deps: AssistantDeps):
         self._deps = deps
 
-    def check(self, interrupt, state, now: datetime, thread_id: str,
-              ask_candidates: bool) -> tuple[str | None, Question | None]:
+    def check(self, interrupt, state, now: datetime, thread_id: str) -> tuple[str | None, Question | None]:
         args = interrupt.value["args"]
         name = interrupt.value["name"]
         if name == "schedule_alert":
@@ -39,8 +36,6 @@ class ApprovalChecker:
         elif name == "schedule_departure":
             place_name = args["place_name"]
             reason, approval, message = self._departure(args, state, now)
-        elif not ask_candidates:
-            return SEARCH_NO_CANDIDATE, None
         else:
             place_name = args["place_name"]
             reason, approval, message = self._candidate(args, now, state["messages"])

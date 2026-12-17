@@ -145,7 +145,7 @@ def test_help는_명령_목록을_보여_준다(tmp_path):
 
 
 @pytest.mark.parametrize(("tool_name", "line"), [
-    ("search_blog_posts", "· 블로그 검색 중…"),
+    ("check_crowd", "· 혼잡도 확인 중…"),
     ("schedule_alert", "· 일정 알림 등록 중…"),
     ("stop_alert", "· 일정 알림 멈춤 중…"),
     ("mark_never_again", "· 다시 보지 않기 저장 중…"),
@@ -471,26 +471,7 @@ def test_now에_형식이_틀린_시각을_주면_형식_오류를_알리고_세
     assert shown == [TIME_FORMAT_ERROR]
 
 
-def _blog_search(query):
-    return AIMessage(content="", tool_calls=[
-        {"name": "search_blog_posts", "args": {"query": query}, "id": "call_blog"}])
-
-
-def test_대화에서_블로그_검색결과는_판단_메시지보다_먼저_출처_표시와_함께_보인다(tmp_path):
-    def model_for(thread_id, step):
-        return FakeChatModel(responses=[_blog_search("서울숲"), _reply("서울숲 후기를 찾아봤어요.")])
-
-    session, shown = _session(tmp_path, model_for)
-
-    session.handle("서울숲 후기 찾아 줘")
-
-    blank = shown.index("")
-    assert shown[0] == "┌─ 예시 데이터(재생 모드) · 관련도순 1건"
-    assert shown[3].startswith("│ 1. ")
-    assert shown[blank + 1] == "서울숲 후기를 찾아봤어요."
-
-
-def test_블로그를_검색하지_않은_대화는_판단_메시지를_첫_줄로_보여_준다(tmp_path):
+def test_대화는_판단_메시지를_첫_줄로_보여_준다(tmp_path):
     session, shown = _session(tmp_path, lambda thread_id, step: FakeChatModel(responses=[_reply("좋아요.")]))
 
     session.handle("이번 주말 어디 갈까?")
@@ -504,7 +485,7 @@ def _welcome_text(profile, settings, open_count=0):
 
 
 def test_시작_화면은_랑이_그림과_이름과_가족_프로필과_실행_상태를_보여_준다():
-    settings = Settings(AIRANG_MODE="real", naver_client_id="id", naver_client_secret="secret")
+    settings = Settings(AIRANG_MODE="real")
 
     lines = _welcome_text(PROFILE, settings, open_count=2)
 
@@ -516,6 +497,14 @@ def test_시작_화면은_랑이_그림과_이름과_가족_프로필과_실행_
     assert "네이버 키" not in screen
     assert "지금 2026-12-09(수) 20:05 · 열린 질문 2개" in screen
     assert any("/help" in it for it in lines)
+
+
+def test_시작_화면은_혼잡도_질문_예시와_혼잡도는_서울_121곳만_조회된다는_참고를_보여_준다():
+    lines = _welcome_text(PROFILE, Settings(AIRANG_MODE="real"))
+
+    screen = "\n".join(lines)
+    assert "서울숲 지금 가면 사람 많을까?" in screen
+    assert "혼잡도는 서울 주요 장소 121곳만 볼 수 있어요" in screen
 
 
 def test_시작_화면은_재생_모드일_때만_재생_모드_줄을_보이고_네이버_키_여부는_보이지_않는다():

@@ -4,9 +4,8 @@ from datetime import datetime
 
 from langchain_core.tools import BaseTool, tool
 
-from airang.assistant.tools import BLOG_NOTICE, AssistantDeps, ToolLog
-from airang.domain import TIME_FORMAT_ERROR, FamilyProfile, parse_arrival
-from airang.tools.blog import BlogSort, search_blog
+from airang.assistant.tools import AssistantDeps, ToolLog
+from airang.domain import TIME_FORMAT_ERROR, parse_arrival
 from airang.tools.crowd import get_crowd
 from airang.tools.weather import get_weather
 
@@ -60,32 +59,13 @@ def read_tools(deps: AssistantDeps, now: datetime, log: ToolLog) -> list[BaseToo
         return _dump(result)
 
     @tool
-    def search_blog_posts(query: str) -> str:
-        """네이버 블로그를 검색해 결과를 부모에게 바로 보여 준다. 비서에게는 결과와 상관없이 정해진 문장만 돌아온다.
-        검색어 앞에는 프로필의 아이 나이가 자동으로 붙는다.
-        검색어와 가장 잘 맞는 글 하나를 보여 준다."""
-        result = search_blog(_with_ages(query, deps.store.get_profile(), now),
-                             BlogSort.RELEVANCE, deps.recorder, deps.settings)
-        log.blog.append(result)
-        return BLOG_NOTICE
-
-    @tool
     def list_crowd_places() -> str:
         """혼잡도를 조회할 수 있는 서울 실시간 도시데이터 지점 이름을 모두 돌려준다."""
         return ", ".join(it.name for it in deps.places)
 
-    return [get_family_profile, list_memories, list_candidates, check_crowd, check_weather, search_blog_posts,
-            list_crowd_places]
+    return [get_family_profile, list_memories, list_candidates, check_crowd, check_weather, list_crowd_places]
 
 
 def _dump(result) -> str:
     return json.dumps(asdict(result), ensure_ascii=False, default=str)
 
-
-def _with_ages(query: str, profile: FamilyProfile | None, now: datetime) -> str:
-    if profile is None:
-        return query
-    ages = [it.age(now.date()) for it in profile.children]
-    words = dict.fromkeys(f"{it.years}살" if it.years else f"{it.months}개월" for it in ages)
-    missing = [it for it in words if it not in query.split()]
-    return " ".join([*missing, query])

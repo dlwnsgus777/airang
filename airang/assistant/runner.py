@@ -30,12 +30,8 @@ from airang.domain import (
     check_scheduled_run,
     require_kst,
 )
-from airang.tools.blog import BlogResult
 from airang.tools.crowd import CrowdResult, Place, get_crowd
 
-SEARCH_MESSAGE = ("주중 탐색 시각입니다. check_weather로 이번 토요일 12:00 날씨를 먼저 보고, 날씨는 검색어를 정하는 데만 쓰고 답변에 적지 마세요. "
-                  "사는 곳 주변에서 아이와 갈 만한 곳을 블로그에서 찾아 부모에게 보여 주세요. "
-                  "후보는 묻지 말고, 가 보고 싶은 곳이 있으면 말해 달라고 해 주세요.")
 RECOMMEND_MESSAGE = "토요일 추천 시각입니다. 후보의 도착 시각 혼잡도와 날씨를 보고 추천하거나 보류하거나 침묵해 주세요."
 EXPIRED_DEPARTURE = "이미 지난 시각입니다."
 REMINDER_MISSING = "추천을 승인했는데 출발 알림이 등록되지 않았습니다."
@@ -54,7 +50,6 @@ class StepResult:
     incomplete_reason: str | None
     messages: list
     run_file: Path | None
-    blog_results: tuple[BlogResult, ...] = ()
 
 
 class Assistant:
@@ -109,7 +104,6 @@ class Assistant:
         decision = {"type": "approve"} if answer.approves else {"type": "reject", "message": f"부모 답: {answer}"}
         state = agent.invoke(Command(resume={paused.interrupt_id: decision}), config)
         result = self._settle(agent, config, state, now, before=before, thread_id=paused.thread_id, step=step)
-        result = replace(result, blog_results=tuple(log.blog))
         if answer == Answer.REGISTER:
             if approval.kind == ApprovalKind.DEPARTURE and not store.has_reminder_for_approval(approval):
                 result = replace(result, completed=False, incomplete_reason=REMINDER_MISSING)
@@ -125,8 +119,6 @@ class Assistant:
         if not verdict.allowed:
             result = StepResult(thread_id, "start", None, (), (), verdict.reason, True, None, [], None)
             return self._recorded(result, now, kind)
-        if kind == "search":
-            return self._send(SEARCH_MESSAGE, now, thread_id, step="start", before=0, ask_candidates=False)
         return self.start(RECOMMEND_MESSAGE, now, thread_id)
 
     def due_runs(self, now: datetime) -> list[str]:
@@ -218,15 +210,13 @@ class Assistant:
         paused = store.get_paused_call(approval.id) if approval is not None else None
         return paused.place_name if paused is not None else place_key
 
-    def _send(self, message: str, now: datetime, thread_id: str, step: str, before: int,
-              ask_candidates: bool = True) -> StepResult:
+    def _send(self, message: str, now: datetime, thread_id: str, step: str, before: int) -> StepResult:
         log = ToolLog()
         agent = self._agent(thread_id, step, now, log)
         config = self._run_config(thread_id)
         state = agent.invoke({"messages": [{"role": "user", "content": user_text(message, now)}]}, config)
-        result = self._settle(agent, config, state, now, before=before, thread_id=thread_id, step=step,
-                              ask_candidates=ask_candidates)
-        return self._recorded(replace(result, blog_results=tuple(log.blog)), now, message)
+        result = self._settle(agent, config, state, now, before=before, thread_id=thread_id, step=step)
+        return self._recorded(result, now, message)
 
     def _run_config(self, thread_id: str) -> dict:
         return {**_config(thread_id), "callbacks": self._callbacks}
@@ -238,8 +228,7 @@ class Assistant:
         return build_agent(self._model_for(thread_id, step), self._deps, now, log,
                            checkpointer=self._checkpointer, approval=True)
 
-    def _settle(self, agent, config, state, now: datetime, before: int, thread_id: str, step: str,
-                ask_candidates: bool = True) -> StepResult:
+    def _settle(self, agent, config, state, now: datetime, before: int, thread_id: str, step: str) -> StepResult:
         store = self._deps.store
         questions = []
         while True:
@@ -251,7 +240,7 @@ class Assistant:
                                 key=lambda it: position.get(it.value["tool_call_id"], len(position)))
             blocked = {}
             for it in interrupts:
-                reason, question = self._approvals.check(it, state, now, thread_id, ask_candidates)
+                reason, question = self._approvals.check(it, state, now, thread_id)
                 if reason is not None:
                     blocked[it.id] = {"type": "reject", "message": f"코드 검사로 묻지 않음: {reason}"}
                 else:

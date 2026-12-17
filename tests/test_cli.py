@@ -241,20 +241,6 @@ def test_chat_명령은_설정과_지정한_시각으로_대화_화면을_연다
     assert opened == [(settings, expected_now)]
 
 
-def test_message_명령도_블로그_검색결과를_판단_메시지보다_먼저_보여_준다(tmp_path, capsys):
-    search = AIMessage(content="", tool_calls=[
-        {"name": "search_blog_posts", "args": {"query": "서울숲"}, "id": "call_blog"}])
-    app = Assistant(_test_deps(tmp_path), _checkpointer(tmp_path),
-                    lambda thread_id, step: FakeChatModel(responses=[search, _judgement()]))
-
-    code = cli.main(["message", "서울숲 후기 찾아 줘", "--now", ASKED_AT], app)
-
-    out = capsys.readouterr().out
-    assert code == 0
-    assert "┌─ 예시 데이터(재생 모드) · 관련도순 1건" in out
-    assert out.index("검색어: 서울숲") < out.index("서울숲을 후보에 넣었어요.")
-
-
 def test_체크포인트는_비서_판단을_경고_없이_그대로_되살린다(caplog):
     from airang.assistant.judgement import Action, Evidence, Judgement
 

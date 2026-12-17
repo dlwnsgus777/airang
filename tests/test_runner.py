@@ -8,8 +8,8 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from airang.assistant.approvals import departure_lines
-from airang.assistant.runner import RECOMMEND_MESSAGE, SEARCH_MESSAGE, Assistant
-from airang.assistant.tools import BLOG_NOTICE, ToolLog
+from airang.assistant.runner import RECOMMEND_MESSAGE, Assistant
+from airang.assistant.tools import ToolLog
 from airang.config import Settings
 from airang.domain import (
     KST,
@@ -697,96 +697,6 @@ def test_승인으로_멈춘_도구는_콜백에_알리지_않고_승인한_뒤_
     assert (announced_while_waiting, "propose_candidate" in tool_names.names) == (False, True)
 
 
-BLOG_QUERY = "판교 키즈카페"
-EXAMPLE_LINK = "https://example.com/airang/"
-
-
-def _blog_search():
-    return AIMessage(content="", tool_calls=[
-        {"name": "search_blog_posts", "args": {"query": BLOG_QUERY}, "id": "call_blog"}])
-
-
-def _blog_searching(searches):
-    def model_for(thread_id, step):
-        if searches(step):
-            return FakeChatModel(responses=[_blog_search(), _final_judgement()])
-        if step == "start":
-            return FakeChatModel(responses=[_proposal("서울숲")])
-        return FakeChatModel(responses=[_final_judgement()])
-    return model_for
-
-
-def _searched(tmp_path):
-    assistant = _assistant(tmp_path, _blog_searching(lambda it: it == "turn-1"))
-    first = assistant.say("판교 키즈카페 찾아 줘", NOW, "thread-blog")
-    second = assistant.say("고마워", LATER, "thread-blog")
-    return first, second
-
-
-def test_블로그_검색은_비서에게_글_제목과_링크를_넘기지_않는다(tmp_path):
-    first, _ = _searched(tmp_path)
-
-    texts = _texts(first.messages)
-    assert f"[예시] {BLOG_QUERY} 후기 1" not in texts
-    assert EXAMPLE_LINK not in texts
-
-
-def test_블로그_검색은_비서에게_글_수를_알리지_않고_정해진_문장만_돌려준다(tmp_path):
-    first, _ = _searched(tmp_path)
-
-    notices = [str(it.content) for it in first.messages
-               if isinstance(it, ToolMessage) and it.name == "search_blog_posts"]
-    assert len(notices) == 1
-    assert notices == [BLOG_NOTICE]
-
-
-def test_블로그_검색_결과는_그_단계의_결과로_부모에게_돌아간다(tmp_path):
-    first, _ = _searched(tmp_path)
-
-    assert [(it.query, len(it.posts)) for it in first.blog_results] == [(BLOG_QUERY, 1)]
-
-
-def test_블로그_검색_결과는_같은_대화의_다음_메시지_결과에_다시_들어가지_않는다(tmp_path):
-    _, second = _searched(tmp_path)
-
-    assert second.blog_results == ()
-
-
-def test_질문에_답해_이어진_단계에서_검색한_블로그_결과는_그_답의_결과로_돌아간다(tmp_path):
-    assistant = _assistant(tmp_path, _blog_searching(lambda it: it.startswith("answer-")))
-    question = assistant.start("주말 계획 세워 줘", NOW, "thread-1").questions[0]
-
-    result = assistant.answer(question.approval_id, Answer.ADD, LATER)
-
-    assert [(it.query, len(it.posts)) for it in result.blog_results] == [(BLOG_QUERY, 1)]
-
-
-SEARCH_AT = datetime(2026, 12, 9, 20, 0, tzinfo=KST)
-
-
-def _proposing_assistant(tmp_path):
-    _deps(tmp_path).store.save_profile(PROFILE)
-    return _assistant(tmp_path, _blocked_then_judgement(_proposal("서울숲")))
-
-
-def test_정기_탐색에서_비서가_후보를_물으면_질문으로_보이지_않고_비서에게_이유를_돌려준다(tmp_path):
-    assistant = _proposing_assistant(tmp_path)
-
-    result = assistant.scheduled("search", SEARCH_AT)
-
-    assert result.questions == ()
-    assert "코드 검사로 묻지 않음: 정기 탐색에서는 후보를 묻지 않음" in _tool_results(result)
-
-
-def test_정기_탐색에서_막힌_장소도_부모_메시지에서는_후보로_묻는다(tmp_path):
-    assistant = _proposing_assistant(tmp_path)
-    assistant.scheduled("search", SEARCH_AT)
-
-    result = assistant.say("주변에 갈 만한 곳을 후보로 물어봐 줘", NOW, "thread-chat")
-
-    assert [it.place_name for it in result.questions] == ["서울숲"]
-
-
 @pytest.mark.parametrize(("message", "source"), [
     ("서울숲 가 보고 싶어", "부모"),
     ("주변에 갈 만한 곳을 후보로 물어봐 줘", "비서"),
@@ -1077,8 +987,8 @@ def test_멈춘_일정_알림은_알림_시각이_지나도_나오지_않는다(
     (datetime(2026, 12, 12, 9, 0, tzinfo=KST), ["recommend"]),
     (datetime(2026, 12, 12, 9, 1, tzinfo=KST), []),
     (datetime(2026, 12, 12, 7, 59, tzinfo=KST), []),
-    (datetime(2026, 12, 9, 20, 30, tzinfo=KST), ["search"]),
-], ids=["예약 시각", "1시간 뒤", "1시간 1분 뒤", "1분 전", "탐색 예약 30분 뒤"])
+    (datetime(2026, 12, 9, 20, 30, tzinfo=KST), []),
+], ids=["예약 시각", "1시간 뒤", "1시간 1분 뒤", "1분 전", "수요일 탐색 시각 30분 뒤는 돌지 않는다"])
 def test_예약_시각이_지나고_1시간_안이면_그_종류가_돌_차례가_된다(tmp_path, now, expected):
     assistant = _assistant(tmp_path)
 
@@ -1134,11 +1044,6 @@ def test_아이_이름이_저장된_프로필이면_일정_알림_항목_앞에_
     assert (len(result.questions) == 1) is asked
     if not asked:
         assert "코드 검사로 묻지 않음: 아이 이름 없음" in _tool_results(result)
-
-
-def test_수요일_탐색_지시는_블로그를_찾기_전에_토요일_날씨를_먼저_보게_한다():
-    assert "check_weather로 이번 토요일 12:00 날씨를 먼저 보고" in SEARCH_MESSAGE
-    assert "날씨는 검색어를 정하는 데만 쓰고 답변에 적지 마세요" in SEARCH_MESSAGE
 
 
 @pytest.mark.parametrize("message, expected", [

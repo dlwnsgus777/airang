@@ -8,8 +8,6 @@ from airang.config import MissingKeyError, Settings, load_settings
 
 ENV_NAMES = [
     "OPENAI_API_KEY",
-    "NAVER_CLIENT_ID",
-    "NAVER_CLIENT_SECRET",
     "SEOUL_API_KEY",
     "TELEGRAM_BOT_TOKEN",
     "AIRANG_MODE",
@@ -40,15 +38,15 @@ def test_키가_하나도_없어도_재생_모드로_설정을_읽는다(env_fil
 
 
 def test_비어_있는_키를_쓰려고_하면_어떤_환경변수가_없는지_알려_준다(env_file, monkeypatch):
-    with pytest.raises(MissingKeyError, match="NAVER_CLIENT_ID"):
-        load_settings(env_file).require("naver_client_id")
+    with pytest.raises(MissingKeyError, match="SEOUL_API_KEY"):
+        load_settings(env_file).require("seoul_api_key")
 
-    monkeypatch.setenv("NAVER_CLIENT_ID", "")
-    with pytest.raises(MissingKeyError, match="NAVER_CLIENT_ID"):
-        load_settings(env_file).require("naver_client_id")
+    monkeypatch.setenv("SEOUL_API_KEY", "")
+    with pytest.raises(MissingKeyError, match="SEOUL_API_KEY"):
+        load_settings(env_file).require("seoul_api_key")
 
-    monkeypatch.setenv("NAVER_CLIENT_ID", "abc")
-    assert load_settings(env_file).require("naver_client_id") == "abc"
+    monkeypatch.setenv("SEOUL_API_KEY", "abc")
+    assert load_settings(env_file).require("seoul_api_key") == "abc"
 
 
 def test_설정을_출력해도_키_문자열이_보이지_않는다(env_file, monkeypatch):

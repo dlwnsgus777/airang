@@ -9,7 +9,6 @@ from langchain_core.messages import ToolMessage
 
 from airang.assistant.tools import (
     APPROVAL_TOOLS,
-    BLOG_NOTICE,
     DATE_FORMAT_ERROR,
     NOT_APPROVED,
     AssistantDeps,
@@ -66,13 +65,13 @@ def _added(store, name, change=None):
     store.save_candidate(candidate)
 
 
-def test_비서는_읽기_도구_6개를_모두_쓴다(tmp_path):
+def test_비서는_읽기_도구_5개를_모두_쓴다(tmp_path):
     tools, _, _ = _tools(tmp_path)
 
     names = set(tools)
 
     assert {"get_family_profile", "list_memories", "list_candidates",
-            "check_crowd", "check_weather", "search_blog_posts"} <= names
+            "check_crowd", "check_weather"} <= names
 
 
 def test_혼잡도_도구는_서울_시각_문자열을_받아_예측_결과를_돌려주고_기록기에_쌓는다(tmp_path):
@@ -157,43 +156,6 @@ def test_기억_도구는_부모가_말해_둔_조건을_모두_돌려준다(tmp
     result = json.loads(tools["list_memories"].invoke({}))
 
     assert result == ["주말 오전만 가능", "실내 선호"]
-
-
-def test_블로그_도구는_늘_정확도순으로_검색하고_기록기에_쌓는다(tmp_path):
-    requests = []
-
-    def handler(request):
-        requests.append(request)
-        return httpx.Response(200, json={"items": [
-            {"title": "판교 키즈카페 후기", "description": "아이가 좋아해요", "link": "https://blog.example/1",
-             "postdate": "20261201"}]})
-
-    settings = Settings(seoul_api_key="test-key", naver_client_id="test-id", naver_client_secret="test-secret")
-    tools, _, log = _tools(tmp_path, mode="real", handler=handler, settings=settings)
-
-    tools["search_blog_posts"].invoke({"query": "판교 키즈카페"})
-
-    assert requests[0].url.params["sort"] == "sim"
-    assert len(log.blog) == 1
-
-
-KEYED = Settings(seoul_api_key="test-key", naver_client_id="test-id", naver_client_secret="test-secret")
-FOUND_ITEMS = {"items": [{"title": "판교 키즈카페 후기", "description": "아이가 좋아해요",
-                          "link": "https://blog.example/1", "postdate": "20261201"}]}
-
-
-@pytest.mark.parametrize("settings, body", [
-    (KEYED, FOUND_ITEMS),
-    (KEYED, {"items": []}),
-    (Settings(seoul_api_key="test-key"), {"items": []}),
-], ids=["결과 있음", "결과 없음", "확인 불가"])
-def test_블로그_검색_도구는_결과와_상관없이_비서에게_같은_문장만_돌려준다(tmp_path, settings, body):
-    tools, _, _ = _tools(tmp_path, mode="real", handler=lambda request: httpx.Response(200, json=body),
-                         settings=settings)
-
-    result = tools["search_blog_posts"].invoke({"query": "판교 키즈카페"})
-
-    assert result == BLOG_NOTICE
 
 
 def _candidate_question(store, approve):
@@ -549,40 +511,6 @@ def test_날씨_기록은_대화_기록의_check_weather_결과에서_다시_만
     restored = ToolLog.from_messages(messages)
 
     assert restored.weather == log.weather
-
-
-def _searched_query(tmp_path, query, children=None):
-    requests = []
-
-    def handler(request):
-        requests.append(request)
-        return httpx.Response(200, json={"items": []})
-
-    settings = Settings(seoul_api_key="test-key", naver_client_id="test-id", naver_client_secret="test-secret")
-    tools, store, log = _tools(tmp_path, mode="real", handler=handler, settings=settings)
-    if children is not None:
-        store.save_profile(FamilyProfile(chat_id=1, children=children, region="성동구", has_car=True))
-
-    tools["search_blog_posts"].invoke({"query": query})
-
-    return requests[0].url.params["query"], log.blog[0].query
-
-
-def test_블로그_검색어_앞에는_프로필의_아이_나이가_만_나이로_붙는다(tmp_path):
-    sent, shown = _searched_query(tmp_path, "판교 키즈카페", children=(Child(2022, 3), Child(2024, 7)))
-
-    assert sent == "4살 2살 판교 키즈카페"
-    assert shown == "4살 2살 판교 키즈카페"
-
-
-@pytest.mark.parametrize("query, children, sent", [
-    ("서울숲", (Child(2022, 3), Child(2022, 6)), "4살 서울숲"),
-    ("서울숲", (Child(2026, 4),), "8개월 서울숲"),
-    ("서울숲 4살", (Child(2022, 3),), "서울숲 4살"),
-    ("서울숲", None, "서울숲"),
-], ids=["같은 나이는 한 번", "한 살 전은 개월", "검색어에 이미 있는 나이", "프로필 없음"])
-def test_블로그_검색어의_나이는_겹치지_않게_붙고_프로필이_없으면_검색어를_그대로_쓴다(tmp_path, query, children, sent):
-    assert _searched_query(tmp_path, query, children)[0] == sent
 
 
 def test_프로필_도구는_아이마다_이름과_나이를_돌려준다(tmp_path):

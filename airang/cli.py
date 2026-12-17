@@ -14,7 +14,6 @@ from airang.config import Settings, load_settings
 from airang.domain import KST, Answer, Child, DomainError, FamilyProfile, Schedule, parse_arrival
 from airang.scenario import Scenario, ScenarioError, load_scenario, report, run_scenarios
 from airang.store import Store
-from airang.tools.blog import blog_lines
 from airang.tools.recorder import Recorder
 
 ANSWER_WORDS = {"추가": Answer.ADD, "등록": Answer.REGISTER, "패스": Answer.PASS, "다시보지않기": Answer.NEVER}
@@ -148,10 +147,6 @@ def _scenario(app: Assistant | None, args, now: datetime) -> int:
 
 
 def _print_step(result: StepResult) -> None:
-    for it in result.blog_results:
-        for line in blog_lines(it):
-            print(line)
-        print("")
     if result.judgement is not None:
         print(result.judgement.message)
     for it in result.questions:
@@ -193,7 +188,7 @@ def _parser() -> argparse.ArgumentParser:
     notice.add_argument("file", type=Path)
     notice.add_argument("--now")
     run = commands.add_parser("run")
-    run.add_argument("kind", choices=["search", "recommend"])
+    run.add_argument("kind", choices=["recommend"])
     run.add_argument("--now")
     answer = commands.add_parser("answer")
     answer.add_argument("answers", nargs="+")
