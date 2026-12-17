@@ -305,6 +305,7 @@ class Alert:
             return
         while self.notify_at <= now:
             self.notify_at += WEEK
+            self.due_date += WEEK
 
     def stop(self) -> None:
         self.status = AlertStatus.STOPPED

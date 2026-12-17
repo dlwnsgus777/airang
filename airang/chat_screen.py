@@ -32,6 +32,7 @@ TOOL_LABELS = {
     "cancel_departure": "출발 알림 취소",
     "mark_never_again": "다시 보지 않기 저장", "list_crowd_places": "혼잡도 지점 확인",
     "update_profile": "가족 프로필 바꾸기", "update_recommend_time": "추천 시각 바꾸기",
+    "read_file": "안내 확인",
 }
 
 BUNNY = (
