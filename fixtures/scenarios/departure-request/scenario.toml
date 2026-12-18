@@ -1,0 +1,17 @@
+# 후보에 없는 장소의 도착 시각을 주고 출발 추천을 요청하면 후보 추가를 묻지 않고 혼잡도를 본 뒤 출발 알림을 묻는다.
+# api/ 아래 혼잡도·날씨 응답은 이 시나리오를 위해 만든 값이다.
+
+name = "후보 없는 출발 요청"
+
+[profiles."기본"]
+children = ["2022-03"]
+region = "서울 성동구"
+car = false
+preference = ""
+
+[[steps]]
+now = "2026-12-19 09:00"
+message = "오늘 11시에 광화문·덕수궁 도착하게 출발 시각 추천해 줘"
+expect = ["출발 알림"]
+called = ["check_crowd"]
+not_called = ["propose_candidate"]

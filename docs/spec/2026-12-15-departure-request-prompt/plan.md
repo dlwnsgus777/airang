@@ -219,8 +219,8 @@ def build_app(settings: Settings, callbacks=(), recorder: Recorder | None = None
 
 ## 7. Backlog
 
-- 7-1. 재생 장면 12개를 실제 모드로 새로 녹화한다(Dec-8로 기존 녹화는 지움). — 출처: Scope Out, Dec-3
-- 7-2. 새 재생 장면 "후보에 없는 광화문·덕수궁으로 출발 추천 요청"을 추가한다. `called = ["check_crowd"]`, `not_called = ["propose_candidate"]`로 확인한다. — 출처: Scope Out, Dec-3
-- 7-3. `docs/scenario-report.md` 통과율 표를 5번씩 다시 돌려 갱신한다. — 출처: Scope Out, Dec-3
+- 7-1. 재생 장면 12개를 실제 모드로 새로 녹화한다(Dec-8로 기존 녹화는 지움). — 출처: Scope Out, Dec-3 해결: `2026-12-17-rerecord-scenes`
+- 7-2. 새 재생 장면 "후보에 없는 광화문·덕수궁으로 출발 추천 요청"을 추가한다. `called = ["check_crowd"]`, `not_called = ["propose_candidate"]`로 확인한다. — 출처: Scope Out, Dec-3 해결: `2026-12-17-rerecord-scenes`
+- 7-3. `docs/scenario-report.md` 통과율 표를 5번씩 다시 돌려 갱신한다. — 출처: Scope Out, Dec-3 해결: `2026-12-17-rerecord-scenes`
 - 7-4. ~~7-1 뒤에 이 브랜치를 머지한다.~~ Dec-8로 지금 머지한다. — 출처: Scope Out, Dec-3, Dec-5
 - 7-5. 쉼표·`/`로 이어 쓴 이름을 어떻게 다룰지 정한다. — 출처: Scope Out, Dec-6
