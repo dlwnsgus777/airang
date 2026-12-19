@@ -6,7 +6,8 @@
 
 2026 LangChain Personal Agent Hackathon 출품작입니다. LangChain Deep Agents로 만들었습니다.
 
-- 시연 영상, 실행 기록, 토큰 리포트, 알려진 한계: [submissions/langchain-personal-agent-2026/](submissions/langchain-personal-agent-2026/README.md)
+- 시연 영상(2분 42초): [demo.mp4](https://github.com/dlwnsgus777/airang/blob/main/submissions/langchain-personal-agent-2026/demo.mp4)
+- 실행 기록, 토큰 리포트, 알려진 한계: [submissions/langchain-personal-agent-2026/](submissions/langchain-personal-agent-2026/README.md)
 - 재생 장면 13개의 통과율: [docs/scenario-report.md](docs/scenario-report.md)
 
 ## 하는 일
@@ -19,6 +20,20 @@
 | "서울숲 가 보고 싶어" | 후보로 넣을지 묻습니다. 이미 후보면 다시 묻지 않습니다. |
 | "매주 금요일마다 낮잠 이불 보내 달래요" | 전날 밤 8시 알림을 등록할지 묻습니다. |
 | "서울숲 지금 사람 많아?" | 혼잡도를 조회해 답합니다. |
+
+## Deep Agents에서 쓴 기능
+
+비서는 `airang/assistant/agent.py`의 `create_deep_agent` 하나로 만들어집니다.
+
+| 기능 | 아이랑에서 쓰는 곳 |
+|---|---|
+| `create_deep_agent` | 모델, 도구 17개, 시스템 프롬프트, 미들웨어를 묶어 비서를 만듭니다. |
+| 사람 승인(`HumanInTheLoopMiddleware`) | `propose_candidate`, `schedule_departure`, `schedule_alert`는 실행 직전에 멈추고 카드로 묻습니다. 부모가 고르면 `Command(resume=...)`로 이어서 실행합니다. |
+| 체크포인터(LangGraph `SqliteSaver`) | 멈춘 대화를 SQLite에 저장합니다. 프로그램을 껐다 켜도 승인한 뒤 이어서 실행합니다. |
+| 스킬(`skills=["/skills/"]`) | 혼잡도 조회법과 알림장 처리법을 `airang/skills/*/SKILL.md`에 둡니다. 비서는 필요할 때만 읽습니다. |
+| 파일 백엔드(`CompositeBackend`)와 권한(`FilesystemPermission`) | `/skills/`만 디스크에서 읽고, 나머지 파일 도구는 메모리에 둡니다. 비서는 스킬 폴더에 쓸 수 없습니다. |
+| 구조화 출력(`response_format=ToolStrategy(Judgement)`) | 판단을 정해진 형식으로 받습니다. 코드 검사(`review_judgement`)가 그 판단을 한 번 더 확인합니다. |
+| 호출 상한(`ModelCallLimitMiddleware`) | 한 번 실행에 모델 호출을 20번까지로 막습니다(`AIRANG_MAX_MODEL_CALLS`). |
 
 ## 시작하기
 
