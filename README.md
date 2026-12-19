@@ -20,10 +20,21 @@
 | "매주 금요일마다 낮잠 이불 보내 달래요" | 전날 밤 8시 알림을 등록할지 묻습니다. |
 | "서울숲 지금 사람 많아?" | 혼잡도를 조회해 답합니다. |
 
-## 필요한 것
+## 시작하기
 
-- Python 3.13
-- [uv](https://docs.astral.sh/uv/)
+macOS에서 확인한 순서입니다. 처음부터 끝까지 따라 하면 됩니다.
+
+### 1. uv 설치
+
+[uv](https://docs.astral.sh/uv/)는 Python과 패키지를 한 번에 설치하는 도구입니다. 이미 있으면 건너뜁니다.
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Python 3.13이 없어도 됩니다. 다음 단계에서 uv가 내려받습니다.
+
+### 2. 저장소 받기와 설치
 
 ```bash
 git clone https://github.com/dlwnsgus777/airang
@@ -31,31 +42,58 @@ cd airang
 uv sync
 ```
 
-## 키 없이 돌려 보기 (재생 모드)
+### 3. 키 없이 돌려 보기 (재생 모드)
 
-녹화한 모델 응답과 저장한 혼잡도·날씨 응답으로 13개 장면을 재생합니다. API 키가 필요 없습니다.
+녹화한 모델 응답과 저장한 혼잡도·날씨 응답으로 13개 장면을 재생합니다. API 키도 `.env` 파일도 필요 없습니다.
 
 ```bash
 uv run python -m airang.cli scenario fixtures/scenarios/*/scenario.toml
 ```
 
-장면마다 `1/1 (100%)`가 나오면 통과입니다. 장면의 입력, 정답 라벨, 저장 응답은 `fixtures/scenarios/<장면>/`에 있습니다. 실행 기록은 `runs/scenarios/` 아래에 남습니다.
+표의 "통과" 열이 모두 `1/1 (100%)`이면 성공입니다. 장면의 입력, 정답 라벨, 저장 응답은 `fixtures/scenarios/<장면>/`에 있습니다. 실행 기록은 `runs/scenarios/` 아래에 남습니다.
 
-## 직접 대화해 보기 (실제 모드)
+재생 모드는 녹화한 장면만 돌릴 수 있습니다. 직접 대화하려면 4단계의 실제 모드가 필요합니다.
 
-```bash
-cp .env.example .env
-# .env에서 OPENAI_API_KEY를 채우고 AIRANG_MODE=real로 바꿉니다
-uv run python -m airang.cli chat
-```
+### 4. 직접 대화해 보기 (실제 모드)
 
-처음 켜면 아이 생년월, 이름, 사는 곳, 차 여부를 묻습니다. 그다음은 일반 대화로 말하면 됩니다. 채팅이 켜져 있는 동안 토요일 08:00 추천과 출발·준비물 알림이 저절로 뜹니다.
+OpenAI API 키가 필요합니다. 발급하는 곳은 아래 "키 안내"에 있습니다.
 
-시각을 옮겨 보고 싶으면 `--now`로 시작 시각을 정합니다. 채팅 안에서는 `/help`로 명령 목록을 봅니다.
+1. 설정 파일을 만듭니다.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. `.env`를 열어 두 줄을 바꿉니다.
+
+   ```
+   OPENAI_API_KEY=발급받은-키
+   AIRANG_MODE=real
+   ```
+
+   서울 인증키가 있으면 `SEOUL_API_KEY`에도 넣습니다. 없으면 혼잡도는 광화문·덕수궁만 조회됩니다.
+
+3. 채팅을 켭니다.
+
+   ```bash
+   uv run python -m airang.cli chat
+   ```
+
+처음 켜면 아이 생년월(예: `2022-03`), 이름, 사는 곳(예: `성동구`), 차 여부(`y`/`n`)를 묻습니다. 그다음은 일반 대화로 말하면 됩니다.
+
+- `서울숲이랑 어린이대공원 가 보고 싶어요` → 후보로 넣을지 묻는 카드가 뜹니다. 스페이스로 고르고 Enter로 확정합니다.
+- `광화문·덕수궁 지금 사람 많아요?` → 혼잡도를 조회해 답합니다. 서울 인증키가 없어도 이곳은 조회됩니다.
+- `유치원에서 매주 금요일마다 낮잠 이불 보내 달래요` → 전날 밤 알림을 등록할지 묻습니다.
+
+채팅이 켜져 있는 동안 토요일 08:00 추천과 출발·준비물 알림이 저절로 뜹니다. `/help`로 명령 목록을 보고, `/quit`로 끝냅니다.
+
+토요일 아침이 아닐 때 추천을 보고 싶으면, 후보를 넣어 둔 뒤 `--now`로 채팅 시각을 정합니다. 08:00이 지나고 30초 안에 추천이 뜹니다.
 
 ```bash
 uv run python -m airang.cli chat --now '2026-12-19 07:59'
 ```
+
+가족 정보와 대화 상태는 `airang.db`, `airang-checkpoints.db`에 남습니다. 처음부터 다시 하려면 채팅을 끄고 두 파일을 지웁니다.
 
 ### 키 안내
 
@@ -68,6 +106,15 @@ uv run python -m airang.cli chat --now '2026-12-19 07:59'
 날씨(Open-Meteo)는 키 없이 씁니다.
 
 혼잡도는 서울 주요 장소 121곳만 볼 수 있습니다. 목록은 `fixtures/seoul_places.csv`에 있습니다.
+
+### 막힐 때
+
+| 화면에 나온 말 | 원인 | 할 일 |
+|---|---|---|
+| `저장된 모델 응답이 없습니다` | 재생 모드로 대화를 시도했습니다. | `.env`에 `OPENAI_API_KEY`를 넣고 `AIRANG_MODE=real`로 바꿉니다. |
+| `OPENAI_API_KEY 값이 비어 있습니다` | 실제 모드인데 키가 없습니다. | `.env`의 `OPENAI_API_KEY`를 채웁니다. |
+| `LangSmithAuthError`, `401 Unauthorized` | LangSmith 키 없이 `LANGSMITH_TRACING=true`입니다. | `.env`에서 `LANGSMITH_TRACING=false`로 둡니다. |
+| 혼잡도가 "확인 불가" | 서울 인증키가 없거나, 121곳 밖의 장소이거나, 예측 범위(지금부터 몇 시간 뒤까지) 밖의 시각입니다. | `SEOUL_API_KEY`를 넣거나 광화문·덕수궁으로 시험합니다. |
 
 ## 실행 기록
 
