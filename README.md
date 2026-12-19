@@ -35,6 +35,18 @@
 | 구조화 출력(`response_format=ToolStrategy(Judgement)`) | 판단을 정해진 형식으로 받습니다. 코드 검사(`review_judgement`)가 그 판단을 한 번 더 확인합니다. |
 | 호출 상한(`ModelCallLimitMiddleware`) | 한 번 실행에 모델 호출을 20번까지로 막습니다(`AIRANG_MAX_MODEL_CALLS`). |
 
+## 프롬프트 위치
+
+모델에 들어가는 글은 아래 파일에 있습니다.
+
+| 파일 | 내용 |
+|---|---|
+| [`airang/assistant/prompt.py`](airang/assistant/prompt.py) | 시스템 프롬프트(`SYSTEM_PROMPT`). 비서의 역할, 추천·보류·침묵 기준, 승인 규칙이 들어 있습니다. |
+| [`airang/skills/crowd-lookup/SKILL.md`](airang/skills/crowd-lookup/SKILL.md), [`airang/skills/notice/SKILL.md`](airang/skills/notice/SKILL.md) | 스킬. 혼잡도 조회법과 알림장 처리법이 들어 있고, 비서가 필요할 때만 읽습니다. |
+| `airang/assistant/read_tools.py`, `approval_tools.py`, `record_tools.py` | 도구마다 docstring이 모델에 보이는 도구 설명이 됩니다. |
+| [`airang/assistant/judgement.py`](airang/assistant/judgement.py) | 판단 형식(`Judgement`). 필드마다 `description`이 모델에 들어갑니다. |
+| [`airang/assistant/runner.py`](airang/assistant/runner.py) | 토요일 자동 실행 때 보내는 메시지(`RECOMMEND_MESSAGE`). |
+
 ## 시작하기
 
 macOS에서 확인한 순서입니다. 처음부터 끝까지 따라 하면 됩니다.
