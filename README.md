@@ -2,6 +2,89 @@
 
 묻기 전에 먼저 알려 주는 육아 비서.
 
-어린 자녀를 둔 부모 한 사람을 위해 주말 나들이 후보를 먼저 찾고, 토요일 아침에 실시간 혼잡도를 확인해 한적한 곳을 추천합니다. 가족 정보와 거절·요청을 기억해 다음 추천에 반영합니다.
+어린 자녀를 둔 부모 한 사람을 돕습니다. 토요일 아침이면 후보마다 도착 시각의 혼잡도와 날씨를 확인하고, 근거와 함께 출발 시각을 먼저 제안합니다. 유치원 준비물도 전날 밤에 알려 줍니다. 바깥에 영향을 주는 일은 부모가 카드에서 승인해야만 합니다. 가족 정보와 거절·요청을 기억해 다음 판단에 반영합니다.
 
-2026 LangChain Personal Agent Hackathon 출품작입니다. LangChain Deep Agents로 만듭니다.
+2026 LangChain Personal Agent Hackathon 출품작입니다. LangChain Deep Agents로 만들었습니다.
+
+- 시연 영상, 실행 기록, 토큰 리포트, 알려진 한계: [submissions/langchain-personal-agent-2026/](submissions/langchain-personal-agent-2026/README.md)
+- 재생 장면 13개의 통과율: [docs/scenario-report.md](docs/scenario-report.md)
+
+## 하는 일
+
+| 상황 | 비서가 하는 일 |
+|---|---|
+| 토요일 08:00 | 후보마다 혼잡도(서울시 실시간 도시데이터)와 날씨(Open-Meteo)를 보고 출발 알림을 제안합니다. 붐비거나 비가 오면 보류합니다. |
+| 부모가 [등록] | 출발 시각에 알림을 띄웁니다. [이번엔 패스]를 누른 곳은 알림을 만들지 않습니다. |
+| "다음 주말엔 시댁 가요" | 그 주말을 기억하고 추천하지 않습니다. |
+| "서울숲 가 보고 싶어" | 후보로 넣을지 묻습니다. 이미 후보면 다시 묻지 않습니다. |
+| "매주 금요일마다 낮잠 이불 보내 달래요" | 전날 밤 8시 알림을 등록할지 묻습니다. |
+| "서울숲 지금 사람 많아?" | 혼잡도를 조회해 답합니다. |
+
+## 필요한 것
+
+- Python 3.13
+- [uv](https://docs.astral.sh/uv/)
+
+```bash
+git clone https://github.com/dlwnsgus777/airang
+cd airang
+uv sync
+```
+
+## 키 없이 돌려 보기 (재생 모드)
+
+녹화한 모델 응답과 저장한 혼잡도·날씨 응답으로 13개 장면을 재생합니다. API 키가 필요 없습니다.
+
+```bash
+uv run python -m airang.cli scenario fixtures/scenarios/*/scenario.toml
+```
+
+장면마다 `1/1 (100%)`가 나오면 통과입니다. 장면의 입력, 정답 라벨, 저장 응답은 `fixtures/scenarios/<장면>/`에 있습니다. 실행 기록은 `runs/scenarios/` 아래에 남습니다.
+
+## 직접 대화해 보기 (실제 모드)
+
+```bash
+cp .env.example .env
+# .env에서 OPENAI_API_KEY를 채우고 AIRANG_MODE=real로 바꿉니다
+uv run python -m airang.cli chat
+```
+
+처음 켜면 아이 생년월, 이름, 사는 곳, 차 여부를 묻습니다. 그다음은 일반 대화로 말하면 됩니다. 채팅이 켜져 있는 동안 토요일 08:00 추천과 출발·준비물 알림이 저절로 뜹니다.
+
+시각을 옮겨 보고 싶으면 `--now`로 시작 시각을 정합니다. 채팅 안에서는 `/help`로 명령 목록을 봅니다.
+
+```bash
+uv run python -m airang.cli chat --now '2026-12-19 07:59'
+```
+
+### 키 안내
+
+| 키 | 필요할 때 | 없으면 |
+|---|---|---|
+| `OPENAI_API_KEY` | 실제 모드 | 재생 모드만 돌아갑니다. |
+| `SEOUL_API_KEY` | 광화문·덕수궁 밖의 혼잡도 | 광화문·덕수궁만 조회되고, 다른 곳은 "확인 불가"로 추천을 보류합니다. |
+| `LANGSMITH_API_KEY` | LangSmith trace | `LANGSMITH_TRACING=false`로 둡니다. 실행 기록은 `runs/`에 그대로 남습니다. |
+
+혼잡도는 서울 주요 장소 121곳만 볼 수 있습니다. 목록은 `fixtures/seoul_places.csv`에 있습니다.
+
+## 실행 기록
+
+실행마다 `runs/<시각>-<종류>-<단계>.md`가 남습니다. 입력, 도구 호출과 결과, 모델 판단, 코드 검사로 바뀐 것, 부모에게 물은 질문, 최종 행동, 토큰 수가 들어 있습니다.
+
+## 구조
+
+| 경로 | 내용 |
+|---|---|
+| `airang/assistant/` | Deep Agents 구성(`agent.py`), 시스템 프롬프트, 도구, 승인, 코드 검사, 실행 기록 |
+| `airang/skills/` | 비서가 읽는 스킬: 혼잡도 조회, 알림장 |
+| `airang/tools/` | 혼잡도·날씨 조회와 응답 녹화·재생 |
+| `airang/domain.py`, `airang/store.py` | 후보·승인·알림·바쁜 주말 규칙과 SQLite 저장 |
+| `airang/chat.py`, `airang/chat_screen.py` | 터미널 채팅 |
+| `fixtures/scenarios/` | 재생 장면 13개 |
+| `tests/` | 테스트(`uv run pytest`) |
+| `docs/spec/` | 작업별 계획과 결정 기록 |
+
+## 데이터 출처
+
+- 혼잡도: 서울 열린데이터광장 "서울시 실시간 인구데이터"(OA-21778), 장소 목록(OA-21285). 출처: 서울특별시 공공데이터
+- 날씨: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, 무료 API는 비상업 용도)
