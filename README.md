@@ -59,11 +59,13 @@ uv run python -m airang.cli chat --now '2026-12-19 07:59'
 
 ### 키 안내
 
-| 키 | 필요할 때 | 없으면 |
-|---|---|---|
-| `OPENAI_API_KEY` | 실제 모드 | 재생 모드만 돌아갑니다. |
-| `SEOUL_API_KEY` | 광화문·덕수궁 밖의 혼잡도 | 광화문·덕수궁만 조회되고, 다른 곳은 "확인 불가"로 추천을 보류합니다. |
-| `LANGSMITH_API_KEY` | LangSmith trace | `LANGSMITH_TRACING=false`로 둡니다. 실행 기록은 `runs/`에 그대로 남습니다. |
+| 키 | 필요할 때 | 발급하는 곳 | 없으면 |
+|---|---|---|---|
+| `OPENAI_API_KEY` | 실제 모드 | [OpenAI API keys](https://platform.openai.com/api-keys) | 재생 모드만 돌아갑니다. |
+| `SEOUL_API_KEY` | 광화문·덕수궁 밖의 혼잡도 | [서울 열린데이터광장](https://data.seoul.go.kr)에 로그인한 뒤 일반 인증키를 신청합니다. 쓰는 데이터는 [서울시 실시간 인구데이터](https://data.seoul.go.kr/dataList/OA-21778/S/1/datasetView.do)입니다. | 광화문·덕수궁만 조회되고, 다른 곳은 "확인 불가"로 추천을 보류합니다. |
+| `LANGSMITH_API_KEY` | LangSmith trace | [LangSmith](https://smith.langchain.com) | `LANGSMITH_TRACING=false`로 둡니다. 실행 기록은 `runs/`에 그대로 남습니다. |
+
+날씨(Open-Meteo)는 키 없이 씁니다.
 
 혼잡도는 서울 주요 장소 121곳만 볼 수 있습니다. 목록은 `fixtures/seoul_places.csv`에 있습니다.
 
