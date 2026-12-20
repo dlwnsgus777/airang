@@ -15,6 +15,7 @@
 
 ## 제출 자료
 
+- 설명서(10쪽): [description.pdf](description.pdf). 원본은 [build/description.html](build/description.html)
 - 시연 영상(2분 42초, 자막): [demo.mp4](demo.mp4)
 - 실행 기록 10건: [records/](records). 아래 "실행 기록" 표 참고
 - 토큰 사용량 리포트: [token-report.md](token-report.md)
