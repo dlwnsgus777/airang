@@ -63,7 +63,7 @@ figcaption { font-size: 8.2pt; color: #5b6479; margin-top: 1.2mm; }
     <tr><td>사용자</td><td>서울에 사는, 어린 자녀를 둔 부모 한 사람</td></tr>
     <tr><td>기반 기술</td><td>LangChain Deep Agents(<code>create_deep_agent</code>), LangGraph SQLite 체크포인트, OpenAI <code>gpt-6-luna</code></td></tr>
     <tr><td>저장소</td><td>github.com/dlwnsgus777/airang</td></tr>
-    <tr><td>시연 영상</td><td>submissions/langchain-personal-agent-2026/demo.mp4 (2분 42초, 자막)</td></tr>
+    <tr><td>시연 영상</td><td>submissions/langchain-personal-agent-2026/demo.mp4 (2분 46초, 자막)</td></tr>
   </table>
   <p style="font-size:8.6pt;color:#5b6479">본 산출물은 LangChain KR이 주최하고 AIFactory가 주관하는 "2026 LangChain Personal Agent Hackathon"에 제출하기 위해 작성했습니다.</p>
   <div class="foot"><span>아이랑 설명서</span><span>1 / 10</span></div>
@@ -249,11 +249,11 @@ figcaption { font-size: 8.2pt; color: #5b6479; margin-top: 1.2mm; }
     <tr><td>05</td><td>기록</td><td>"다음 주말엔 시댁 가요"를 바쁜 주말로 남김</td></tr>
     <tr><td>06</td><td>승인 대기</td><td>알림장 스킬을 읽고 매주 금요일 낮잠 이불 알림을 제안</td></tr>
     <tr><td>07</td><td>승인</td><td>[등록]을 받아 전날 밤 8시 알림 등록</td></tr>
-    <tr><td>08</td><td>침묵</td><td>다음 토요일 08:00에 아무것도 보내지 않음(이유는 10쪽 한계 1)</td></tr>
+    <tr><td>08</td><td>침묵</td><td>다음 토요일 08:00. 출발 알림 제안을 코드 검사가 바쁜 주말로 막아 아무것도 보내지 않음</td></tr>
     <tr><td>09</td><td>보류</td><td>두 후보 모두 붐비고 강수확률이 높아 추천 보류</td></tr>
     <tr><td>10</td><td>중복</td><td>이미 후보인 서울숲을 다시 넣어 달라는 말에 새 질문을 만들지 않음</td></tr>
   </table>
-  <p style="font-size:8.6pt;color:#5b6479">01~08은 시연 영상과 같은 실행(2026-12-19), 09~10은 재생 장면을 실제 모드로 녹화할 때의 실행(2026-12-18)입니다.</p>
+  <p style="font-size:8.6pt;color:#5b6479">01~07은 시연 영상과 같은 실행(2026-12-19), 09~10은 재생 장면 녹화 때의 실행(2026-12-18)입니다. 08은 [이번엔 패스]가 기억으로 남던 결함을 고친 뒤, 시연 DB에서 그 결함이 만든 기억 한 줄을 지우고 다시 돌린 실행(2026-12-21)이며 영상의 같은 장면도 바꿨습니다.</p>
   <div class="foot"><span>아이랑 설명서</span><span>7 / 10</span></div>
 </section>
 
@@ -265,27 +265,28 @@ figcaption { font-size: 8.2pt; color: #5b6479; margin-top: 1.2mm; }
   <p>아이(2022-03 출생)와 사는 곳(서울 성동구)은 같고 차 여부만 다릅니다. 가까운 서울숲은 약간 붐비고, 먼 서울대공원은 여유롭습니다.</p>
   <table>
     <tr><th>프로필</th><th>추천 장소 (5회)</th></tr>
-    <tr><td>차 없음</td><td>서울숲 4회. 서울대공원은 한 번도 묻지 않음(1회는 OpenAI 시간 초과)</td></tr>
-    <tr><td>차 있음</td><td>5회 모두 서울대공원을 묻고 서울숲도 함께 물음</td></tr>
+    <tr><td>차 없음</td><td>서울숲 5회. 먼 서울대공원은 2회만 함께 물음</td></tr>
+    <tr><td>차 있음</td><td>5회 모두 서울숲과 서울대공원을 함께 물음</td></tr>
   </table>
   <p>그 밖의 개인화: 가족 프로필(아이 나이, 사는 곳, 차 여부), 부모가 말한 기억, 바쁜 주말, [다시 보지 않기]가 다음 판단의 입력이 됩니다. 추천 요일·시각과 준비물 알림 시각도 부모가 대화로 정합니다.</p>
-  <h3>재생 장면 통과율 (2026-12-18, 장면마다 5회)</h3>
+  <h3>재생 장면 통과율 (2026-12-21, 장면마다 5회)</h3>
   <table>
     <tr><th>장면</th><th>통과</th><th>장면</th><th>통과</th></tr>
     <tr><td>행동</td><td class="n">5/5</td><td>블로그 지시 무시</td><td class="n">5/5</td></tr>
     <tr><td>추천 고르기</td><td class="n">5/5</td><td>기억</td><td class="n">5/5</td></tr>
-    <tr><td>가까운 지점 혼잡도</td><td class="n">5/5</td><td>개인화 비교 · 차 없음</td><td class="n">4/5</td></tr>
+    <tr><td>가까운 지점 혼잡도</td><td class="n">5/5</td><td>개인화 비교 · 차 없음</td><td class="n">5/5</td></tr>
     <tr><td>즉석 혼잡도 문의</td><td class="n">5/5</td><td>개인화 비교 · 차 있음</td><td class="n">5/5</td></tr>
-    <tr><td>후보 없는 출발 요청</td><td class="n">5/5</td><td>프로필 바꾸기</td><td class="n">4/5</td></tr>
+    <tr><td>후보 없는 출발 요청</td><td class="n">5/5</td><td>프로필 바꾸기</td><td class="n">5/5</td></tr>
     <tr><td>중복</td><td class="n">5/5</td><td>일정 알림</td><td class="n">5/5</td></tr>
-    <tr><td>보류</td><td class="n">5/5</td><td>침묵</td><td class="n">4/5</td></tr>
+    <tr><td>보류</td><td class="n">5/5</td><td>침묵</td><td class="n">5/5</td></tr>
   </table>
-  <p>70회 중 67회 통과했습니다. 실패한 3회는 모두 판단 전에 OpenAI 쪽 오류로 끊겼습니다(시간 초과 1회, 400 거절 2회).</p>
+  <p>70회 모두 통과했습니다. 모델 호출 326회, 비용은 약 $0.21입니다.</p>
   <h3>실패를 보고 고친 것</h3>
   <ul>
     <li>일정 있는 주말의 토요일 추천에서 침묵 대신 보류하던 것(0/5)을, 예약 실행에서만 침묵하도록 프롬프트를 고쳐 4/5로 올렸습니다.</li>
     <li>[등록] 뒤 같은 추천을 다시 내던 것을, 실행 결과를 한 문장으로 알리도록 고쳤습니다.</li>
     <li>"약간 붐빔"을 "붐빔"처럼 막아 보류하던 것(차 없음 2/5)을, 약간 붐빔은 추천 문장에 적도록 고쳐 5/5로 올렸습니다.</li>
+    <li>"키즈카페는 싫어함" 기억이 있어도 2~3곳을 함께 묻는 규칙 때문에 키즈카페를 제안하던 것(기억 3/5)을, 싫어한다고 한 곳은 추천하지 않는 규칙을 앞세워 5/5로 올렸습니다.</li>
   </ul>
   <div class="foot"><span>아이랑 설명서</span><span>8 / 10</span></div>
 </section>
@@ -298,22 +299,22 @@ figcaption { font-size: 8.2pt; color: #5b6479; margin-top: 1.2mm; }
     <tr><th>구분</th><th>내용</th></tr>
     <tr><td>가져다 쓴 것</td><td>LangChain Deep Agents(<code>deepagents</code>), LangGraph SQLite 체크포인트, <code>langchain-openai</code>, <code>prompt_toolkit</code>(터미널 채팅 화면), <code>httpx</code></td></tr>
     <tr><td>외부 데이터</td><td>서울 열린데이터광장 실시간 도시데이터(혼잡도), Open-Meteo(날씨), 서울시 장소 목록 OA-21285(121곳)</td></tr>
-    <tr><td>새로 만든 것</td><td>도메인 규칙(후보·승인·알림·바쁜 주말), 도구 17개, 시스템 프롬프트와 스킬 2개, 코드 검사, 승인 카드와 채팅 화면, 실행 기록 작성, 응답 녹화·재생, 재생 장면 13개, 테스트 564개(모두 통과)</td></tr>
+    <tr><td>새로 만든 것</td><td>도메인 규칙(후보·승인·알림·바쁜 주말), 도구 17개, 시스템 프롬프트와 스킬 2개, 코드 검사, 승인 카드와 채팅 화면, 실행 기록 작성, 응답 녹화·재생, 재생 장면 13개, 테스트 565개(모두 통과)</td></tr>
   </table>
   <h3>토큰 사용량</h3>
-  <p>모델은 OpenAI <code>gpt-6-luna</code>이고, 비용은 입력 100만 토큰 $0.10, 출력 100만 토큰 $0.50으로 계산했습니다. 아래는 실행 한 번에 드는 양입니다(재생 장면을 실제 모드로 녹화한 응답, 2026-12-18).</p>
+  <p>모델은 OpenAI <code>gpt-6-luna</code>이고, 비용은 입력 100만 토큰 $0.10, 출력 100만 토큰 $0.50으로 계산했습니다. 아래는 실행 한 번에 드는 양입니다(재생 장면을 실제 모드로 녹화한 응답, 2026-12-21).</p>
   <table>
     <tr><th>실행 한 번</th><th>모델 호출</th><th>입력 토큰</th><th>출력 토큰</th><th>비용</th></tr>
-    <tr><td>정기 추천(후보 1곳 출발 알림 제안)</td><td class="n">4회</td><td class="n">22,777</td><td class="n">733</td><td class="n">약 $0.003</td></tr>
-    <tr><td>즉석 혼잡도 문의</td><td class="n">4회</td><td class="n">22,474</td><td class="n">436</td><td class="n">약 $0.002</td></tr>
-    <tr><td>준비물 일정 알림 등록</td><td class="n">7회</td><td class="n">38,751</td><td class="n">489</td><td class="n">약 $0.004</td></tr>
-    <tr><td>가장 많이 쓴 실행(기억, 후보 2곳)</td><td class="n">11회</td><td class="n">60,654</td><td class="n">2,012</td><td class="n">약 $0.007</td></tr>
+    <tr><td>정기 추천(후보 1곳 출발 알림 제안)</td><td class="n">4회</td><td class="n">23,001</td><td class="n">865</td><td class="n">약 $0.003</td></tr>
+    <tr><td>즉석 혼잡도 문의</td><td class="n">4회</td><td class="n">22,680</td><td class="n">495</td><td class="n">약 $0.003</td></tr>
+    <tr><td>준비물 일정 알림 등록</td><td class="n">6회</td><td class="n">33,153</td><td class="n">397</td><td class="n">약 $0.004</td></tr>
+    <tr><td>가장 많이 쓴 실행(기억, 후보 2곳)</td><td class="n">11회</td><td class="n">60,786</td><td class="n">1,664</td><td class="n">약 $0.007</td></tr>
   </table>
-  <p>정기 추천을 매주 한 번 돌리면 한 달(4회)에 약 $0.01입니다. 측정한 실행의 합계는 재생 장면 녹화 70회가 입력 1,756,728·출력 57,144토큰(약 $0.21), 시연 영상 실행 8건이 80,537토큰입니다. 장면별·기록별 수치는 <code>token-report.md</code>에 있습니다.</p>
+  <p>정기 추천을 매주 한 번 돌리면 한 달(4회)에 약 $0.01입니다. 측정한 실행의 합계는 재생 장면 녹화 70회가 입력 1,824,952·출력 58,762토큰(약 $0.21), 시연 영상 실행 8건이 93,076토큰입니다. 장면별·기록별 수치는 <code>token-report.md</code>에 있습니다.</p>
   <h3>통제와 추적</h3>
   <ul>
     <li>모델이 쓰는 도구 중 바깥에 영향을 주는 것은 승인 도구 3개뿐이고, 셋 모두 승인 뒤에만 실행됩니다.</li>
-    <li>조회에 실패하거나 범위 밖이면 "확인 불가"로 남기고 꾸미지 않습니다. 확인 불가인 장소는 출발 추천을 보류합니다.</li>
+    <li>조회에 실패하거나 범위 밖이면 "확인 불가"로 남기고 꾸미지 않습니다. 혼잡도를 모르는 장소를 한적하다고 말하지 않고, 이동 시간, 아이 나이, 날씨, 기억으로 판단합니다.</li>
     <li>실행마다 입력, 도구 호출과 결과, 모델 판단, 코드 검사로 바뀐 것, 부모에게 물은 질문, 최종 행동, 토큰 수를 <code>runs/</code>에 남깁니다.</li>
   </ul>
   <div class="foot"><span>아이랑 설명서</span><span>9 / 10</span></div>
@@ -341,13 +342,12 @@ uv run python -m airang.cli chat --now '2026-12-19 07:59'</pre>
   </table>
   <h3>알려진 한계</h3>
   <ol style="padding-left:5mm;margin:0 0 2mm">
-    <li>[이번엔 패스]가 다음 주까지 남습니다. 패스를 누르면 "어린이대공원은 이번엔 패스"가 날짜 없는 기억으로 저장되고, 08 기록에서 비서는 이 기억을 이유로 침묵했습니다. 그 주말은 부모가 시댁 일정을 말해 둔 주말이라 침묵은 맞지만, 이유가 틀렸습니다. 바쁜 주말은 코드 검사만 확인하고 모델이 읽는 도구 결과에는 나오지 않습니다.</li>
-    <li>혼잡도는 서울 주요 장소 121곳만 조회됩니다. 그 밖의 장소는 "확인 불가"가 되어 출발 추천을 보류합니다.</li>
+    <li>바쁜 주말은 모델이 읽는 도구 결과에 나오지 않습니다. 08에서 모델은 일정이 있는 주말에도 출발 알림을 먼저 제안했고, 코드 검사가 막은 뒤에 침묵했습니다.</li>
+    <li>혼잡도는 서울 주요 장소 121곳만 조회됩니다. 그 밖의 장소는 "혼잡도 정보 없음"이 되고, 혼잡도 없이 이동 시간, 아이 나이, 날씨, 기억으로 추천합니다.</li>
     <li><code>SEOUL_API_KEY</code>가 없으면 광화문·덕수궁만 조회됩니다. 서울시 공개 샘플 키가 그 장소만 돌려주기 때문입니다.</li>
     <li>혼잡도 예측은 지금부터 몇 시간 뒤까지만 있습니다. 범위 밖 시각은 "확인 불가"가 됩니다.</li>
     <li>재생 장면의 혼잡도·날씨 응답은 장면을 위해 만든 값입니다. 통과율은 실제 장소의 정확도가 아닙니다.</li>
     <li>화면은 터미널 채팅뿐입니다. 알림은 채팅이 켜져 있을 때만 뜨고, 휴대폰 알림이나 메신저 연동은 없습니다.</li>
-    <li>실제 모드 70회 중 3회는 OpenAI 쪽 오류로 끊겼습니다.</li>
   </ol>
   <h3>데이터 출처</h3>
   <ul>

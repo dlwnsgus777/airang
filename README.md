@@ -6,7 +6,7 @@
 
 2026 LangChain Personal Agent Hackathon 출품작입니다. LangChain Deep Agents로 만들었습니다.
 
-- 시연 영상(2분 42초): [demo.mp4](https://github.com/dlwnsgus777/airang/blob/main/submissions/langchain-personal-agent-2026/demo.mp4)
+- 시연 영상(2분 46초): [demo.mp4](https://github.com/dlwnsgus777/airang/blob/main/submissions/langchain-personal-agent-2026/demo.mp4)
 - 실행 기록, 토큰 리포트, 알려진 한계: [submissions/langchain-personal-agent-2026/](submissions/langchain-personal-agent-2026/README.md)
 - 재생 장면 13개의 통과율: [docs/scenario-report.md](docs/scenario-report.md)
 
@@ -128,7 +128,7 @@ uv run python -m airang.cli chat --now '2026-12-19 07:59'
 | 키 | 쓰는 기능 | 발급하는 곳 | 없으면 |
 |---|---|---|---|
 | `OPENAI_API_KEY` | 비서의 모든 판단. 대화 답변, 정기 추천, 후보·출발 알림·준비물 알림을 묻는 카드가 모두 이 모델(`gpt-6-luna`) 호출로 만들어집니다. | [OpenAI API keys](https://platform.openai.com/api-keys) | 재생 모드만 돌아갑니다. |
-| `SEOUL_API_KEY` | 혼잡도 조회. 정기 추천의 근거, "지금 사람 많아요?" 같은 질문의 답, 출발 알림에 붙는 지금 혼잡도에 씁니다. | [서울 열린데이터광장](https://data.seoul.go.kr)에 로그인한 뒤 일반 인증키를 신청합니다. 쓰는 데이터는 [서울시 실시간 인구데이터](https://data.seoul.go.kr/dataList/OA-21778/S/1/datasetView.do)입니다. | 광화문·덕수궁만 조회되고, 다른 곳은 "확인 불가"로 추천을 보류합니다. |
+| `SEOUL_API_KEY` | 혼잡도 조회. 정기 추천의 근거, "지금 사람 많아요?" 같은 질문의 답, 출발 알림에 붙는 지금 혼잡도에 씁니다. | [서울 열린데이터광장](https://data.seoul.go.kr)에 로그인한 뒤 일반 인증키를 신청합니다. 쓰는 데이터는 [서울시 실시간 인구데이터](https://data.seoul.go.kr/dataList/OA-21778/S/1/datasetView.do)입니다. | 광화문·덕수궁만 조회되고, 다른 곳은 혼잡도가 "확인 불가"가 됩니다. |
 | `LANGSMITH_API_KEY` | 실행 추적. 모델 호출과 도구 호출을 LangSmith 화면에서 단계별로 봅니다. 쓰려면 `LANGSMITH_TRACING=true`로 바꿉니다. | [LangSmith](https://smith.langchain.com) | `LANGSMITH_TRACING=false`로 둡니다. 실행 기록은 `runs/`에 그대로 남습니다. |
 
 날씨(Open-Meteo)는 키 없이 씁니다.
