@@ -276,11 +276,11 @@ deps.store.save_reminder(Reminder.schedule(approval))
 
 ### 4-0. 회귀
 
-1. [ ] `[REGRESSION]` `uv run pytest` 전체 — 테스트 532개가 그대로 통과한다. 재생 장면 13개가 들어 있다. Phase 1~5에서는 테스트의 import 줄 말고는 바꾸지 않는다
+1. [x] `[REGRESSION]` `uv run pytest` 전체 — 테스트 532개가 그대로 통과한다. 재생 장면 13개가 들어 있다. Phase 1~5에서는 테스트의 import 줄 말고는 바꾸지 않는다
 
 ### 4-5. Phase 5 ruff
 
-2. [ ] `uv run ruff check` — 위반 0개
+2. [x] `uv run ruff check` — 위반 0개
 
 ### 4-6. Phase 6 잘못된 동작 4개 고치기
 
