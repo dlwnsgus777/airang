@@ -241,7 +241,7 @@ def test_후보_질문이_둘_이상이면_목록에서_고른_곳은_추가하�
     assert picked == [(["서울숲", "어린이대공원"], True, False)]
     assert store.get_candidate("서울숲").status == CandidateStatus.ADDED
     assert store.get_candidate("어린이대공원").status == CandidateStatus.PROPOSED
-    assert "어린이대공원은 이번엔 패스" in store.list_memories()
+    assert "어린이대공원은 이번엔 패스" not in store.list_memories()
     assert _assistant(tmp_path).open_questions(NOW) == []
 
 
@@ -261,7 +261,7 @@ def test_출발_알림_질문이_둘_이상이면_한_곳만_골라_등록하고
     store = _deps(tmp_path).store
     assert picked == [(["서울숲", "어린이대공원"], False, True)]
     assert [it.place_key for it in store.list_scheduled_reminders()] == registered
-    assert "서울숲은 이번엔 패스" in store.list_memories()
+    assert "서울숲은 이번엔 패스" not in store.list_memories()
     assert _assistant(tmp_path).open_questions(NOW) == []
 
 

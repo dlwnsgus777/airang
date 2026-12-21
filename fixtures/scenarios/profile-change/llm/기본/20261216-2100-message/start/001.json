@@ -1,22 +1,22 @@
 {
-  "input_digest": "b23b54915d9df0ecfdf39d848a672aee2cd7c5fb58a2572b6b70acc183e55ced",
+  "input_digest": "9a49a80bf6d33270c0759259c882893840f8f85126d9fe426a134089554d7475",
   "message": {
     "type": "ai",
     "data": {
       "content": [
         {
-          "arguments": "{}",
-          "call_id": "call_a58a134267814bd9a0e5a5b80893cbec",
-          "name": "get_family_profile",
+          "arguments": "{\"region\":\"인천 연수구\"}",
+          "call_id": "call_205c41fc6b0f4c709c6100fb05b18097",
+          "name": "update_profile",
           "type": "function_call",
-          "id": "fc_04dbf8bacee01570006b244a1c24a087d089e78132c20eee91",
+          "id": "fc_04fa16ec3a1e7c97006b2889eaae3087d09e3de8c0ea34f88b",
           "status": "completed"
         }
       ],
       "additional_kwargs": {},
       "response_metadata": {
-        "id": "resp_04dbf8bacee01570006b244a1b8c7887d09f60fc059c34d8f1",
-        "created_at": 1797540379.0,
+        "id": "resp_04fa16ec3a1e7c97006b2889ea69f087d0a166a98d7f3a9dcb",
+        "created_at": 1797818858.0,
         "metadata": {},
         "model": "gpt-6-luna",
         "object": "response",
@@ -29,23 +29,25 @@
       },
       "type": "ai",
       "name": null,
-      "id": "resp_04dbf8bacee01570006b244a1b8c7887d09f60fc059c34d8f1",
+      "id": "resp_04fa16ec3a1e7c97006b2889ea69f087d0a166a98d7f3a9dcb",
       "tool_calls": [
         {
-          "name": "get_family_profile",
-          "args": {},
-          "id": "call_a58a134267814bd9a0e5a5b80893cbec",
+          "name": "update_profile",
+          "args": {
+            "region": "인천 연수구"
+          },
+          "id": "call_205c41fc6b0f4c709c6100fb05b18097",
           "type": "tool_call"
         }
       ],
       "invalid_tool_calls": [],
       "usage_metadata": {
-        "input_tokens": 5169,
-        "output_tokens": 15,
-        "total_tokens": 5184,
+        "input_tokens": 5221,
+        "output_tokens": 22,
+        "total_tokens": 5243,
         "input_token_details": {
           "cache_creation": 34,
-          "cache_read": 5009
+          "cache_read": 5061
         },
         "output_token_details": {
           "reasoning": 0
