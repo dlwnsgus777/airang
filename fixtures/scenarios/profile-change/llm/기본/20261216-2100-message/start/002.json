@@ -1,22 +1,29 @@
 {
-  "input_digest": "53914fdfb0c077237c41e402f17a2a442d37f2c799e3ba419f189adfcedac33d",
+  "input_digest": "d375709e804786dc8ff66b00e2b3b4f34714322dca41f1864d8569142ca20f90",
   "message": {
     "type": "ai",
     "data": {
       "content": [
         {
-          "arguments": "{\"region\":\"인천 연수구\"}",
-          "call_id": "call_XrfCbz9k8Wg8RR2qlCerJilq",
-          "name": "update_profile",
+          "id": "rs_04fa16ec3a1e7c97006b2889ecb42887d0b45075e71d982d02",
+          "summary": [],
+          "type": "reasoning",
+          "content": [],
+          "encrypted_content": "gAAAAABrKInt_Av1ddbCrbSavJJhiW9rWLsSnLCcJ_Nug5nI-x-To15Cko-hVq1pJSPKqLvvI49qwE9cRuubJH3_4qixkZH40Zoz-7rP8wAP_wVh0yPGMLkVH2DJSahjuR8cV5spPqp2j_DcHqWJehD-TbkEktxhArWXRalqPrUV9g7SPWHtd0LrNlG8_MqiZCw7xDZi-iRjXsU0uNXW_NkuFRQLp2CaVMkXk0UTyg_0za_WEwQyJb0VSxz-AlbRDJHSzhc77_V7fg7vko0Hyi_dy3Sx0vmx0uMU5a2kk8OrdylT5TIrstataIbAKKFR1_xhCXQ55xU2aYAwrBz3LH-oPw1pdV2jUNl77yWiAsvNwJdMyRmT3kid4iSJ67pmELwYZIdaWN5znEHEwpeYhig7u8S_Qs2kp08PU06hoHMv-aY-kPkP39BGn1GDnrTI65btcrA0Zc2IQHcUGPweqFBX1yzWgz6h4yrjUnJu6a5iFPYqN21h9nmbHAdtZGpoL6SoYG7qqh83h6zGwvq2TdhOAED1XEpZf1E27y1wd4ENgldsJvlP8V9A37dV_z7GQYpy0GZyDbYWlSyAE6wqR7fj7x9TUmutW04tYoeKoR9tGPFgSnYQ9qTlDFPRbnpPJpitkQCkPc63vNdUrwhL6NhPmXlOTctllY7jbLgFGULViIga8FDCCHpR6UIbPMuWfwsebqfQk31HVxgcZaZCUqpYBYYdXxGkvcuOdZXQApJrWrHf5jkrg0nAP_KIoqzOI3KMSwngtWPD2QU4iUF6jEyPUAjlQ9fJETMHDc6an_yOBngXNMD52ffM0z1RyfnsJAiFazO6wM2aHKgyb_JMj9UO8DrMXC3e29-4UOQYPrEewlzzBcKmjZrsra0JHPyO7NN2CvgsW9_pfHIVYiD2FvDFqTZXEvyN8aPq3PRTYm1sVzI6Y59X0a_cwvl7eCJnlBt-HO5cT3-YUbUlPRWtsGWzv9TwDn0XqtRARqzve9aEg6n-EgA0lLQatgg0ppT8gM4LKjb7b6JLqs8SWgJK8Eu-LjuDm2iKktR2vIZv7h6IEo2U7P-HxoXPx4ktTj8bUeppILCsOIGbvAUVvPGW81kLvSx3S2c93-GGMnpTPg0WHhwSRpnoXmUHmlEPW27i7HOL0A9jW_SbIGXd3rVeYb0y1m-uE9k0T_E0P5iWPEL7TdUuP041AZVR8GVqRLR544SYU3mZpHH2TTXliXDFPPaod1T7i9vddGD6c3sHmRowAk2MOW_bgOO7iifHh0DlkEkuUIY7incaON-OTiLfGNPjwmQ_tBZMM8iisyQZxUhv8tppqmCizLIqtqUjqgg4SWUZ4vUD03Ugp1a8lERHYwgXzZTG59bwWSU00sTNJ1vqlz7yn8cgxgz6WcEcoaIVYxhRvVzj19m2fQZkmLaQeiruhUtVyWUqPn45pAxaIuaSTKfTK3QpOn6uWAQaCDh58bTJoKC1vBV1sZZMpEleQwC8KLwYdCYAoli7e9UP4MTy-vWuSkDBuhSjWjwz-A83Cg9wjIXK3pQ7Tm32nWpLzUl6QbJdhrEHTpuDI5bVPSiXsS2q9WLyRpAenj9AGvnuQE4nSiZYDZbKZnN4Kqr7j7_pp9AGba8pCbBl4VfpVaL1d1P81asWY5NlP1NYaQxqPQDAnuO2ke4bqHyTGGKKYJhNgnlci9acQbE23CYtrytE2n0dpDhNmeZ_glhytPHdxJQuaRoPcTBSLM7mGib2tFkccZVxHT18VjMqADkJ0OgadqtR5aMjK_1wdfPHrBOwwXJTwP-sJI_WmejVuL6qXeSiDXD8n0f5ACqT8puDpmrRC5GWR3azoUtX2BGuSP75mn2L2_Wxtcp7uJSvbd000DdMBy4ijiL5e1AXoDvZgz7FMXSTdLZ7dfAolXZn8Ul7TXwAzNeLDWjObf6EHIY0vka9O3r7HizU7dLa_6LWRLzk3Kg2yjWGiQH2MPbh8L9onFBLS_xKWoRTYn6B3ibXivJeNcxwQK10zsQkIXBJFgVp2F4ul1QmV7JVOJIjqEITaDLtMD1KB38hxL_3BcAcqWuNOn4IfTbi0qSw9SKSdAx1rQkfQLA47LboJz8NaPXCy6-2oWgVHZEhQCJ8TGo6KzJ9AsHAPGEswC4PNnET867OY7UkZE-FSTE6CX6xEujQr6SMkRqX6mGSWQLGca7En77_i8pHB-rxBo0fIxdlqTdMa4AbUfbsg5d-QqxIbZtx0ttK7Iy93aMqfmNDx2VZg2gpJ5BZSig5RlBGgE5KWDDtDS-EJyOFr5Zvxn5OF7BCLM_W7udEr3I9AHz8NCl4ilmWGdxCLisMD4tkEm__uyQe8mIMCN-ngQ0UcEZL9l4jPfbmwbgKSiT8GLJ3WIiT-kGiTYZCuuvO_Xya3u8hePu_V9QwPJUYBTVs5Jj1t87ZWIh4x-3D6xi8SiJEzk9X45c_9Z1dSMdLW87ga7VaFjjZ5Z5SGX_Rd1P4Iv_bJ-kBysi_QZl7Y0q5FO5ot8dlm102yxjryN932QzdcujeHQesKdV9CjiNMG5jhPEloQtbew991tXUHHR-O5ZKsh_TgisR1dT25g46CvdbzW52jWIhtXwSKQymCMM27XrCEwBvrdYlfM5A2kgxxbHOzEhCQ7oxyQOdJUggiGlJe15ahUDmVzzKp7Y3QnqOiFbauwejZRnPrQwZRQeyqWTJisnSMcY78gP05QJGpGhqm5f6IOCbaSFW9Su0K8uNByOdSKDM2yvyEWrQVAeHISRxnO1qMcnUzPQucAkK230kOenfF8bVTepGdSNyGQogZwtUybUt4I0k8fOyerUBWpSLonopPLHX1FRhq96OZOu_REikw91Ec_GWZafkTqw5SNnISy-NUCIlg2jU3ZVLhdzYBjOvY-UCk8EhrQD21mGRPQnwprH2ypUCi8mxg9PuaDqfsMB6XK_eVOPhwEEXK-95Ep_ZrfX4y4kPB777adRWl8Hq-dYxuFFc01veRb_CzwbYtyTJygLe4CdG--lcRb8Pkg2_VHe39txxXaxYZQ=="
+        },
+        {
+          "arguments": "{\"action\":\"답변\",\"reason\":\"부모가 이사했다고 알려 주어 가족 프로필의 거주지를 업데이트했습니다.\",\"message\":\"사는 곳을 인천 연수구로 변경했어요.\"}",
+          "call_id": "call_fCqPYKHJAHnvNZBWO8k8LWbX",
+          "name": "Judgement",
           "type": "function_call",
-          "id": "fc_04dbf8bacee01570006b244a1dfe8887d0894d0f91db18a20a",
+          "id": "fc_04fa16ec3a1e7c97006b2889ecd9c887d0846fd950d60afc80",
           "status": "completed"
         }
       ],
       "additional_kwargs": {},
       "response_metadata": {
-        "id": "resp_04dbf8bacee01570006b244a1d243887d0b7df360d0f2a7562",
-        "created_at": 1797540381.0,
+        "id": "resp_04fa16ec3a1e7c97006b2889ec120487d0a4317024f4ebd33d",
+        "created_at": 1797818860.0,
         "metadata": {},
         "model": "gpt-6-luna",
         "object": "response",
@@ -29,28 +36,30 @@
       },
       "type": "ai",
       "name": null,
-      "id": "resp_04dbf8bacee01570006b244a1d243887d0b7df360d0f2a7562",
+      "id": "resp_04fa16ec3a1e7c97006b2889ec120487d0a4317024f4ebd33d",
       "tool_calls": [
         {
-          "name": "update_profile",
+          "name": "Judgement",
           "args": {
-            "region": "인천 연수구"
+            "action": "답변",
+            "reason": "부모가 이사했다고 알려 주어 가족 프로필의 거주지를 업데이트했습니다.",
+            "message": "사는 곳을 인천 연수구로 변경했어요."
           },
-          "id": "call_XrfCbz9k8Wg8RR2qlCerJilq",
+          "id": "call_fCqPYKHJAHnvNZBWO8k8LWbX",
           "type": "tool_call"
         }
       ],
       "invalid_tool_calls": [],
       "usage_metadata": {
-        "input_tokens": 5238,
-        "output_tokens": 22,
-        "total_tokens": 5260,
+        "input_tokens": 5269,
+        "output_tokens": 86,
+        "total_tokens": 5355,
         "input_token_details": {
-          "cache_creation": 69,
-          "cache_read": 5043
+          "cache_creation": 48,
+          "cache_read": 5095
         },
         "output_token_details": {
-          "reasoning": 0
+          "reasoning": 27
         }
       }
     }

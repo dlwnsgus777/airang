@@ -1,36 +1,29 @@
 {
-  "input_digest": "1616430bb175f18fffd5b80409767a30a6145b12812f04e4be320c1b3efc9bf6",
+  "input_digest": "b1d09b57c89f6559c8d4ac078eaa82043e1eaafda524cec28ecff5acbe027ad5",
   "message": {
     "type": "ai",
     "data": {
       "content": [
         {
-          "id": "rs_0d541a30ec000c47006b248c5e671087d0bbdae1ee1ec986c2",
+          "id": "rs_07efd0e95059c4f6006b288a06823c87d096e0746e6ff6a0b0",
           "summary": [],
           "type": "reasoning",
           "content": [],
-          "encrypted_content": "gAAAAABrJIxfX-5gRTyjxdR95GrDFMhUrP0p8pTTa52Z1PFYt8jVy-Oau5cinm3len907h9rlfKhxMZD4ZqOUXSzn1qxYeQRvbU__e_8q3pcwwdFQAkwQ7XZrvlgAC2F1h0WLRLwibFAszaoeMoaRmOpa2dfkPSWvM8tRb3nQFUrLpT-0Gb66jCWDy3_Zd6LSNhgs_LdqdByPMUUIOtViK2tmOQ_XxiXJ4lIHSsp7cn8t_tdBNyoGhPAfTc07G5DYj1uGlFhsv8LSKmvOsvgjeR8YxItOLgoeCR_mya56uct7zdue5nc4R6MT_xCNor_ES96ebb0syClKGc4pBUksvAz_qxLth_lskdGWLrWZbnOeub-dTh5cyClaeNJwT2eGyxVjM9pHfTkIznjXH0kHS3hEUnIlsOxMOzJ9QeaVNL62HIdpdUyOVALDV1X-7VxI_PDmwT3CLZCmbeFaUsPN5-NtoPRJOglOxf0LlBCgd4Q7YTh1iPsoRqk1SBU8_6Es34SpncdB7u1NyFRs7hEu4DbugYTpQzArh9L3bN8jtnI5RMJn20rO3B0ZQ9J81jTbDiIMQZBY3OLMXJqbPJT-nW_Vbl0l0u30_mi1psOqFL2kyldVqP-d0mjEEnJ4S1UjXvnDGbbPhdonL1Ot4BS2TBrZp5aOlPejMaKmGvpVfmKTlKfHIGAq4q0JyEJPadoXuR9VjLJoF7uqiz87UR7MZZAV3ybWOga9a1d4fC3nx8fLW3TKO5a_UkHEb327ugiBtM9qIAnLvBqcfo07xV68qCFR-CMteMP3sY3OcShEgtiJ3QxJTAmS5SegkyN6IyV7OHRN_SA-UV-T90QgBeNu9RO-NXYMm0ZRngWm19q4hjRnRgi4v9bJO3L9HGmlTT07LnbFzK1xKqc29rgIjntZFK4MOu7w3QHm9Top18ByCLFbeydr4jqmapnoNtbzF6yBaPjdhBeaQTXWPrjQAFKwPx-60cFLVHrxWFsIwUlYTye2znEUA5Kg9XHOzzj3UA_CmvwWbLJSE1Lhhx2HiIzekpcfOZMvRBMKFj0gMMe5uWAKL4QtLrpNDhKeg7v54feisMVU7LILg6t45Y5fRyMNvNocPSriHPa4VZwLW61bfWpFr6pl3Sl9sO16VTQ6Ool7XBxGy1YJ4bDRSL1j7aOzASgLIOmr_JKk7dbWyGfu0KssJsd6dzAr6Bs0jZ0C_nLv-k7evDboekOApUHueI3nIF4oID_vmx4T3IBRVdx7Azj7bJ0Btx8gPqSGIAwLSBkGrgJYmjjTfv5Lqt0lYim9GbjMN0YoL1Z7vnIYn0jBZxkkyGLSe-3GGyENCbVm1nHZqxGdqi1uLAJwrXLNaj6YxSlj7JEFeuFUpn5opvhEcPqLNHKdkALDSciBgw3utVxWOHqNvA44dxcPBdLbUbtDk2JsZU4VMwvpvvsO4Fl8CnCBdZ7Ah4BK2ZgIAAw7qLlVMmb_KTbCh3AdBq9cfLtbmHcI9o3AHKdu5GCbt3vOhxYjKNB2Sqvh4rpitQQbJ6uBFLc08rbD5wWdhfpZxr7rPjnREKrl3giFVVBrv_Cq93uAc2powpio3B2DvJX-cEUToiy8wdMF47E5YcTD3z5Iqyl7HsKvk1PiljN6AnQO7r7MWm19Tda-sibTShchBIasnJ9j_ugux3EGp-h2tquzKK7eDZFroZTdFq-NvLeMEQBMJiK_eOZScGgvx5IgdqlqQrJi29uFuzTvlrR-brK9GFXKNSHI9YnfObGKh4CPjxH03_Mg8yL-ehElPh7L-GKLeUrXwGF6BvAoSOj69AEMXXyqNkspXDcLTha59mnXSTxctZqKHgQgxBW6jFkpuADmPn-Yh1VGfu_ouH_y8GzUuDzfrscAQbJp6ZuMpC_Bv0tb2vR8RWhVMcFdiJcEbcTUeVMedfBVQ68WnSoF4Rj2q4LpseB5nc729cUpFRV3y-hHrCNreZIdkmNucs1wvhMvtih9EfWer1kR75tY-VvqWix6h2-jnGkB0YDvIqQgBmOgI5U89AYNdovC0jIjkC0-my1sMvbNDfIKPoTjnRYTwzsJx_Fxf8V3sTfTumPE_SRtoEbmlDjeKmsNCYKJKVLN6F3R-kA7TplyLo4Qu8GqW6-jV8uz_vNg8hfXEbY5f-x31wYzyqAt_beqDkaqj12Tg2sydpa8_IXzbl1aWcoGoWlyJ-q5byDL4w56Z00RZoCvUJVTiOlpnuFXY3Fx2gZzBarFsA0YU8GIjO1vBuRCeLlLV-1qW3oMd9DBon-rVYYvD88XdvYuCqar3Irmg0wLk4jT706m5CLir1Af01-rujihkEUNshu6lODkTpGHMptTHdPSF8Xt2Wr4Rw98wM7loAJl36dgI1qJi3bxQQsdKefI9POzeW2PzmplpSs4mAnfb8rpDUe743P23EpzkcViAs7jvqVuHccbDzWUHz47C9u-hZFlV-s4lk7XNqY_FUox3eDgF5Wm51BJLu3JHCILgs2HJGnz6jTPSHK1aDhrbrmZ1pMi7NvdLY65jb8bwp26aCQkUZfiUECrGaKe1HSbo0-2hX9Uqji2BnaU1CVEnyWOTKoRx5ndycKrM0yEownBhYicg361ms7RF8SBX8tEvhnjBj4O-n4SGE-gICvKnV_G3UeI2ntH6_FcsUYLJbCAEhGB9hsYUDbfxEW1Rwusc4_KJYL2CUP5sWrIAJA_HMgFdBRDNxOaP7U1SdYynsm6CNOGJuBhuxRF5cr_LSW5-vbnWadNbfgR3elmjXF7Tv4lSAYwVi-Pb1Ew3xVUwMuYwUFIbpZwJcguKIyzzSKQtJ2eqpvbhnlZHoBTKQwyOTAIBS7X8nt1jPxag8sXTdj4JLfG3CDjmAa3blpNt9Gf_YW9pKIOoqCy4kPZVIg4MPMRlwU2n5B0ZQ5W30O2g3qz7C-mW6xd4EY_-CES7hS91IqhwABa-tC7umtsA2PLDpoUse63FoRfug6YDEgFGYTKyiPfQIAgI_W3wpdwZ6ckmcIydx8Zg6Mn4Ub1WtbPz66n2cHiCYNPlDsPoZzFSFNrPDGHSTCkS0Vj9ge3cPArvJwkkJLilZQ0CM0we0PMbITRXpM00dXlykSuwWZgIpMVxLKryvSaRakf6iiuTKM44whAtt0JXmWCFMJltUU8AhkOblLCcxAssQ306QWIQX1yTinqAcbSum3sVYMO4rZHaiABvenj8ZACfouO3EI6HGV7tb4BbD3ng=="
+          "encrypted_content": "gAAAAABrKIoHAIxJXHmY-J7ZdN4wLdIQHytF5-Gpy7i0-pXsYtCwnQzLnS35ghjsocRmqS9OlpewW5LRYSnV_KtZl_0Kpyz1Qx8kih_Pps6MrDMkPwviGzPJ_UJRhKQBY3MBnlhWILb9c5LZ-TTuoCZ-ROED9TOiDv9m285zc4JTgc_5MCyyvMUxV6W_l1vBYobjWoeuUp5ES4ytSQ3pRHhgjdW1EyaYQBrvFNLHBCTAU0iK-FXhig9B4FJA0vlZ0SQdbfyTWYHk9LDr4xA5RXwSYkI_5c3zX2l1_K81gZmkaRBJ4In37LV_je_EDkHPHGbMAGevULL0tM1hi6KOytPRAHOe7wDdnY0OknQoJdzOx39OLFWZGMm_PwI4xp14SP6IKs8Zaz1mbX2A-JviI6yhNWOBgS9lhUtc1GzWXS0hoj9TAlpiEq0vSNo_eCqkjTZWxxtcHwXH67GacuynhAVMmoY8QfBcU8C82XAViMkUOMiq3xnvj8yA7Pxf8BQUo_Grer-fKCYSUnWrMhukN774ok5SrXAsSar3GX5xKKXmrs8ewcw45UrArT-wBbOusJYi3xLRBsr_py-w7PiMAJeRMzVdy54oVaxjX64glkKkTNe6c-fG7UUy4vWsghNchAgDrtZEFRfZNi05uKK71YCvDGTvU_6zBFG-6Qa3wvzL5NF_xxulwRePT6ukBrcor_bFJ8qAsNyyCF8b2gBl2T71AgF2J3BCD01DfW57nnL3ISi1iWxnad78_Rmnldwu71SL_PV4wamYwJjaUVyfjnKpiyqDdlheocrZrtbAA-SNNwROpey-GN_Loe3hrs85xPjRd4u_il4hyMoUQrxnvrgdN38BnvyKC3XMxikxZyj64e3YD1IRLo8vquhYEmXLO4yaGLJ_ksMGhawjYGuo5YjswuRGeRfb8jHE1ZeOqywuJudKAf42OylEXa1oZ2yEr-IvOFQC9bpGgGyeuc3vkxggPMrna-V4-R1P06zIIhGKcfLM1sQS-sDZwtFVlEVTNuTOscBKIIO_d4pXfnI8YcKckIsgdgWHU3KmVk8SvlMJIq0LS4KSXZiT8KdEDcWKhOz_l0ankbHAl6NnTctwvCQo3Zm1sYIHr2m71aJlLz1eg-qu2PvGXuzzKiR7g2eLfV8Rzjlxaip3LrxXqQMk3vZpECUyE_vbaibTYNUEcUCTgBdVqfNbCuXBWXtRc5__0fTh7kK9GFM5VPDFSIdMTZ3p3u55eLDDDGXVFyOwHP4D_kkVItXU2iLEBjdK5rXsUlwUOqFopqzWhurnt-jHzVahOJGgrcCczAA6oIkKwFkIRhePlBnsXHoSrXGaaR-tJjCL2zqt1wd2VT3uRuEt2ZNo9-tZjqHC4FQ06z6QwT_7T-r2Zh_o34VQShlpE0fk0qO-ubd8bvj-PWYQ9fYh1Ia2PT5v2jCBOyknMq0M0b2abKdOdAvssf78IIZnnkHDViBF-AyhlciF0uXKNDkcDHqm35PiN0yTx7vACZTadPdcHgCdpR7bLyOD4xLeb7VBhpzywZvbTRtjXRSNHbWiV02sJnRxvvU70iRZId1axQy8cJTK-Nfaja_rSua2FM7FoHEr39lfFvoAnrICMhOGyFkLqazA0hLHXJf_KDe_88gk_NwCTNWTGUKuZMmkgcxeIjYjokpg8cq3qP-OGqGvFPVVJ0KQq6hRsN3g6Lc7hxiLCqd-PrV8x9agf1IyKqYym8t4CnpUVrEdrI_8vJn7HBG4z9Bnqj76VivF73kLwzLnXGJ4zx8YwTqBYmOAzOwQ0jtXdhuGDfQiKpnMu4mzA1vIntjZMwYGo9wji60V0qqn3wZXxWnJHKkEGB7HRX88eXe3CXV4h2FJuOEQb2BaR-RMP0SXXfMiIxGZNWKpuvFQT9KHX-IW6Aox3SnSJDRWi8080vJdkv2z7dqZeOBEUYrt6T3SQ3qRz4uaKr-cbN05HQxJUNAEIre-r2g-sKQycx0JNzoZMaTKweu5z-e38rwBhnYS2O9sbC5VLHnGToVRu0qxa65cQ-4bHDdKSK3dMj3QJaRaHw-En7SSOphAzY_5Gbvs99U-eTIBZvfKgdr0aL3qiTpEkjzII5gQwtktTXaapbfrMgIZhM3KS1SpVdvQTTKdPk7Ubl4ZepNcsElj5TYT1lXUgsn964j3RHIiy5jZy15L-5oZzsnH4LAswWk8H6OfygzaVeU-o9qAiDCZxwyc4CZ4IbaM-3RgraeDXbdPX_HWp7CXMwjP1syrMbqhRywA22RjHOcMEg9KAxDyhVBIIPwJ3Xu2FQsIxNTL1xMO4OnZd4AT3LGd4DRT8CeLKWBhY3ErWd9V6SxuSXWQfgbJkOPxGaJU1qnyvdMWIgCZ5Eu77aOwVzMLkTbSsbqxa8sBoRFOS6vyngegyJ7GBuD8JYTVmhJ6NhueOhMSlNZ2UWf7pYFaudEeK2_apcQsdnSjbtyFJqntjSDcPBujSRD9uAXJ0W_Up8dLF8L6DxBNmpj3u9qdoUWuWXBt7nAjvC2HMRLmvaRu0H-7He55uadW4NYMpq0_du-MKajJ5Cscw7OVBeFyYtnUwgB8v05mpqCqB041H3ReaflvdoEpKrvT74eYFZW1_n4LTOn4lHecRHXCjfw1Op_R9TYbLUoXF75bMUfLgD2OXWoKoIrh7vxiWbU3E15nM5LigGzXPWagcZ-sGn36tCizyQSO7cO_qLVDOI7CyLmsu15-JDTvXqdo5gxbkAlKZXouqlRVVpmtFKtIURtSmg-RK0nm1rXn3EQTKkHf109ZRv9S0_l3yBGmz8ctVJ9-HGSwNsPIIc3VeNvNF5sqlEh18N8H6cXTV451DECPmJOLchs8-fuDqcJsgbeUs0bNPHS5dDqDWOO6ix339IFCU3_INHjTb3c8nv2zI9esdzThcEJTzOq2FVPhQo35Rrlz51wB5pV5O4gdvZVKxiKce1xAN4v5mA5ERyS1nbOECW6YnPMxUPTalUWkAdXDKEP4SCubQ2wJGmbluC3nHxsZ3BXNy4JcLqr7n8r11-5jC8DGvBphMEvSpVH74N3nkpqdhOeG1G2j9xz0cVb7y6M6ub8qaApWE8-waC1W04Q2kfi3PLVJl6wX4svCBYRCO7f1SMlrybZvImeH5ClhelEnOUE88XYfKIQHXFZMRJ3W_I87EZTRKELPgChlJ4m61Yhc4URLe1d9mukZe46NNG7XT26m0FVluOCL-DY8SoUvhl3Z_dcxLylMf2BcneRkeINztqSs6HLBwOe9360vGu72XgAj2qFgMP5qteote86oCw=="
         },
         {
-          "type": "text",
-          "text": "",
-          "annotations": [],
-          "id": "msg_0d541a30ec000c47006b248c5ea17487d08d766b2014dd0d83",
-          "phase": "commentary"
-        },
-        {
-          "arguments": "{\"action\":\"답변\",\"reason\":\"부모가 낮잠 이불을 더는 챙기지 않아도 된다고 해 해당 알림을 중지했습니다.\",\"message\":\"낮잠 이불 알림을 중지했어요.\"}",
-          "call_id": "call_johIXfxNWlBFEVaRYHxGCGP8",
+          "arguments": "{\"action\":\"답변\",\"reason\":\"부모가 낮잠 이불 알림을 더 이상 챙기지 않아도 된다고 했고, 해당 알림을 중지했습니다.\",\"message\":\"낮잠 이불 알림을 중지했어요.\"}",
+          "call_id": "call_w74uDY4HJEwxWmqGu21hRZb4",
           "name": "Judgement",
           "type": "function_call",
-          "id": "fc_0d541a30ec000c47006b248c5eb7b487d085e524ede9eb2af2",
+          "id": "fc_07efd0e95059c4f6006b288a06aad887d0b2e1acbce60b21c8",
           "status": "completed"
         }
       ],
       "additional_kwargs": {},
       "response_metadata": {
-        "id": "resp_0d541a30ec000c47006b248c5d98d487d092cbdd156aaf80c5",
-        "created_at": 1797557341.0,
+        "id": "resp_07efd0e95059c4f6006b288a05d38c87d0a3a1bcb07355bebd",
+        "created_at": 1797818886.0,
         "metadata": {},
         "model": "gpt-6-luna",
         "object": "response",
@@ -43,30 +36,30 @@
       },
       "type": "ai",
       "name": null,
-      "id": "resp_0d541a30ec000c47006b248c5d98d487d092cbdd156aaf80c5",
+      "id": "resp_07efd0e95059c4f6006b288a05d38c87d0a3a1bcb07355bebd",
       "tool_calls": [
         {
           "name": "Judgement",
           "args": {
             "action": "답변",
-            "reason": "부모가 낮잠 이불을 더는 챙기지 않아도 된다고 해 해당 알림을 중지했습니다.",
+            "reason": "부모가 낮잠 이불 알림을 더 이상 챙기지 않아도 된다고 했고, 해당 알림을 중지했습니다.",
             "message": "낮잠 이불 알림을 중지했어요."
           },
-          "id": "call_johIXfxNWlBFEVaRYHxGCGP8",
+          "id": "call_w74uDY4HJEwxWmqGu21hRZb4",
           "type": "tool_call"
         }
       ],
       "invalid_tool_calls": [],
       "usage_metadata": {
-        "input_tokens": 5648,
-        "output_tokens": 100,
-        "total_tokens": 5748,
+        "input_tokens": 5696,
+        "output_tokens": 102,
+        "total_tokens": 5798,
         "input_token_details": {
           "cache_creation": 48,
-          "cache_read": 5474
+          "cache_read": 5522
         },
         "output_token_details": {
-          "reasoning": 26
+          "reasoning": 31
         }
       }
     }

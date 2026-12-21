@@ -1,38 +1,45 @@
 {
-  "input_digest": "033fd707ab9b8f33d901552ada34f1beacd9cab09ccfe4ce22dc66329642d7d1",
+  "input_digest": "9efe828382c56f8ff8e0223b4b3c2e1e4df0ddede957e1bc22514ff2c18a75b1",
   "message": {
     "type": "ai",
     "data": {
       "content": [
         {
+          "id": "rs_0f1cc1c0c6cdc793006b2887816d8087d0845ea6f08e970041",
+          "summary": [],
+          "type": "reasoning",
+          "content": [],
+          "encrypted_content": "gAAAAABrKIeBYFlHGbhgLPRuv3Jw9JAbkdSqkZuNX6aVgj4c1S-p5-RW3YzVj06u5ph-7gUa-RQmT-tehxIYVjoIXqmQY905gc98kZNIUT2mPlhKHC73hvMwKYbUG-4GRmHnV9D5Wvyrq5eJzuT0glY717NJYkka3rozcEDIW3KjIHjfdCCzK11HesHaEfpSGSV4OaHQlu685f_xbhFb0LFW6VTpDs-6OMwitzWOJCF3ZdNRm5etXWlXBHBku2Aug2spcBgfZKn2bH2Gpsb6K0uuhz17k0sGrfEqY4yyxJ2QxfmhvfixTBbCvUss1WUP4ir5zC30UkMtV5E_1WykakBmAvfjXQ4HW9htTsRShwt03MXV1V9yXbk-t-z1jTYMz-EryLiz9uRDGcAM-ENdzKDWAXR_RRpOjvLQHS_u-bxzuTF9GPAbbpcE0eYmF9kIGqvD_8Kev0AATldkmBAmAaBinhdY-kaTu971PmBQbbhS-9wdjUajIDRyNmslsSq1mTxPuW6l9K8vGZup9N_eoeefKJy6DMfpxZFeubOZtU8oMXULaH8nssH3SBGhxfj3jKZKf5MX3xJ6eIpRl_ViocczLM6c0hdORcfO0mpdfXlW7Lij1K3X-eUgwLksT4_YuJR0sYvpxR2s7xo1pTlaUhDl-f0nBSZcoaMcydP7U3jxAUYBb2pwgAgQ5i6LF65NfqrNBkReYDHuBSxQMkZou4kjVdZTaQa1yqlfn44f_KK_jmaC-Z1L_GQoy5XwVa7_kFqZ2IYGiV2GlLqNhnGqDP22uVcnpuCWxX00YHgX3lF6Kilte-Mcg2_EyzX9SWhz23sBxMPnI-ThToPt7tKTLtM7oA0JSZ43fj_XSGSwlbuZFsdZAnyDmPxxf7bdVm8BBL6ktbAeRk-V2Zz_LEcRompQHkLfGIGfoLc38ahjpAL7GRkar4boe63jiNENLqNxtavJzrzz6P-i2HYaygDTt7l2bG7khoVrbwUoZb0U2wgr8DXP6OKTCP532nigkFDDG0PT_eLTNzbd2P1RKkiHV6jgHubVbpN6M6O3uuox47Dtto_zoIxxhCi5MV-a2fE16ga-7SbvZRMq-3kU-9FTu8rfRf4nB0H_sgqcwNno5kdyxBRls75k9lYUTk4fXKY79lcXZQmtb5aqn641uDurPwIXnln6ng89x6MbdY9rA94ug0JTnbc-zYUNQdgk2Lsnqf2K43rabxxDaXXbg-1MpIoF8D-VsOUaDxyWrXnmzIZ6TzSe3Nu6_dmtTJDrAggQ5PcrQINmNbTyQpg6m5e3KKqKRbLj9uNqb8Iy20pPSOA4gIoQLxgDrFWW5JLjS06NNOjS4diYFjFqS_TJs1XbpDg1JFu1ArbehxKjOEfODt_b9KjvThj92PeV0Paibdted1fWcGAKy2sAqDO_ivW5_dWDp9mQe0tL_vf7Q9ptSVcnm1J5UVoYQnOSYBtE38rsevo5-8lLJQ4Gdr-xed7sWbNzQ4s4c4gLOu8f4TIVzJn_gmT-Gq5vE0mP1_Bh4TxzDRJSjfxP9HXj15QWPmZTLBqiSj90Lb6zfqrUQWJ5H-dSgF4LuOkAOisov2SFba07bQGxarAN4Nz3lIfPKTmRSWTrHg-6S8QTDoTDNlZomET3xzi9p2aaggVO-aeK6zMCjPezRycF5Lv9RIFJ3HgGMepYC-S0kZ83u6mC2MqcpO1esjwj4821CPg7Pw9p1ZGVTmcQkM-XXvTPRjNodGEnDRZAAGp0ArTl8rr-UNPHPxaxDaLg8Zv__cpfOkJprSHt-Qq2sFkSSTM8r_SwltfyIZhEEtjCdPNrLaY68S9q90piRjFjCzz198PwnQ-DhBB-VT44MNBKUHmHcR30qdwFgWzAKd61_8sREBQvsW09wvH78ZCpmoeWqj_B-_f51hPGVB7zUQfY3Yvbgtt5vICOeQ3wJW1srm_CQ16NNuUf_wvNZN-dpGbL83NOkT5ojNGRcfsTe-xBvckEcpriBY05eMXLBFJFWIAASsu-0H_CYpEMESypnGDi8M3VPEpMyauim7Rs9uD3mKM9p4DFl8TDZk8-1t6acqcpVa8LrrCn6kFpLTEIRXdOWNuItGDPxgViUHrQ1NS9dymmvNu5ucstQ7O6qkdhGhBE4dTGFseuCpCuruj1ZvCzxNFUWDGp7_hzEj0ncCeVMy6YocCclgHrrUxM9I-cixR2QUG0zSuGowYXqDIO7YMVyr4GfGOfoD7gyHiCEpDoSfGuiAR1343-juqxSvwg0lpeVz2dnPutlRBHIE6mnGB8TPuA1N2-Cn3JwtwIuintH4Ggy1NVV-eti9KZHlWeHjHKbBv-nqf3HAYzW0cp1AiInpu6tbc5qd7Ze_4xrOFIn4zVPs6Vb3sduXiK4YuX7fbouBDKsG96k0FJVV9Mru6sQleftJFNSpIb0MuTVNdcH7oW-p5WdIeWkG4RhY8T3qjF8wN2WTqszyoCkNARg_QFedtb6-2V_zsufEB4DrIgR0cNid2bYOiVXaXMpTML2M68pGJLd2NDJ7od7RBmQVdGJfSUl6A1tI7Xl5dR8_hH4Qe_LAkmj4oB-1pNO3HpjKdZ0cda9jJEcBSTUQRSnFjRAw4E9yAj6vn-UQt8cqoXuE1ZpEm-rAwoX4I2wdXcY1QDCR2RAAzUZL98fTlef98vtHf8pgAMHDmeimsffaJH1kb4KLvpvNLlIgBD1hG7_PeifB1s14MMudxHvh14gnZvdu9CnG63gyRY3YuPLVSIyu9TOccewb_cGzrEkIywJ8fUIzzin_AaGOfco7E9nxkARHq5OXjrKDeZfs8UhRijODfyqpSNx7iH4B5VAyEtbGHung=="
+        },
+        {
           "arguments": "{}",
-          "call_id": "call_b0070f29a5ef413b976faf2ca68823c4",
+          "call_id": "call_128cdc53ceaf4df880413494f6261797",
           "name": "get_family_profile",
           "type": "function_call",
-          "id": "fc_08d8586d829bcd10006b23f4388ba487d0829f58c81e683b30",
+          "id": "fc_0f1cc1c0c6cdc793006b288781722087d0a4b185ab8d69173f",
           "status": "completed"
         },
         {
           "arguments": "{}",
-          "call_id": "call_7769a51ea3264dda934e5b92e9f73d94",
+          "call_id": "call_1a6cc621e28648c39ab23491b85f276e",
           "name": "list_memories",
           "type": "function_call",
-          "id": "fc_08d8586d829bcd10006b23f438bb7087d0a77159b298828881",
+          "id": "fc_0f1cc1c0c6cdc793006b2887818fd087d0a30e6129fe701664",
           "status": "completed"
         },
         {
           "arguments": "{}",
-          "call_id": "call_501078324285439aa12bd0ab4fb43a29",
+          "call_id": "call_9f771d28022444ba88ac1833662b5932",
           "name": "list_candidates",
           "type": "function_call",
-          "id": "fc_08d8586d829bcd10006b23f438bb7087d0be40043b11abfd89",
+          "id": "fc_0f1cc1c0c6cdc793006b2887818fd487d0ada985a13e140d06",
           "status": "completed"
         }
       ],
       "additional_kwargs": {},
       "response_metadata": {
-        "id": "resp_08d8586d829bcd10006b23f4383b1c87d0ae2a49c3a1357551",
-        "created_at": 1797518392.0,
+        "id": "resp_0f1cc1c0c6cdc793006b288781173487d092c8b5741a1773f2",
+        "created_at": 1797818241.0,
         "metadata": {},
         "model": "gpt-6-luna",
         "object": "response",
@@ -45,38 +52,38 @@
       },
       "type": "ai",
       "name": null,
-      "id": "resp_08d8586d829bcd10006b23f4383b1c87d0ae2a49c3a1357551",
+      "id": "resp_0f1cc1c0c6cdc793006b288781173487d092c8b5741a1773f2",
       "tool_calls": [
         {
           "name": "get_family_profile",
           "args": {},
-          "id": "call_b0070f29a5ef413b976faf2ca68823c4",
+          "id": "call_128cdc53ceaf4df880413494f6261797",
           "type": "tool_call"
         },
         {
           "name": "list_memories",
           "args": {},
-          "id": "call_7769a51ea3264dda934e5b92e9f73d94",
+          "id": "call_1a6cc621e28648c39ab23491b85f276e",
           "type": "tool_call"
         },
         {
           "name": "list_candidates",
           "args": {},
-          "id": "call_501078324285439aa12bd0ab4fb43a29",
+          "id": "call_9f771d28022444ba88ac1833662b5932",
           "type": "tool_call"
         }
       ],
       "invalid_tool_calls": [],
       "usage_metadata": {
-        "input_tokens": 5188,
-        "output_tokens": 56,
-        "total_tokens": 5244,
+        "input_tokens": 5240,
+        "output_tokens": 84,
+        "total_tokens": 5324,
         "input_token_details": {
           "cache_creation": 0,
-          "cache_read": 5062
+          "cache_read": 5114
         },
         "output_token_details": {
-          "reasoning": 0
+          "reasoning": 26
         }
       }
     }

@@ -1,22 +1,22 @@
 {
-  "input_digest": "203663959c221d178dc4942b8e78b0c5f5e9eefcf32191b3e761378bd78553bf",
+  "input_digest": "6e5939acafe495987aa0c7ce9530ad034955fc967838b1077f7eecbd32c4ce46",
   "message": {
     "type": "ai",
     "data": {
       "content": [
         {
           "arguments": "{\"text\":\"낮잠 이불\"}",
-          "call_id": "call_T5Ce0gErwk9UVT7iOOUxRHgm",
+          "call_id": "call_CbPvFa7aGW7QC5RMfzAsf1fV",
           "name": "stop_alert",
           "type": "function_call",
-          "id": "fc_0d541a30ec000c47006b248c5c514c87d0b0f9846fc9d4b88c",
+          "id": "fc_07efd0e95059c4f6006b288a04e37887d093af7ea0665af539",
           "status": "completed"
         }
       ],
       "additional_kwargs": {},
       "response_metadata": {
-        "id": "resp_0d541a30ec000c47006b248c5b9f2887d094baabc97043a0ac",
-        "created_at": 1797557339.0,
+        "id": "resp_07efd0e95059c4f6006b288a043d8087d0adc733fa6f6479f7",
+        "created_at": 1797818884.0,
         "metadata": {},
         "model": "gpt-6-luna",
         "object": "response",
@@ -29,25 +29,25 @@
       },
       "type": "ai",
       "name": null,
-      "id": "resp_0d541a30ec000c47006b248c5b9f2887d094baabc97043a0ac",
+      "id": "resp_07efd0e95059c4f6006b288a043d8087d0adc733fa6f6479f7",
       "tool_calls": [
         {
           "name": "stop_alert",
           "args": {
             "text": "낮잠 이불"
           },
-          "id": "call_T5Ce0gErwk9UVT7iOOUxRHgm",
+          "id": "call_CbPvFa7aGW7QC5RMfzAsf1fV",
           "type": "tool_call"
         }
       ],
       "invalid_tool_calls": [],
       "usage_metadata": {
-        "input_tokens": 5600,
+        "input_tokens": 5648,
         "output_tokens": 22,
-        "total_tokens": 5622,
+        "total_tokens": 5670,
         "input_token_details": {
-          "cache_creation": 428,
-          "cache_read": 5046
+          "cache_creation": 424,
+          "cache_read": 5098
         },
         "output_token_details": {
           "reasoning": 0
