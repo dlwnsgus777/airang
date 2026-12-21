@@ -59,7 +59,7 @@ figcaption { font-size: 8.2pt; color: #5b6479; margin-top: 1.2mm; }
   <h3>제출 정보</h3>
   <table>
     <tr><td>작품명</td><td>아이랑 (airang)</td></tr>
-    <tr><td>팀명</td><td class="todo">[팀명 확인 필요]</td></tr>
+    <tr><td>팀명</td><td>개발인생</td></tr>
     <tr><td>사용자</td><td>서울에 사는, 어린 자녀를 둔 부모 한 사람</td></tr>
     <tr><td>기반 기술</td><td>LangChain Deep Agents(<code>create_deep_agent</code>), LangGraph SQLite 체크포인트, OpenAI <code>gpt-6-luna</code></td></tr>
     <tr><td>저장소</td><td>github.com/dlwnsgus777/airang</td></tr>
@@ -298,22 +298,18 @@ figcaption { font-size: 8.2pt; color: #5b6479; margin-top: 1.2mm; }
     <tr><th>구분</th><th>내용</th></tr>
     <tr><td>가져다 쓴 것</td><td>LangChain Deep Agents(<code>deepagents</code>), LangGraph SQLite 체크포인트, <code>langchain-openai</code>, <code>prompt_toolkit</code>(터미널 채팅 화면), <code>httpx</code></td></tr>
     <tr><td>외부 데이터</td><td>서울 열린데이터광장 실시간 도시데이터(혼잡도), Open-Meteo(날씨), 서울시 장소 목록 OA-21285(121곳)</td></tr>
-    <tr><td>새로 만든 것</td><td>도메인 규칙(후보·승인·알림·바쁜 주말), 도구 17개, 시스템 프롬프트와 스킬 2개, 코드 검사, 승인 카드와 채팅 화면, 실행 기록 작성, 응답 녹화·재생, 재생 장면 13개, 테스트 564개</td></tr>
+    <tr><td>새로 만든 것</td><td>도메인 규칙(후보·승인·알림·바쁜 주말), 도구 17개, 시스템 프롬프트와 스킬 2개, 코드 검사, 승인 카드와 채팅 화면, 실행 기록 작성, 응답 녹화·재생, 재생 장면 13개, 테스트 564개(모두 통과)</td></tr>
   </table>
   <h3>토큰 사용량</h3>
-  <p>모델은 OpenAI <code>gpt-6-luna</code>이고, 비용은 입력 100만 토큰 $0.10, 출력 100만 토큰 $0.50으로 계산했습니다.</p>
+  <p>모델은 OpenAI <code>gpt-6-luna</code>이고, 비용은 입력 100만 토큰 $0.10, 출력 100만 토큰 $0.50으로 계산했습니다. 아래는 실행 한 번에 드는 양입니다(재생 장면을 실제 모드로 녹화한 응답, 2026-12-18).</p>
   <table>
-    <tr><th>측정</th><th>실행</th><th>모델 호출</th><th>입력 토큰</th><th>출력 토큰</th><th>비용</th></tr>
-    <tr><td>재생 장면 녹화(2026-12-18)</td><td class="n">70회</td><td class="n">316회</td><td class="n">1,756,728</td><td class="n">57,144</td><td class="n">약 $0.21</td></tr>
+    <tr><th>실행 한 번</th><th>모델 호출</th><th>입력 토큰</th><th>출력 토큰</th><th>비용</th></tr>
+    <tr><td>토요일 추천(후보 1곳 출발 알림 제안)</td><td class="n">4회</td><td class="n">22,777</td><td class="n">733</td><td class="n">약 $0.003</td></tr>
+    <tr><td>즉석 혼잡도 문의</td><td class="n">4회</td><td class="n">22,474</td><td class="n">436</td><td class="n">약 $0.002</td></tr>
+    <tr><td>준비물 일정 알림 등록</td><td class="n">7회</td><td class="n">38,751</td><td class="n">489</td><td class="n">약 $0.004</td></tr>
+    <tr><td>가장 많이 쓴 실행(기억, 후보 2곳)</td><td class="n">11회</td><td class="n">60,654</td><td class="n">2,012</td><td class="n">약 $0.007</td></tr>
   </table>
-  <table>
-    <tr><th>시연 영상 실행 기록(2026-12-19)</th><th>토큰 수</th><th>시연 영상 실행 기록</th><th>토큰 수</th></tr>
-    <tr><td>01 후보 추가 질문</td><td class="n">5,344</td><td>05 바쁜 주말 기억</td><td class="n">11,220</td></tr>
-    <tr><td>02 후보 추가 승인</td><td class="n">5,514</td><td>06 준비물 일정 알림 질문</td><td class="n">16,645</td></tr>
-    <tr><td>03 토요일 추천</td><td class="n">17,742</td><td>07 준비물 일정 알림 승인</td><td class="n">6,023</td></tr>
-    <tr><td>04 등록과 거절</td><td class="n">7,158</td><td>08 다음 토요일 침묵</td><td class="n">10,891</td></tr>
-  </table>
-  <p>재생 장면 기준으로 실행 한 번에 모델을 3~11번 부르고, 입력 1만 6천~6만 토큰을 씁니다. 개발 중의 실행은 이 표에 없습니다.</p>
+  <p>토요일 추천을 매주 한 번 돌리면 한 달(4회)에 약 $0.01입니다. 측정한 실행의 합계는 재생 장면 녹화 70회가 입력 1,756,728·출력 57,144토큰(약 $0.21), 시연 영상 실행 8건이 80,537토큰입니다. 장면별·기록별 수치는 <code>token-report.md</code>에 있습니다.</p>
   <h3>통제와 추적</h3>
   <ul>
     <li>모델이 쓰는 도구 중 바깥에 영향을 주는 것은 승인 도구 3개뿐이고, 셋 모두 승인 뒤에만 실행됩니다.</li>
@@ -345,7 +341,7 @@ uv run python -m airang.cli chat --now '2026-12-19 07:59'</pre>
   </table>
   <h3>알려진 한계</h3>
   <ol style="padding-left:5mm;margin:0 0 2mm">
-    <li>침묵 이유가 틀리게 남습니다. 08 기록에서 비서는 시댁 일정 대신 "어린이대공원은 이번엔 패스한다는 기억"을 이유로 침묵했습니다. 바쁜 주말은 코드 검사에서만 쓰이고 모델이 읽는 도구 결과에는 나오지 않습니다.</li>
+    <li>[이번엔 패스]가 다음 주까지 남습니다. 패스를 누르면 "어린이대공원은 이번엔 패스"가 날짜 없는 기억으로 저장되고, 08 기록에서 비서는 이 기억을 이유로 침묵했습니다. 그 주말은 부모가 시댁 일정을 말해 둔 주말이라 침묵은 맞지만, 이유가 틀렸습니다. 바쁜 주말은 코드 검사만 확인하고 모델이 읽는 도구 결과에는 나오지 않습니다.</li>
     <li>혼잡도는 서울 주요 장소 121곳만 조회됩니다. 그 밖의 장소는 "확인 불가"가 되어 출발 추천을 보류합니다.</li>
     <li><code>SEOUL_API_KEY</code>가 없으면 광화문·덕수궁만 조회됩니다. 서울시 공개 샘플 키가 그 장소만 돌려주기 때문입니다.</li>
     <li>혼잡도 예측은 지금부터 몇 시간 뒤까지만 있습니다. 범위 밖 시각은 "확인 불가"가 됩니다.</li>

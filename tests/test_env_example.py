@@ -6,7 +6,6 @@ SECRET_KEYS = [
     "OPENAI_API_KEY",
     "LANGSMITH_API_KEY",
     "SEOUL_API_KEY",
-    "TELEGRAM_BOT_TOKEN",
 ]
 
 

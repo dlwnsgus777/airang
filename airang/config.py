@@ -15,7 +15,6 @@ class Settings(BaseSettings):
 
     openai_api_key: SecretStr | None = None
     seoul_api_key: SecretStr | None = None
-    telegram_bot_token: SecretStr | None = None
 
     mode: Literal["replay", "real"] = Field("replay", validation_alias="AIRANG_MODE")
     model: str = Field("gpt-6-luna", validation_alias="AIRANG_MODEL")
