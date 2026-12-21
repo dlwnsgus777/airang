@@ -369,14 +369,14 @@ def test_다시_보지_않기를_누르면_해가_바뀌어도_그_장소를_묻
     assert store.get_candidate("서울숲").is_askable(datetime(2027, 6, 1, 20, 0, tzinfo=KST)) is False
 
 
-@pytest.mark.parametrize("answer, memory", [
-    (Answer.PASS, "서울숲은 이번엔 패스"),
-    (Answer.NEVER, "서울숲은 다시 보지 않기"),
-])
-def test_거절하면_기억에_장소와_누른_버튼을_문장으로_남긴다(tmp_path, answer, memory):
+@pytest.mark.parametrize("answer, memories", [
+    (Answer.PASS, []),
+    (Answer.NEVER, ["서울숲은 다시 보지 않기"]),
+], ids=["이번엔 패스는 기억에 남지 않는다", "다시 보지 않기는 장소와 버튼을 문장으로 남긴다"])
+def test_다시_보지_않기만_기억에_남기고_이번엔_패스는_남기지_않는다(tmp_path, answer, memories):
     store = _rejected(tmp_path, answer)
 
-    assert memory in store.list_memories()
+    assert store.list_memories() == memories
 
 
 @pytest.mark.parametrize("answer", [Answer.PASS, Answer.NEVER])

@@ -198,9 +198,11 @@ class Assistant:
         store = self._deps.store
         candidate = store.get_candidate(place_name) or store.propose(place_name, "부모")
         if answer == Answer.PASS:
+            # 패스는 기한(passed_until)으로만 남긴다. 기억으로 남기면 다음 주에도 패스로 읽힌다
             candidate.pass_until(store.get_schedule().next_search_at(now))
-        else:
-            candidate.never_again()
+            store.save_candidate(candidate)
+            return
+        candidate.never_again()
         store.save_candidate(candidate)
         store.add_memory(f"{candidate.name}은 {answer}", now)
 

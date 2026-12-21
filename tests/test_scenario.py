@@ -309,7 +309,7 @@ def test_답_단계에_rest가_있으면_place에_맞는_질문에_답한_뒤_�
     assert outcome.passed
     assert app.open_questions(LATER) == []
     assert [it.name for it in store.list_recommendable(LATER)] == ["서울숲"]
-    assert {"어린이대공원은 이번엔 패스", "국립중앙박물관은 이번엔 패스"} <= set(store.list_memories())
+    assert [store.get_candidate(it).is_askable(LATER) for it in ("어린이대공원", "국립중앙박물관")] == [False, False]
 
 
 def _approved_candidate(store, name, now):
