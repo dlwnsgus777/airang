@@ -16,8 +16,8 @@
 
 | Phase | 목표 | 완료 기준 | 상태 |
 |---|---|---|---|
-| 1 | 테스트 통과 | 4-1 통과 | doing |
-| 2 | 제출 문서 바로잡기 | 4-2 통과 | todo |
+| 1 | 테스트 통과 | 4-1 통과 | done |
+| 2 | 제출 문서 바로잡기 | 4-2 통과 | done |
 
 정비 해당 없음 — 테스트 목록에서 한 항목을 빼고 쓰지 않는 필드를 지운다.
 
@@ -33,8 +33,8 @@
 
 ## 4. Verification
 
-- [ ] 4-1. `LANGSMITH_TRACING=false uv run pytest -q` 전부 통과, `uv run ruff check` 통과
-- [ ] 4-2. PDF 10쪽, 9쪽 테스트 수가 4-1 결과와 같음, 10쪽 한계 1번에 두 원인이 있음
+- [x] 4-1. `LANGSMITH_TRACING=false uv run pytest -q` 전부 통과, `uv run ruff check` 통과
+- [x] 4-2. PDF 10쪽, 9쪽 테스트 수가 4-1 결과와 같음, 10쪽 한계 1번에 두 원인이 있음
 
 ## 5. Prerequisites
 
