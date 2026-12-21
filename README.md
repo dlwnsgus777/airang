@@ -6,7 +6,7 @@
 
 2026 LangChain Personal Agent Hackathon 출품작입니다. LangChain Deep Agents로 만들었습니다.
 
-- 시연 영상(2분 46초): [demo.mp4](https://github.com/dlwnsgus777/airang/blob/main/submissions/langchain-personal-agent-2026/demo.mp4)
+- 시연 영상(2분 45초): [demo.mp4](https://github.com/dlwnsgus777/airang/blob/main/submissions/langchain-personal-agent-2026/demo.mp4)
 - 실행 기록, 토큰 리포트, 알려진 한계: [submissions/langchain-personal-agent-2026/](submissions/langchain-personal-agent-2026/README.md)
 - 재생 장면 13개의 통과율: [docs/scenario-report.md](docs/scenario-report.md)
 
